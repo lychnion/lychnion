@@ -378,10 +378,10 @@ packages:
     dependency: "direct main"
     description:
       name: flutter_edge_ai_llama
-      sha256: "3d19a9e815cbd4a1234603925f5a66adc99407fd8ec0afd535bfa1682239c923"
+      sha256: ea5bf8a16926c34ed69127832838cb980eb6981089e62da8b1f94dad3da2ce3f
       url: "https://pub.dev"
     source: hosted
-    version: "0.1.0"
+    version: "0.2.0"
   flutter_lints:
     dependency: "direct dev"
     description:
@@ -641,18 +641,18 @@ packages:
     dependency: transitive
     description:
       name: llamadart
-      sha256: "62d8a9081579c2dc176dc509502edb8fc5714be3797a49230a3738d64bfe48ca"
+      sha256: "391a0c09e7965e1d04b74458a3aa3eb0d30f95587b4e830df2e7a43e8d61ff85"
       url: "https://pub.dev"
     source: hosted
-    version: "0.17.5"
+    version: "0.20.8"
   llamadart_llama_cpp_flutter:
     dependency: "direct main"
     description:
       name: llamadart_llama_cpp_flutter
-      sha256: "06bbe4302688c51d8bec1eb6bba4b9a7f5c37c766bef9933938a4d99cd5649bf"
+      sha256: b0f65550f0e11dfbbe805d3de8184dd998a9b964c64b961cb66b6ef895eae76e
       url: "https://pub.dev"
     source: hosted
-    version: "0.17.3"
+    version: "0.20.8"
   logger:
     dependency: transitive
     description:
