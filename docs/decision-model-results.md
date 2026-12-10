@@ -36,9 +36,9 @@ the three built packages (`jp.bousai.core`, `intl.firstaid.basics`,
 `jp.outdoor.hiking`, all version 2026.11.10). This retrieval is close to
 the app's but not the same: the app also uses full-text search and
 compares English questions with Japanese passages too, and here English
-questions that find a first-aid passage get its Japanese text (that
-script reads translations, not that package's English original text). d1 got the question and the
-first 700 characters of each of the 4 passages (only English
+questions that find a first-aid passage get its Japanese text (the
+script reads translations, not that package's English original). d1 got
+the question and the first 700 characters of each of the 4 passages (only English
 translations are long enough to be cut) and was asked:
 
 - *Do the passages contain the information needed to answer the user's
