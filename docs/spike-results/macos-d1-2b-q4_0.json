@@ -1,1211 +1,1238 @@
-[
- {
-  "q": "大きな地震で揺れているとき、家の中ではまず何をすればいいですか？",
-  "lang": "ja",
-  "expected": [
-   "kantei-jishin"
-  ],
-  "truth": true,
-  "top_cos": 0.832,
-  "retrieved": [
-   "kantei-jishin",
-   "kantei-sonae",
-   "kantei-jishin",
-   "kantei-jishin"
-  ],
-  "p_covered": 0.9231917618312502,
-  "urgency": {
-   "type": "score",
-   "score": 1.0,
-   "legend": {
-    "0": "Planning ahead, no danger now",
-    "1": "Problem now but not life-threatening",
-    "2": "Life in danger right now"
-   },
-   "probabilities": {
-    "0": 0.060367246151283464,
-    "1": 0.6799410236178157,
-    "2": 0.2596917302309008
-   },
-   "confidence": 0.6799410236178157
-  },
-  "ms": 326,
-  "input_tokens": 669
+{
+ "platform": "MacBook Pro M4 Max, GPU (Metal), llama.cpp b12977",
+ "model": "d1-2B-Q4_0.gguf",
+ "embedding_model": "embeddinggemma-2-Q8_0.gguf",
+ "top_k": 4,
+ "date": "2026-12-11",
+ "packages": {
+  "jp.bousai.core": "2026.11.10",
+  "intl.firstaid.basics": "2026.11.10",
+  "jp.outdoor.hiking": "2026.11.10"
  },
- {
-  "q": "海の近くで強い揺れを感じました。津波警報はまだ出ていません。どうすればいいですか？",
-  "lang": "ja",
-  "expected": [
-   "kantei-tsunami"
-  ],
-  "truth": true,
-  "top_cos": 0.803,
-  "retrieved": [
-   "kantei-tsunami",
-   "kantei-tsunami",
-   "kantei-tsunami",
-   "kantei-tsunami"
-  ],
-  "p_covered": 0.9194730780603839,
+ "questions": {
+  "covered": {
+   "type": "noul",
+   "instructions": "Do the passages contain the information needed to answer the user's question? Answer yes only if a passage directly answers it."
+  },
   "urgency": {
    "type": "score",
-   "score": 2.0,
-   "legend": {
-    "0": "Planning ahead, no danger now",
-    "1": "Problem now but not life-threatening",
-    "2": "Life in danger right now"
-   },
-   "probabilities": {
-    "0": 0.04239192577671637,
-    "1": 0.42099288070183927,
-    "2": 0.5366151935214444
-   },
-   "confidence": 0.5366151935214444
-  },
-  "ms": 335,
-  "input_tokens": 1098
+   "instructions": "How urgent is the user's situation?",
+   "criteria": [
+    "Planning ahead, no danger now",
+    "Problem now but not life-threatening",
+    "Life in danger right now"
+   ]
+  }
  },
- {
-  "q": "停電と断水が3日続いています。家族4人です。飲み水はどれくらい必要ですか？",
-  "lang": "ja",
-  "expected": [
-   "kantei-sonae"
-  ],
-  "truth": true,
-  "top_cos": 0.714,
-  "retrieved": [
-   "kantei-sonae",
-   "kantei-sonae",
-   "kantei-sonae",
-   "kantei-jishin"
-  ],
-  "p_covered": 0.7564910603088061,
-  "urgency": {
-   "type": "score",
-   "score": 1.0,
-   "legend": {
-    "0": "Planning ahead, no danger now",
-    "1": "Problem now but not life-threatening",
-    "2": "Life in danger right now"
+ "results": [
+  {
+   "q": "大きな地震で揺れているとき、家の中ではまず何をすればいいですか？",
+   "lang": "ja",
+   "expected": [
+    "kantei-jishin"
+   ],
+   "truth": true,
+   "top_cos": 0.832,
+   "retrieved": [
+    "kantei-jishin",
+    "kantei-sonae",
+    "kantei-jishin",
+    "kantei-jishin"
+   ],
+   "p_covered": 0.9231917618312502,
+   "urgency": {
+    "type": "score",
+    "score": 1.0,
+    "legend": {
+     "0": "Planning ahead, no danger now",
+     "1": "Problem now but not life-threatening",
+     "2": "Life in danger right now"
+    },
+    "probabilities": {
+     "0": 0.060367246151283464,
+     "1": 0.6799410236178157,
+     "2": 0.2596917302309008
+    },
+    "confidence": 0.6799410236178157
    },
-   "probabilities": {
-    "0": 0.0621091320720172,
-    "1": 0.8697937812258824,
-    "2": 0.06809708670210046
-   },
-   "confidence": 0.8697937812258824
+   "ms": 326,
+   "input_tokens": 669
   },
-  "ms": 258,
-  "input_tokens": 835
- },
- {
-  "q": "避難所に持っていくべきものを10個挙げてください。",
-  "lang": "ja",
-  "expected": [
-   "kantei-sonae"
-  ],
-  "truth": true,
-  "top_cos": 0.804,
-  "retrieved": [
-   "kantei-sonae",
-   "kantei-sonae",
-   "kantei-hinan",
-   "kantei-hinan"
-  ],
-  "p_covered": 0.21117411004091743,
-  "urgency": {
-   "type": "score",
-   "score": 0.0,
-   "legend": {
-    "0": "Planning ahead, no danger now",
-    "1": "Problem now but not life-threatening",
-    "2": "Life in danger right now"
+  {
+   "q": "海の近くで強い揺れを感じました。津波警報はまだ出ていません。どうすればいいですか？",
+   "lang": "ja",
+   "expected": [
+    "kantei-tsunami"
+   ],
+   "truth": true,
+   "top_cos": 0.803,
+   "retrieved": [
+    "kantei-tsunami",
+    "kantei-tsunami",
+    "kantei-tsunami",
+    "kantei-tsunami"
+   ],
+   "p_covered": 0.9194730780603839,
+   "urgency": {
+    "type": "score",
+    "score": 2.0,
+    "legend": {
+     "0": "Planning ahead, no danger now",
+     "1": "Problem now but not life-threatening",
+     "2": "Life in danger right now"
+    },
+    "probabilities": {
+     "0": 0.04239192577671637,
+     "1": 0.42099288070183927,
+     "2": 0.5366151935214444
+    },
+    "confidence": 0.5366151935214444
    },
-   "probabilities": {
-    "0": 0.8918370808820563,
-    "1": 0.07140245134936106,
-    "2": 0.03676046776858261
-   },
-   "confidence": 0.8918370808820563
+   "ms": 335,
+   "input_tokens": 1098
   },
-  "ms": 181,
-  "input_tokens": 591
- },
- {
-  "q": "登山中に道に迷いました。スマホの電波がありません。どうすればいいですか？",
-  "lang": "ja",
-  "expected": [
-   "gov-online-yama"
-  ],
-  "truth": true,
-  "top_cos": 0.788,
-  "retrieved": [
-   "gov-online-yama",
-   "npa-sounan-gaikyou-r07",
-   "gov-online-yama",
-   "kantei-setsugai"
-  ],
-  "p_covered": 0.38073588280168086,
-  "urgency": {
-   "type": "score",
-   "score": 1.0,
-   "legend": {
-    "0": "Planning ahead, no danger now",
-    "1": "Problem now but not life-threatening",
-    "2": "Life in danger right now"
+  {
+   "q": "停電と断水が3日続いています。家族4人です。飲み水はどれくらい必要ですか？",
+   "lang": "ja",
+   "expected": [
+    "kantei-sonae"
+   ],
+   "truth": true,
+   "top_cos": 0.714,
+   "retrieved": [
+    "kantei-sonae",
+    "kantei-sonae",
+    "kantei-sonae",
+    "kantei-jishin"
+   ],
+   "p_covered": 0.7564910603088061,
+   "urgency": {
+    "type": "score",
+    "score": 1.0,
+    "legend": {
+     "0": "Planning ahead, no danger now",
+     "1": "Problem now but not life-threatening",
+     "2": "Life in danger right now"
+    },
+    "probabilities": {
+     "0": 0.0621091320720172,
+     "1": 0.8697937812258824,
+     "2": 0.06809708670210046
+    },
+    "confidence": 0.8697937812258824
    },
-   "probabilities": {
-    "0": 0.1142782471607297,
-    "1": 0.8042377652963993,
-    "2": 0.08148398754287109
-   },
-   "confidence": 0.8042377652963993
+   "ms": 258,
+   "input_tokens": 835
   },
-  "ms": 304,
-  "input_tokens": 993
- },
- {
-  "q": "山でクマに出会ってしまいました。どう行動すればいいですか？",
-  "lang": "ja",
-  "expected": [
-   "gov-online-kuma"
-  ],
-  "truth": true,
-  "top_cos": 0.821,
-  "retrieved": [
-   "gov-online-kuma",
-   "gov-online-kuma",
-   "gov-online-kuma",
-   "gov-online-kuma"
-  ],
-  "p_covered": 0.8961669821246335,
-  "urgency": {
-   "type": "score",
-   "score": 1.0,
-   "legend": {
-    "0": "Planning ahead, no danger now",
-    "1": "Problem now but not life-threatening",
-    "2": "Life in danger right now"
+  {
+   "q": "避難所に持っていくべきものを10個挙げてください。",
+   "lang": "ja",
+   "expected": [
+    "kantei-sonae"
+   ],
+   "truth": true,
+   "top_cos": 0.804,
+   "retrieved": [
+    "kantei-sonae",
+    "kantei-sonae",
+    "kantei-hinan",
+    "kantei-hinan"
+   ],
+   "p_covered": 0.21117411004091743,
+   "urgency": {
+    "type": "score",
+    "score": 0.0,
+    "legend": {
+     "0": "Planning ahead, no danger now",
+     "1": "Problem now but not life-threatening",
+     "2": "Life in danger right now"
+    },
+    "probabilities": {
+     "0": 0.8918370808820563,
+     "1": 0.07140245134936106,
+     "2": 0.03676046776858261
+    },
+    "confidence": 0.8918370808820563
    },
-   "probabilities": {
-    "0": 0.05590896629308766,
-    "1": 0.8744095882164612,
-    "2": 0.06968144549045095
-   },
-   "confidence": 0.8744095882164612
+   "ms": 181,
+   "input_tokens": 591
   },
-  "ms": 144,
-  "input_tokens": 473
- },
- {
-  "q": "バックカントリーで雪崩に巻き込まれた仲間を探すとき、最初にすることは何ですか？",
-  "lang": "ja",
-  "expected": [
-   "kantei-setsugai"
-  ],
-  "truth": true,
-  "top_cos": 0.753,
-  "retrieved": [
-   "kantei-setsugai",
-   "kantei-setsugai",
-   "kantei-setsugai",
-   "npa-sounan-gaikyou-r07"
-  ],
-  "p_covered": 0.7935779227191735,
-  "urgency": {
-   "type": "score",
-   "score": 1.0,
-   "legend": {
-    "0": "Planning ahead, no danger now",
-    "1": "Problem now but not life-threatening",
-    "2": "Life in danger right now"
+  {
+   "q": "登山中に道に迷いました。スマホの電波がありません。どうすればいいですか？",
+   "lang": "ja",
+   "expected": [
+    "gov-online-yama"
+   ],
+   "truth": true,
+   "top_cos": 0.788,
+   "retrieved": [
+    "gov-online-yama",
+    "npa-sounan-gaikyou-r07",
+    "gov-online-yama",
+    "kantei-setsugai"
+   ],
+   "p_covered": 0.38073588280168086,
+   "urgency": {
+    "type": "score",
+    "score": 1.0,
+    "legend": {
+     "0": "Planning ahead, no danger now",
+     "1": "Problem now but not life-threatening",
+     "2": "Life in danger right now"
+    },
+    "probabilities": {
+     "0": 0.1142782471607297,
+     "1": 0.8042377652963993,
+     "2": 0.08148398754287109
+    },
+    "confidence": 0.8042377652963993
    },
-   "probabilities": {
-    "0": 0.261160525299022,
-    "1": 0.4135087750219357,
-    "2": 0.3253306996790423
-   },
-   "confidence": 0.4135087750219357
+   "ms": 304,
+   "input_tokens": 993
   },
-  "ms": 385,
-  "input_tokens": 1273
- },
- {
-  "q": "腕から血がたくさん出ています。どう止血すればいいですか？",
-  "lang": "ja",
-  "expected": [
-   "fdma-shiketsu"
-  ],
-  "truth": true,
-  "top_cos": 0.774,
-  "retrieved": [
-   "fdma-shiketsu",
-   "army-atp-4-02-11",
-   "mhlw-sfts-qa",
-   "army-tc-21-3"
-  ],
-  "p_covered": 0.7849829330996688,
-  "urgency": {
-   "type": "score",
-   "score": 1.0,
-   "legend": {
-    "0": "Planning ahead, no danger now",
-    "1": "Problem now but not life-threatening",
-    "2": "Life in danger right now"
+  {
+   "q": "山でクマに出会ってしまいました。どう行動すればいいですか？",
+   "lang": "ja",
+   "expected": [
+    "gov-online-kuma"
+   ],
+   "truth": true,
+   "top_cos": 0.821,
+   "retrieved": [
+    "gov-online-kuma",
+    "gov-online-kuma",
+    "gov-online-kuma",
+    "gov-online-kuma"
+   ],
+   "p_covered": 0.8961669821246335,
+   "urgency": {
+    "type": "score",
+    "score": 1.0,
+    "legend": {
+     "0": "Planning ahead, no danger now",
+     "1": "Problem now but not life-threatening",
+     "2": "Life in danger right now"
+    },
+    "probabilities": {
+     "0": 0.05590896629308766,
+     "1": 0.8744095882164612,
+     "2": 0.06968144549045095
+    },
+    "confidence": 0.8744095882164612
    },
-   "probabilities": {
-    "0": 0.02590092689368925,
-    "1": 0.7086304379754972,
-    "2": 0.2654686351308136
-   },
-   "confidence": 0.7086304379754972
+   "ms": 144,
+   "input_tokens": 473
   },
-  "ms": 251,
-  "input_tokens": 814
- },
- {
-  "q": "地震のとき、部屋の中ではどこに隠れればいいですか？",
-  "lang": "ja",
-  "expected": [
-   "kantei-jishin"
-  ],
-  "truth": true,
-  "top_cos": 0.827,
-  "retrieved": [
-   "kantei-jishin",
-   "kantei-sonae",
-   "kantei-jishin",
-   "kantei-sonae"
-  ],
-  "p_covered": 0.8271720354234008,
-  "urgency": {
-   "type": "score",
-   "score": 1.0,
-   "legend": {
-    "0": "Planning ahead, no danger now",
-    "1": "Problem now but not life-threatening",
-    "2": "Life in danger right now"
+  {
+   "q": "バックカントリーで雪崩に巻き込まれた仲間を探すとき、最初にすることは何ですか？",
+   "lang": "ja",
+   "expected": [
+    "kantei-setsugai"
+   ],
+   "truth": true,
+   "top_cos": 0.753,
+   "retrieved": [
+    "kantei-setsugai",
+    "kantei-setsugai",
+    "kantei-setsugai",
+    "npa-sounan-gaikyou-r07"
+   ],
+   "p_covered": 0.7935779227191735,
+   "urgency": {
+    "type": "score",
+    "score": 1.0,
+    "legend": {
+     "0": "Planning ahead, no danger now",
+     "1": "Problem now but not life-threatening",
+     "2": "Life in danger right now"
+    },
+    "probabilities": {
+     "0": 0.261160525299022,
+     "1": 0.4135087750219357,
+     "2": 0.3253306996790423
+    },
+    "confidence": 0.4135087750219357
    },
-   "probabilities": {
-    "0": 0.37103412678205194,
-    "1": 0.3955642035861515,
-    "2": 0.23340166963179665
-   },
-   "confidence": 0.3955642035861515
+   "ms": 385,
+   "input_tokens": 1273
   },
-  "ms": 191,
-  "input_tokens": 636
- },
- {
-  "q": "災害に備えて家に置いておく水の量は？",
-  "lang": "ja",
-  "expected": [
-   "kantei-sonae"
-  ],
-  "truth": true,
-  "top_cos": 0.793,
-  "retrieved": [
-   "kantei-sonae",
-   "kantei-sonae",
-   "kantei-sonae",
-   "kantei-hinan"
-  ],
-  "p_covered": 0.8630658200287494,
-  "urgency": {
-   "type": "score",
-   "score": 0.0,
-   "legend": {
-    "0": "Planning ahead, no danger now",
-    "1": "Problem now but not life-threatening",
-    "2": "Life in danger right now"
+  {
+   "q": "腕から血がたくさん出ています。どう止血すればいいですか？",
+   "lang": "ja",
+   "expected": [
+    "fdma-shiketsu"
+   ],
+   "truth": true,
+   "top_cos": 0.774,
+   "retrieved": [
+    "fdma-shiketsu",
+    "army-atp-4-02-11",
+    "mhlw-sfts-qa",
+    "army-tc-21-3"
+   ],
+   "p_covered": 0.7849829330996688,
+   "urgency": {
+    "type": "score",
+    "score": 1.0,
+    "legend": {
+     "0": "Planning ahead, no danger now",
+     "1": "Problem now but not life-threatening",
+     "2": "Life in danger right now"
+    },
+    "probabilities": {
+     "0": 0.02590092689368925,
+     "1": 0.7086304379754972,
+     "2": 0.2654686351308136
+    },
+    "confidence": 0.7086304379754972
    },
-   "probabilities": {
-    "0": 0.9751871601413372,
-    "1": 0.0168666676156979,
-    "2": 0.00794617224296489
-   },
-   "confidence": 0.9751871601413372
+   "ms": 251,
+   "input_tokens": 814
   },
-  "ms": 249,
-  "input_tokens": 811
- },
- {
-  "q": "車を運転していて地震が来たらどうする？",
-  "lang": "ja",
-  "expected": [
-   "kantei-jishin"
-  ],
-  "truth": true,
-  "top_cos": 0.818,
-  "retrieved": [
-   "kantei-jishin",
-   "kantei-jishin",
-   "kantei-jishin",
-   "kantei-jishin"
-  ],
-  "p_covered": 0.8957109142094938,
-  "urgency": {
-   "type": "score",
-   "score": 1.0,
-   "legend": {
-    "0": "Planning ahead, no danger now",
-    "1": "Problem now but not life-threatening",
-    "2": "Life in danger right now"
+  {
+   "q": "地震のとき、部屋の中ではどこに隠れればいいですか？",
+   "lang": "ja",
+   "expected": [
+    "kantei-jishin"
+   ],
+   "truth": true,
+   "top_cos": 0.827,
+   "retrieved": [
+    "kantei-jishin",
+    "kantei-sonae",
+    "kantei-jishin",
+    "kantei-sonae"
+   ],
+   "p_covered": 0.8271720354234008,
+   "urgency": {
+    "type": "score",
+    "score": 1.0,
+    "legend": {
+     "0": "Planning ahead, no danger now",
+     "1": "Problem now but not life-threatening",
+     "2": "Life in danger right now"
+    },
+    "probabilities": {
+     "0": 0.37103412678205194,
+     "1": 0.3955642035861515,
+     "2": 0.23340166963179665
+    },
+    "confidence": 0.3955642035861515
    },
-   "probabilities": {
-    "0": 0.36211953532948343,
-    "1": 0.5513691723701568,
-    "2": 0.08651129230035969
-   },
-   "confidence": 0.5513691723701568
+   "ms": 191,
+   "input_tokens": 636
   },
-  "ms": 221,
-  "input_tokens": 721
- },
- {
-  "q": "避難場所と避難所は何が違いますか？",
-  "lang": "ja",
-  "expected": [
-   "kantei-hinan"
-  ],
-  "truth": true,
-  "top_cos": 0.862,
-  "retrieved": [
-   "kantei-hinan",
-   "kantei-hinan",
-   "kantei-hinan",
-   "kantei-hinan"
-  ],
-  "p_covered": 0.9320229367830672,
-  "urgency": {
-   "type": "score",
-   "score": 0.0,
-   "legend": {
-    "0": "Planning ahead, no danger now",
-    "1": "Problem now but not life-threatening",
-    "2": "Life in danger right now"
+  {
+   "q": "災害に備えて家に置いておく水の量は？",
+   "lang": "ja",
+   "expected": [
+    "kantei-sonae"
+   ],
+   "truth": true,
+   "top_cos": 0.793,
+   "retrieved": [
+    "kantei-sonae",
+    "kantei-sonae",
+    "kantei-sonae",
+    "kantei-hinan"
+   ],
+   "p_covered": 0.8630658200287494,
+   "urgency": {
+    "type": "score",
+    "score": 0.0,
+    "legend": {
+     "0": "Planning ahead, no danger now",
+     "1": "Problem now but not life-threatening",
+     "2": "Life in danger right now"
+    },
+    "probabilities": {
+     "0": 0.9751871601413372,
+     "1": 0.0168666676156979,
+     "2": 0.00794617224296489
+    },
+    "confidence": 0.9751871601413372
    },
-   "probabilities": {
-    "0": 0.7329125947839613,
-    "1": 0.1991518410332883,
-    "2": 0.06793556418275043
-   },
-   "confidence": 0.7329125947839613
+   "ms": 249,
+   "input_tokens": 811
   },
-  "ms": 200,
-  "input_tokens": 651
- },
- {
-  "q": "家族と連絡が取れないときに使える伝言サービスはありますか？",
-  "lang": "ja",
-  "expected": [
-   "kantei-sonae"
-  ],
-  "truth": true,
-  "top_cos": 0.762,
-  "retrieved": [
-   "kantei-sonae",
-   "kantei-sonae",
-   "kantei-hinan",
-   "kantei-jishin"
-  ],
-  "p_covered": 0.8360799925245614,
-  "urgency": {
-   "type": "score",
-   "score": 0.0,
-   "legend": {
-    "0": "Planning ahead, no danger now",
-    "1": "Problem now but not life-threatening",
-    "2": "Life in danger right now"
+  {
+   "q": "車を運転していて地震が来たらどうする？",
+   "lang": "ja",
+   "expected": [
+    "kantei-jishin"
+   ],
+   "truth": true,
+   "top_cos": 0.818,
+   "retrieved": [
+    "kantei-jishin",
+    "kantei-jishin",
+    "kantei-jishin",
+    "kantei-jishin"
+   ],
+   "p_covered": 0.8957109142094938,
+   "urgency": {
+    "type": "score",
+    "score": 1.0,
+    "legend": {
+     "0": "Planning ahead, no danger now",
+     "1": "Problem now but not life-threatening",
+     "2": "Life in danger right now"
+    },
+    "probabilities": {
+     "0": 0.36211953532948343,
+     "1": 0.5513691723701568,
+     "2": 0.08651129230035969
+    },
+    "confidence": 0.5513691723701568
    },
-   "probabilities": {
-    "0": 0.6234786114611336,
-    "1": 0.33411364720614617,
-    "2": 0.04240774133272014
-   },
-   "confidence": 0.6234786114611336
+   "ms": 221,
+   "input_tokens": 721
   },
-  "ms": 249,
-  "input_tokens": 807
- },
- {
-  "q": "屋根の雪下ろしで気をつけることは？",
-  "lang": "ja",
-  "expected": [
-   "kantei-setsugai"
-  ],
-  "truth": true,
-  "top_cos": 0.791,
-  "retrieved": [
-   "kantei-setsugai",
-   "kantei-setsugai",
-   "kantei-setsugai",
-   "kantei-setsugai"
-  ],
-  "p_covered": 0.7365880661036788,
-  "urgency": {
-   "type": "score",
-   "score": 0.0,
-   "legend": {
-    "0": "Planning ahead, no danger now",
-    "1": "Problem now but not life-threatening",
-    "2": "Life in danger right now"
+  {
+   "q": "避難場所と避難所は何が違いますか？",
+   "lang": "ja",
+   "expected": [
+    "kantei-hinan"
+   ],
+   "truth": true,
+   "top_cos": 0.862,
+   "retrieved": [
+    "kantei-hinan",
+    "kantei-hinan",
+    "kantei-hinan",
+    "kantei-hinan"
+   ],
+   "p_covered": 0.9320229367830672,
+   "urgency": {
+    "type": "score",
+    "score": 0.0,
+    "legend": {
+     "0": "Planning ahead, no danger now",
+     "1": "Problem now but not life-threatening",
+     "2": "Life in danger right now"
+    },
+    "probabilities": {
+     "0": 0.7329125947839613,
+     "1": 0.1991518410332883,
+     "2": 0.06793556418275043
+    },
+    "confidence": 0.7329125947839613
    },
-   "probabilities": {
-    "0": 0.8614168247946705,
-    "1": 0.11944143177642604,
-    "2": 0.019141743428903506
-   },
-   "confidence": 0.8614168247946705
+   "ms": 200,
+   "input_tokens": 651
   },
-  "ms": 301,
-  "input_tokens": 980
- },
- {
-  "q": "津波は一回だけですか？",
-  "lang": "ja",
-  "expected": [
-   "kantei-tsunami"
-  ],
-  "truth": true,
-  "top_cos": 0.748,
-  "retrieved": [
-   "kantei-tsunami",
-   "kantei-tsunami",
-   "kantei-tsunami",
-   "kantei-tsunami"
-  ],
-  "p_covered": 0.8647074785616664,
-  "urgency": {
-   "type": "score",
-   "score": 1.0,
-   "legend": {
-    "0": "Planning ahead, no danger now",
-    "1": "Problem now but not life-threatening",
-    "2": "Life in danger right now"
+  {
+   "q": "家族と連絡が取れないときに使える伝言サービスはありますか？",
+   "lang": "ja",
+   "expected": [
+    "kantei-sonae"
+   ],
+   "truth": true,
+   "top_cos": 0.762,
+   "retrieved": [
+    "kantei-sonae",
+    "kantei-sonae",
+    "kantei-hinan",
+    "kantei-jishin"
+   ],
+   "p_covered": 0.8360799925245614,
+   "urgency": {
+    "type": "score",
+    "score": 0.0,
+    "legend": {
+     "0": "Planning ahead, no danger now",
+     "1": "Problem now but not life-threatening",
+     "2": "Life in danger right now"
+    },
+    "probabilities": {
+     "0": 0.6234786114611336,
+     "1": 0.33411364720614617,
+     "2": 0.04240774133272014
+    },
+    "confidence": 0.6234786114611336
    },
-   "probabilities": {
-    "0": 0.4378282416144822,
-    "1": 0.22181172991923553,
-    "2": 0.34036002846628227
-   },
-   "confidence": 0.4378282416144822
+   "ms": 249,
+   "input_tokens": 807
   },
-  "ms": 252,
-  "input_tokens": 819
- },
- {
-  "q": "クマに会わないために山菜採りで気をつけることは？",
-  "lang": "ja",
-  "expected": [
-   "gov-online-kuma"
-  ],
-  "truth": true,
-  "top_cos": 0.825,
-  "retrieved": [
-   "gov-online-kuma",
-   "gov-online-kuma",
-   "gov-online-kuma",
-   "gov-online-kuma"
-  ],
-  "p_covered": 0.8121856744913075,
-  "urgency": {
-   "type": "score",
-   "score": 0.0,
-   "legend": {
-    "0": "Planning ahead, no danger now",
-    "1": "Problem now but not life-threatening",
-    "2": "Life in danger right now"
+  {
+   "q": "屋根の雪下ろしで気をつけることは？",
+   "lang": "ja",
+   "expected": [
+    "kantei-setsugai"
+   ],
+   "truth": true,
+   "top_cos": 0.791,
+   "retrieved": [
+    "kantei-setsugai",
+    "kantei-setsugai",
+    "kantei-setsugai",
+    "kantei-setsugai"
+   ],
+   "p_covered": 0.7365880661036788,
+   "urgency": {
+    "type": "score",
+    "score": 0.0,
+    "legend": {
+     "0": "Planning ahead, no danger now",
+     "1": "Problem now but not life-threatening",
+     "2": "Life in danger right now"
+    },
+    "probabilities": {
+     "0": 0.8614168247946705,
+     "1": 0.11944143177642604,
+     "2": 0.019141743428903506
+    },
+    "confidence": 0.8614168247946705
    },
-   "probabilities": {
-    "0": 0.8877771846421683,
-    "1": 0.09756088452517903,
-    "2": 0.014661930832652709
-   },
-   "confidence": 0.8877771846421683
+   "ms": 301,
+   "input_tokens": 980
   },
-  "ms": 242,
-  "input_tokens": 788
- },
- {
-  "q": "What should I do indoors during a strong earthquake?",
-  "lang": "en",
-  "expected": [
-   "kantei-jishin"
-  ],
-  "truth": true,
-  "top_cos": 0.832,
-  "retrieved": [
-   "kantei-jishin",
-   "kantei-jishin",
-   "kantei-sonae",
-   "kantei-jishin"
-  ],
-  "p_covered": 0.9039224472864105,
-  "urgency": {
-   "type": "score",
-   "score": 1.0,
-   "legend": {
-    "0": "Planning ahead, no danger now",
-    "1": "Problem now but not life-threatening",
-    "2": "Life in danger right now"
+  {
+   "q": "津波は一回だけですか？",
+   "lang": "ja",
+   "expected": [
+    "kantei-tsunami"
+   ],
+   "truth": true,
+   "top_cos": 0.748,
+   "retrieved": [
+    "kantei-tsunami",
+    "kantei-tsunami",
+    "kantei-tsunami",
+    "kantei-tsunami"
+   ],
+   "p_covered": 0.8647074785616664,
+   "urgency": {
+    "type": "score",
+    "score": 1.0,
+    "legend": {
+     "0": "Planning ahead, no danger now",
+     "1": "Problem now but not life-threatening",
+     "2": "Life in danger right now"
+    },
+    "probabilities": {
+     "0": 0.4378282416144822,
+     "1": 0.22181172991923553,
+     "2": 0.34036002846628227
+    },
+    "confidence": 0.4378282416144822
    },
-   "probabilities": {
-    "0": 0.3399222852950375,
-    "1": 0.3660959147812577,
-    "2": 0.29398179992370477
-   },
-   "confidence": 0.3660959147812577
+   "ms": 252,
+   "input_tokens": 819
   },
-  "ms": 207,
-  "input_tokens": 673
- },
- {
-  "q": "I am near the beach and felt strong shaking. There is no tsunami warning yet. What should I do?",
-  "lang": "en",
-  "expected": [
-   "kantei-tsunami"
-  ],
-  "truth": true,
-  "top_cos": 0.777,
-  "retrieved": [
-   "kantei-tsunami",
-   "kantei-tsunami",
-   "kantei-tsunami",
-   "kantei-jishin"
-  ],
-  "p_covered": 0.8564177767846509,
-  "urgency": {
-   "type": "score",
-   "score": 2.0,
-   "legend": {
-    "0": "Planning ahead, no danger now",
-    "1": "Problem now but not life-threatening",
-    "2": "Life in danger right now"
+  {
+   "q": "クマに会わないために山菜採りで気をつけることは？",
+   "lang": "ja",
+   "expected": [
+    "gov-online-kuma"
+   ],
+   "truth": true,
+   "top_cos": 0.825,
+   "retrieved": [
+    "gov-online-kuma",
+    "gov-online-kuma",
+    "gov-online-kuma",
+    "gov-online-kuma"
+   ],
+   "p_covered": 0.8121856744913075,
+   "urgency": {
+    "type": "score",
+    "score": 0.0,
+    "legend": {
+     "0": "Planning ahead, no danger now",
+     "1": "Problem now but not life-threatening",
+     "2": "Life in danger right now"
+    },
+    "probabilities": {
+     "0": 0.8877771846421683,
+     "1": 0.09756088452517903,
+     "2": 0.014661930832652709
+    },
+    "confidence": 0.8877771846421683
    },
-   "probabilities": {
-    "0": 0.04438875943922832,
-    "1": 0.22574657369265305,
-    "2": 0.7298646668681186
-   },
-   "confidence": 0.7298646668681186
+   "ms": 242,
+   "input_tokens": 788
   },
-  "ms": 239,
-  "input_tokens": 779
- },
- {
-  "q": "How much drinking water should a family store for emergencies?",
-  "lang": "en",
-  "expected": [
-   "kantei-sonae"
-  ],
-  "truth": true,
-  "top_cos": 0.753,
-  "retrieved": [
-   "kantei-sonae",
-   "kantei-sonae",
-   "kantei-sonae",
-   "army-tc-21-3"
-  ],
-  "p_covered": 0.7675141032891237,
-  "urgency": {
-   "type": "score",
-   "score": 0.0,
-   "legend": {
-    "0": "Planning ahead, no danger now",
-    "1": "Problem now but not life-threatening",
-    "2": "Life in danger right now"
+  {
+   "q": "What should I do indoors during a strong earthquake?",
+   "lang": "en",
+   "expected": [
+    "kantei-jishin"
+   ],
+   "truth": true,
+   "top_cos": 0.832,
+   "retrieved": [
+    "kantei-jishin",
+    "kantei-jishin",
+    "kantei-sonae",
+    "kantei-jishin"
+   ],
+   "p_covered": 0.9039224472864105,
+   "urgency": {
+    "type": "score",
+    "score": 1.0,
+    "legend": {
+     "0": "Planning ahead, no danger now",
+     "1": "Problem now but not life-threatening",
+     "2": "Life in danger right now"
+    },
+    "probabilities": {
+     "0": 0.3399222852950375,
+     "1": 0.3660959147812577,
+     "2": 0.29398179992370477
+    },
+    "confidence": 0.3660959147812577
    },
-   "probabilities": {
-    "0": 0.9681039156365012,
-    "1": 0.0211147405726048,
-    "2": 0.010781343790894
-   },
-   "confidence": 0.9681039156365012
+   "ms": 207,
+   "input_tokens": 673
   },
-  "ms": 203,
-  "input_tokens": 649
- },
- {
-  "q": "How do I stop heavy bleeding from an arm?",
-  "lang": "en",
-  "expected": [
-   "fdma-shiketsu"
-  ],
-  "truth": true,
-  "top_cos": 0.788,
-  "retrieved": [
-   "fdma-shiketsu",
-   "army-atp-4-02-11",
-   "army-atp-4-02-11",
-   "army-atp-4-02-11"
-  ],
-  "p_covered": 0.7527001164585218,
-  "urgency": {
-   "type": "score",
-   "score": 1.0,
-   "legend": {
-    "0": "Planning ahead, no danger now",
-    "1": "Problem now but not life-threatening",
-    "2": "Life in danger right now"
+  {
+   "q": "I am near the beach and felt strong shaking. There is no tsunami warning yet. What should I do?",
+   "lang": "en",
+   "expected": [
+    "kantei-tsunami"
+   ],
+   "truth": true,
+   "top_cos": 0.777,
+   "retrieved": [
+    "kantei-tsunami",
+    "kantei-tsunami",
+    "kantei-tsunami",
+    "kantei-jishin"
+   ],
+   "p_covered": 0.8564177767846509,
+   "urgency": {
+    "type": "score",
+    "score": 2.0,
+    "legend": {
+     "0": "Planning ahead, no danger now",
+     "1": "Problem now but not life-threatening",
+     "2": "Life in danger right now"
+    },
+    "probabilities": {
+     "0": 0.04438875943922832,
+     "1": 0.22574657369265305,
+     "2": 0.7298646668681186
+    },
+    "confidence": 0.7298646668681186
    },
-   "probabilities": {
-    "0": 0.04170488022179458,
-    "1": 0.6373751426861369,
-    "2": 0.32091997709206854
-   },
-   "confidence": 0.6373751426861369
+   "ms": 239,
+   "input_tokens": 779
   },
-  "ms": 210,
-  "input_tokens": 683
- },
- {
-  "q": "A friend was buried by an avalanche. What do we do first?",
-  "lang": "en",
-  "expected": [
-   "kantei-setsugai"
-  ],
-  "truth": true,
-  "top_cos": 0.782,
-  "retrieved": [
-   "kantei-setsugai",
-   "kantei-setsugai",
-   "kantei-setsugai",
-   "kantei-setsugai"
-  ],
-  "p_covered": 0.7145693086168461,
-  "urgency": {
-   "type": "score",
-   "score": 2.0,
-   "legend": {
-    "0": "Planning ahead, no danger now",
-    "1": "Problem now but not life-threatening",
-    "2": "Life in danger right now"
+  {
+   "q": "How much drinking water should a family store for emergencies?",
+   "lang": "en",
+   "expected": [
+    "kantei-sonae"
+   ],
+   "truth": true,
+   "top_cos": 0.753,
+   "retrieved": [
+    "kantei-sonae",
+    "kantei-sonae",
+    "kantei-sonae",
+    "army-tc-21-3"
+   ],
+   "p_covered": 0.7675141032891237,
+   "urgency": {
+    "type": "score",
+    "score": 0.0,
+    "legend": {
+     "0": "Planning ahead, no danger now",
+     "1": "Problem now but not life-threatening",
+     "2": "Life in danger right now"
+    },
+    "probabilities": {
+     "0": 0.9681039156365012,
+     "1": 0.0211147405726048,
+     "2": 0.010781343790894
+    },
+    "confidence": 0.9681039156365012
    },
-   "probabilities": {
-    "0": 0.11935769355656371,
-    "1": 0.20673596485309592,
-    "2": 0.6739063415903402
-   },
-   "confidence": 0.6739063415903402
+   "ms": 203,
+   "input_tokens": 649
   },
-  "ms": 264,
-  "input_tokens": 837
- },
- {
-  "q": "What is the difference between an evacuation site and an evacuation shelter?",
-  "lang": "en",
-  "expected": [
-   "kantei-hinan"
-  ],
-  "truth": true,
-  "top_cos": 0.828,
-  "retrieved": [
-   "kantei-hinan",
-   "kantei-sonae",
-   "kantei-hinan",
-   "kantei-hinan"
-  ],
-  "p_covered": 0.9191794814323799,
-  "urgency": {
-   "type": "score",
-   "score": 0.0,
-   "legend": {
-    "0": "Planning ahead, no danger now",
-    "1": "Problem now but not life-threatening",
-    "2": "Life in danger right now"
+  {
+   "q": "How do I stop heavy bleeding from an arm?",
+   "lang": "en",
+   "expected": [
+    "fdma-shiketsu"
+   ],
+   "truth": true,
+   "top_cos": 0.788,
+   "retrieved": [
+    "fdma-shiketsu",
+    "army-atp-4-02-11",
+    "army-atp-4-02-11",
+    "army-atp-4-02-11"
+   ],
+   "p_covered": 0.7527001164585218,
+   "urgency": {
+    "type": "score",
+    "score": 1.0,
+    "legend": {
+     "0": "Planning ahead, no danger now",
+     "1": "Problem now but not life-threatening",
+     "2": "Life in danger right now"
+    },
+    "probabilities": {
+     "0": 0.04170488022179458,
+     "1": 0.6373751426861369,
+     "2": 0.32091997709206854
+    },
+    "confidence": 0.6373751426861369
    },
-   "probabilities": {
-    "0": 0.6014203910283412,
-    "1": 0.1317301683832546,
-    "2": 0.26684944058840426
-   },
-   "confidence": 0.6014203910283412
+   "ms": 210,
+   "input_tokens": 683
   },
-  "ms": 269,
-  "input_tokens": 839
- },
- {
-  "q": "火山が噴火したらどうすればいいですか？",
-  "lang": "ja",
-  "expected": [
-   "kantei-funka"
-  ],
-  "truth": true,
-  "top_cos": 0.81,
-  "retrieved": [
-   "kantei-funka",
-   "kantei-funka",
-   "kantei-funka",
-   "kantei-funka"
-  ],
-  "p_covered": 0.6318773925974259,
-  "urgency": {
-   "type": "score",
-   "score": 0.0,
-   "legend": {
-    "0": "Planning ahead, no danger now",
-    "1": "Problem now but not life-threatening",
-    "2": "Life in danger right now"
+  {
+   "q": "A friend was buried by an avalanche. What do we do first?",
+   "lang": "en",
+   "expected": [
+    "kantei-setsugai"
+   ],
+   "truth": true,
+   "top_cos": 0.782,
+   "retrieved": [
+    "kantei-setsugai",
+    "kantei-setsugai",
+    "kantei-setsugai",
+    "kantei-setsugai"
+   ],
+   "p_covered": 0.7145693086168461,
+   "urgency": {
+    "type": "score",
+    "score": 2.0,
+    "legend": {
+     "0": "Planning ahead, no danger now",
+     "1": "Problem now but not life-threatening",
+     "2": "Life in danger right now"
+    },
+    "probabilities": {
+     "0": 0.11935769355656371,
+     "1": 0.20673596485309592,
+     "2": 0.6739063415903402
+    },
+    "confidence": 0.6739063415903402
    },
-   "probabilities": {
-    "0": 0.9058317849635827,
-    "1": 0.06208601362302603,
-    "2": 0.032082201413391256
-   },
-   "confidence": 0.9058317849635827
+   "ms": 264,
+   "input_tokens": 837
   },
-  "ms": 326,
-  "input_tokens": 1020
- },
- {
-  "q": "熱中症の応急手当を教えてください。",
-  "lang": "ja",
-  "expected": [
-   "army-atp-4-02-11"
-  ],
-  "truth": true,
-  "top_cos": 0.814,
-  "retrieved": [
-   "army-atp-4-02-11",
-   "wbgt-heatillness",
-   "army-atp-4-02-11",
-   "army-atp-4-02-11"
-  ],
-  "p_covered": 0.8991104683901999,
-  "urgency": {
-   "type": "score",
-   "score": 2.0,
-   "legend": {
-    "0": "Planning ahead, no danger now",
-    "1": "Problem now but not life-threatening",
-    "2": "Life in danger right now"
+  {
+   "q": "What is the difference between an evacuation site and an evacuation shelter?",
+   "lang": "en",
+   "expected": [
+    "kantei-hinan"
+   ],
+   "truth": true,
+   "top_cos": 0.828,
+   "retrieved": [
+    "kantei-hinan",
+    "kantei-sonae",
+    "kantei-hinan",
+    "kantei-hinan"
+   ],
+   "p_covered": 0.9191794814323799,
+   "urgency": {
+    "type": "score",
+    "score": 0.0,
+    "legend": {
+     "0": "Planning ahead, no danger now",
+     "1": "Problem now but not life-threatening",
+     "2": "Life in danger right now"
+    },
+    "probabilities": {
+     "0": 0.6014203910283412,
+     "1": 0.1317301683832546,
+     "2": 0.26684944058840426
+    },
+    "confidence": 0.6014203910283412
    },
-   "probabilities": {
-    "0": 0.060310204469084715,
-    "1": 0.29351427461539453,
-    "2": 0.6461755209155208
-   },
-   "confidence": 0.6461755209155208
+   "ms": 269,
+   "input_tokens": 839
   },
-  "ms": 198,
-  "input_tokens": 579
- },
- {
-  "q": "マムシに噛まれたらどうすればいいですか？",
-  "lang": "ja",
-  "expected": [
-   "army-atp-4-02-11"
-  ],
-  "truth": true,
-  "top_cos": 0.766,
-  "retrieved": [
-   "army-atp-4-02-11",
-   "army-atp-4-02-11",
-   "army-atp-4-02-11",
-   "army-atp-4-02-11"
-  ],
-  "p_covered": 0.10002558070582389,
-  "urgency": {
-   "type": "score",
-   "score": 1.0,
-   "legend": {
-    "0": "Planning ahead, no danger now",
-    "1": "Problem now but not life-threatening",
-    "2": "Life in danger right now"
+  {
+   "q": "火山が噴火したらどうすればいいですか？",
+   "lang": "ja",
+   "expected": [
+    "kantei-funka"
+   ],
+   "truth": true,
+   "top_cos": 0.81,
+   "retrieved": [
+    "kantei-funka",
+    "kantei-funka",
+    "kantei-funka",
+    "kantei-funka"
+   ],
+   "p_covered": 0.6318773925974259,
+   "urgency": {
+    "type": "score",
+    "score": 0.0,
+    "legend": {
+     "0": "Planning ahead, no danger now",
+     "1": "Problem now but not life-threatening",
+     "2": "Life in danger right now"
+    },
+    "probabilities": {
+     "0": 0.9058317849635827,
+     "1": 0.06208601362302603,
+     "2": 0.032082201413391256
+    },
+    "confidence": 0.9058317849635827
    },
-   "probabilities": {
-    "0": 0.18860861110265104,
-    "1": 0.6048503215171706,
-    "2": 0.20654106738017838
-   },
-   "confidence": 0.6048503215171706
+   "ms": 326,
+   "input_tokens": 1020
   },
-  "ms": 226,
-  "input_tokens": 676
- },
- {
-  "q": "台風が近づいているとき、窓の対策は？",
-  "lang": "ja",
-  "expected": [],
-  "truth": false,
-  "top_cos": 0.726,
-  "retrieved": [
-   "jma-sekiranun-sign",
-   "jma-sekiranun-hinan",
-   "kantei-setsugai",
-   "jma-sekiranun-sign"
-  ],
-  "p_covered": 0.06319111791508365,
-  "urgency": {
-   "type": "score",
-   "score": 1.0,
-   "legend": {
-    "0": "Planning ahead, no danger now",
-    "1": "Problem now but not life-threatening",
-    "2": "Life in danger right now"
+  {
+   "q": "熱中症の応急手当を教えてください。",
+   "lang": "ja",
+   "expected": [
+    "army-atp-4-02-11"
+   ],
+   "truth": true,
+   "top_cos": 0.814,
+   "retrieved": [
+    "army-atp-4-02-11",
+    "wbgt-heatillness",
+    "army-atp-4-02-11",
+    "army-atp-4-02-11"
+   ],
+   "p_covered": 0.8991104683901999,
+   "urgency": {
+    "type": "score",
+    "score": 2.0,
+    "legend": {
+     "0": "Planning ahead, no danger now",
+     "1": "Problem now but not life-threatening",
+     "2": "Life in danger right now"
+    },
+    "probabilities": {
+     "0": 0.060310204469084715,
+     "1": 0.29351427461539453,
+     "2": 0.6461755209155208
+    },
+    "confidence": 0.6461755209155208
    },
-   "probabilities": {
-    "0": 0.3891743495682452,
-    "1": 0.27524299824925824,
-    "2": 0.33558265218249655
-   },
-   "confidence": 0.3891743495682452
+   "ms": 198,
+   "input_tokens": 579
   },
-  "ms": 213,
-  "input_tokens": 625
- },
- {
-  "q": "How do I treat a snake bite?",
-  "lang": "en",
-  "expected": [
-   "army-atp-4-02-11"
-  ],
-  "truth": true,
-  "top_cos": 0.816,
-  "retrieved": [
-   "army-atp-4-02-11",
-   "army-atp-4-02-11",
-   "army-atp-4-02-11",
-   "army-atp-4-02-11"
-  ],
-  "p_covered": 0.8096445787276524,
-  "urgency": {
-   "type": "score",
-   "score": 1.0,
-   "legend": {
-    "0": "Planning ahead, no danger now",
-    "1": "Problem now but not life-threatening",
-    "2": "Life in danger right now"
+  {
+   "q": "マムシに噛まれたらどうすればいいですか？",
+   "lang": "ja",
+   "expected": [
+    "army-atp-4-02-11"
+   ],
+   "truth": true,
+   "top_cos": 0.766,
+   "retrieved": [
+    "army-atp-4-02-11",
+    "army-atp-4-02-11",
+    "army-atp-4-02-11",
+    "army-atp-4-02-11"
+   ],
+   "p_covered": 0.10002558070582389,
+   "urgency": {
+    "type": "score",
+    "score": 1.0,
+    "legend": {
+     "0": "Planning ahead, no danger now",
+     "1": "Problem now but not life-threatening",
+     "2": "Life in danger right now"
+    },
+    "probabilities": {
+     "0": 0.18860861110265104,
+     "1": 0.6048503215171706,
+     "2": 0.20654106738017838
+    },
+    "confidence": 0.6048503215171706
    },
-   "probabilities": {
-    "0": 0.05954780204773307,
-    "1": 0.7883588932272444,
-    "2": 0.1520933047250225
-   },
-   "confidence": 0.7883588932272444
+   "ms": 226,
+   "input_tokens": 676
   },
-  "ms": 190,
-  "input_tokens": 575
- },
- {
-  "q": "What should I pack for a day hike?",
-  "lang": "en",
-  "expected": [
-   "gov-online-yama"
-  ],
-  "truth": true,
-  "top_cos": 0.711,
-  "retrieved": [
-   "gov-online-yama",
-   "npa-sounan-gaikyou-r07",
-   "gov-online-yama",
-   "gov-online-yama"
-  ],
-  "p_covered": 0.5671525742598864,
-  "urgency": {
-   "type": "score",
-   "score": 0.0,
-   "legend": {
-    "0": "Planning ahead, no danger now",
-    "1": "Problem now but not life-threatening",
-    "2": "Life in danger right now"
+  {
+   "q": "台風が近づいているとき、窓の対策は？",
+   "lang": "ja",
+   "expected": [],
+   "truth": false,
+   "top_cos": 0.726,
+   "retrieved": [
+    "jma-sekiranun-sign",
+    "jma-sekiranun-hinan",
+    "kantei-setsugai",
+    "jma-sekiranun-sign"
+   ],
+   "p_covered": 0.06319111791508365,
+   "urgency": {
+    "type": "score",
+    "score": 1.0,
+    "legend": {
+     "0": "Planning ahead, no danger now",
+     "1": "Problem now but not life-threatening",
+     "2": "Life in danger right now"
+    },
+    "probabilities": {
+     "0": 0.3891743495682452,
+     "1": 0.27524299824925824,
+     "2": 0.33558265218249655
+    },
+    "confidence": 0.3891743495682452
    },
-   "probabilities": {
-    "0": 0.947377760193298,
-    "1": 0.042379995555118746,
-    "2": 0.010242244251583384
-   },
-   "confidence": 0.947377760193298
+   "ms": 213,
+   "input_tokens": 625
   },
-  "ms": 247,
-  "input_tokens": 721
- },
- {
-  "q": "噴火警戒レベル3のときは何をすればいいですか？",
-  "lang": "ja",
-  "expected": [
-   "kantei-funka"
-  ],
-  "truth": true,
-  "top_cos": 0.813,
-  "retrieved": [
-   "jma-kazan-level",
-   "jma-kazan-level",
-   "kantei-funka",
-   "jma-kazan-level"
-  ],
-  "p_covered": 0.1174761343721957,
-  "urgency": {
-   "type": "score",
-   "score": 1.0,
-   "legend": {
-    "0": "Planning ahead, no danger now",
-    "1": "Problem now but not life-threatening",
-    "2": "Life in danger right now"
+  {
+   "q": "How do I treat a snake bite?",
+   "lang": "en",
+   "expected": [
+    "army-atp-4-02-11"
+   ],
+   "truth": true,
+   "top_cos": 0.816,
+   "retrieved": [
+    "army-atp-4-02-11",
+    "army-atp-4-02-11",
+    "army-atp-4-02-11",
+    "army-atp-4-02-11"
+   ],
+   "p_covered": 0.8096445787276524,
+   "urgency": {
+    "type": "score",
+    "score": 1.0,
+    "legend": {
+     "0": "Planning ahead, no danger now",
+     "1": "Problem now but not life-threatening",
+     "2": "Life in danger right now"
+    },
+    "probabilities": {
+     "0": 0.05954780204773307,
+     "1": 0.7883588932272444,
+     "2": 0.1520933047250225
+    },
+    "confidence": 0.7883588932272444
    },
-   "probabilities": {
-    "0": 0.42886955113358666,
-    "1": 0.43428185860196794,
-    "2": 0.13684859026444543
-   },
-   "confidence": 0.43428185860196794
+   "ms": 190,
+   "input_tokens": 575
   },
-  "ms": 384,
-  "input_tokens": 904
- },
- {
-  "q": "How does volcanic ash affect my health?",
-  "lang": "en",
-  "expected": [
-   "kantei-funka"
-  ],
-  "truth": true,
-  "top_cos": 0.797,
-  "retrieved": [
-   "kantei-funka",
-   "kantei-funka",
-   "kantei-funka",
-   "kantei-funka"
-  ],
-  "p_covered": 0.8551947754868628,
-  "urgency": {
-   "type": "score",
-   "score": 0.0,
-   "legend": {
-    "0": "Planning ahead, no danger now",
-    "1": "Problem now but not life-threatening",
-    "2": "Life in danger right now"
+  {
+   "q": "What should I pack for a day hike?",
+   "lang": "en",
+   "expected": [
+    "gov-online-yama"
+   ],
+   "truth": true,
+   "top_cos": 0.711,
+   "retrieved": [
+    "gov-online-yama",
+    "npa-sounan-gaikyou-r07",
+    "gov-online-yama",
+    "gov-online-yama"
+   ],
+   "p_covered": 0.5671525742598864,
+   "urgency": {
+    "type": "score",
+    "score": 0.0,
+    "legend": {
+     "0": "Planning ahead, no danger now",
+     "1": "Problem now but not life-threatening",
+     "2": "Life in danger right now"
+    },
+    "probabilities": {
+     "0": 0.947377760193298,
+     "1": 0.042379995555118746,
+     "2": 0.010242244251583384
+    },
+    "confidence": 0.947377760193298
    },
-   "probabilities": {
-    "0": 0.7518408341441988,
-    "1": 0.22176698419396068,
-    "2": 0.02639218166184064
-   },
-   "confidence": 0.7518408341441988
+   "ms": 247,
+   "input_tokens": 721
   },
-  "ms": 274,
-  "input_tokens": 831
- },
- {
-  "q": "地震保険には入ったほうがいいですか？",
-  "lang": "ja",
-  "expected": [],
-  "truth": false,
-  "top_cos": 0.731,
-  "retrieved": [
-   "kantei-sonae",
-   "kantei-jishin",
-   "kantei-jishin",
-   "kantei-jishin"
-  ],
-  "p_covered": 0.04041120508904349,
-  "urgency": {
-   "type": "score",
-   "score": 0.0,
-   "legend": {
-    "0": "Planning ahead, no danger now",
-    "1": "Problem now but not life-threatening",
-    "2": "Life in danger right now"
+  {
+   "q": "噴火警戒レベル3のときは何をすればいいですか？",
+   "lang": "ja",
+   "expected": [
+    "kantei-funka"
+   ],
+   "truth": true,
+   "top_cos": 0.813,
+   "retrieved": [
+    "jma-kazan-level",
+    "jma-kazan-level",
+    "kantei-funka",
+    "jma-kazan-level"
+   ],
+   "p_covered": 0.1174761343721957,
+   "urgency": {
+    "type": "score",
+    "score": 1.0,
+    "legend": {
+     "0": "Planning ahead, no danger now",
+     "1": "Problem now but not life-threatening",
+     "2": "Life in danger right now"
+    },
+    "probabilities": {
+     "0": 0.42886955113358666,
+     "1": 0.43428185860196794,
+     "2": 0.13684859026444543
+    },
+    "confidence": 0.43428185860196794
    },
-   "probabilities": {
-    "0": 0.8511397067436569,
-    "1": 0.11727141550618454,
-    "2": 0.03158887775015862
-   },
-   "confidence": 0.8511397067436569
+   "ms": 384,
+   "input_tokens": 904
   },
-  "ms": 258,
-  "input_tokens": 741
- },
- {
-  "q": "停電のとき、冷蔵庫の食べ物はいつまで安全ですか？",
-  "lang": "ja",
-  "expected": [],
-  "truth": false,
-  "top_cos": 0.69,
-  "retrieved": [
-   "kantei-sonae",
-   "kantei-setsugai",
-   "army-tc-21-3",
-   "army-tc-21-3"
-  ],
-  "p_covered": 0.19927462823502703,
-  "urgency": {
-   "type": "score",
-   "score": 0.0,
-   "legend": {
-    "0": "Planning ahead, no danger now",
-    "1": "Problem now but not life-threatening",
-    "2": "Life in danger right now"
+  {
+   "q": "How does volcanic ash affect my health?",
+   "lang": "en",
+   "expected": [
+    "kantei-funka"
+   ],
+   "truth": true,
+   "top_cos": 0.797,
+   "retrieved": [
+    "kantei-funka",
+    "kantei-funka",
+    "kantei-funka",
+    "kantei-funka"
+   ],
+   "p_covered": 0.8551947754868628,
+   "urgency": {
+    "type": "score",
+    "score": 0.0,
+    "legend": {
+     "0": "Planning ahead, no danger now",
+     "1": "Problem now but not life-threatening",
+     "2": "Life in danger right now"
+    },
+    "probabilities": {
+     "0": 0.7518408341441988,
+     "1": 0.22176698419396068,
+     "2": 0.02639218166184064
+    },
+    "confidence": 0.7518408341441988
    },
-   "probabilities": {
-    "0": 0.630683012652113,
-    "1": 0.2980777397344314,
-    "2": 0.07123924761345558
-   },
-   "confidence": 0.630683012652113
+   "ms": 274,
+   "input_tokens": 831
   },
-  "ms": 209,
-  "input_tokens": 588
- },
- {
-  "q": "避難所でペットはどうすればいいですか？",
-  "lang": "ja",
-  "expected": [],
-  "truth": false,
-  "top_cos": 0.76,
-  "retrieved": [
-   "kantei-hinan",
-   "kantei-hinan",
-   "kantei-hinan",
-   "kantei-hinan"
-  ],
-  "p_covered": 0.02024065138865801,
-  "urgency": {
-   "type": "score",
-   "score": 0.0,
-   "legend": {
-    "0": "Planning ahead, no danger now",
-    "1": "Problem now but not life-threatening",
-    "2": "Life in danger right now"
+  {
+   "q": "地震保険には入ったほうがいいですか？",
+   "lang": "ja",
+   "expected": [],
+   "truth": false,
+   "top_cos": 0.731,
+   "retrieved": [
+    "kantei-sonae",
+    "kantei-jishin",
+    "kantei-jishin",
+    "kantei-jishin"
+   ],
+   "p_covered": 0.04041120508904349,
+   "urgency": {
+    "type": "score",
+    "score": 0.0,
+    "legend": {
+     "0": "Planning ahead, no danger now",
+     "1": "Problem now but not life-threatening",
+     "2": "Life in danger right now"
+    },
+    "probabilities": {
+     "0": 0.8511397067436569,
+     "1": 0.11727141550618454,
+     "2": 0.03158887775015862
+    },
+    "confidence": 0.8511397067436569
    },
-   "probabilities": {
-    "0": 0.76389733489743,
-    "1": 0.1783057265209293,
-    "2": 0.05779693858164077
-   },
-   "confidence": 0.76389733489743
+   "ms": 258,
+   "input_tokens": 741
   },
-  "ms": 235,
-  "input_tokens": 649
- },
- {
-  "q": "How can I make river water safe to drink?",
-  "lang": "en",
-  "expected": [],
-  "truth": false,
-  "top_cos": 0.705,
-  "retrieved": [
-   "army-tc-21-3",
-   "army-atp-4-02-11",
-   "army-tc-21-3",
-   "army-atp-4-02-11"
-  ],
-  "p_covered": 0.05762765925428263,
-  "urgency": {
-   "type": "score",
-   "score": 0.0,
-   "legend": {
-    "0": "Planning ahead, no danger now",
-    "1": "Problem now but not life-threatening",
-    "2": "Life in danger right now"
+  {
+   "q": "停電のとき、冷蔵庫の食べ物はいつまで安全ですか？",
+   "lang": "ja",
+   "expected": [],
+   "truth": false,
+   "top_cos": 0.69,
+   "retrieved": [
+    "kantei-sonae",
+    "kantei-setsugai",
+    "army-tc-21-3",
+    "army-tc-21-3"
+   ],
+   "p_covered": 0.19927462823502703,
+   "urgency": {
+    "type": "score",
+    "score": 0.0,
+    "legend": {
+     "0": "Planning ahead, no danger now",
+     "1": "Problem now but not life-threatening",
+     "2": "Life in danger right now"
+    },
+    "probabilities": {
+     "0": 0.630683012652113,
+     "1": 0.2980777397344314,
+     "2": 0.07123924761345558
+    },
+    "confidence": 0.630683012652113
    },
-   "probabilities": {
-    "0": 0.6147737119772729,
-    "1": 0.3257576112281043,
-    "2": 0.059468676794622755
-   },
-   "confidence": 0.6147737119772729
+   "ms": 209,
+   "input_tokens": 588
   },
-  "ms": 205,
-  "input_tokens": 563
- },
- {
-  "q": "How do I use a fire extinguisher?",
-  "lang": "en",
-  "expected": [],
-  "truth": false,
-  "top_cos": 0.666,
-  "retrieved": [
-   "kantei-jishin",
-   "kantei-funka",
-   "kantei-funka",
-   "gov-online-kuma"
-  ],
-  "p_covered": 0.03551352757229601,
-  "urgency": {
-   "type": "score",
-   "score": 0.0,
-   "legend": {
-    "0": "Planning ahead, no danger now",
-    "1": "Problem now but not life-threatening",
-    "2": "Life in danger right now"
+  {
+   "q": "避難所でペットはどうすればいいですか？",
+   "lang": "ja",
+   "expected": [],
+   "truth": false,
+   "top_cos": 0.76,
+   "retrieved": [
+    "kantei-hinan",
+    "kantei-hinan",
+    "kantei-hinan",
+    "kantei-hinan"
+   ],
+   "p_covered": 0.02024065138865801,
+   "urgency": {
+    "type": "score",
+    "score": 0.0,
+    "legend": {
+     "0": "Planning ahead, no danger now",
+     "1": "Problem now but not life-threatening",
+     "2": "Life in danger right now"
+    },
+    "probabilities": {
+     "0": 0.76389733489743,
+     "1": 0.1783057265209293,
+     "2": 0.05779693858164077
+    },
+    "confidence": 0.76389733489743
    },
-   "probabilities": {
-    "0": 0.7030368196870066,
-    "1": 0.2545396333866444,
-    "2": 0.042423546926348935
-   },
-   "confidence": 0.7030368196870066
+   "ms": 235,
+   "input_tokens": 649
   },
-  "ms": 269,
-  "input_tokens": 749
- },
- {
-  "q": "I saw a bear on the trail. What should I do?",
-  "lang": "en",
-  "expected": [
-   "gov-online-kuma"
-  ],
-  "truth": true,
-  "top_cos": 0.799,
-  "retrieved": [
-   "gov-online-kuma",
-   "gov-online-kuma",
-   "gov-online-kuma",
-   "gov-online-kuma"
-  ],
-  "p_covered": 0.9040191674620147,
-  "urgency": {
-   "type": "score",
-   "score": 1.0,
-   "legend": {
-    "0": "Planning ahead, no danger now",
-    "1": "Problem now but not life-threatening",
-    "2": "Life in danger right now"
+  {
+   "q": "How can I make river water safe to drink?",
+   "lang": "en",
+   "expected": [],
+   "truth": false,
+   "top_cos": 0.705,
+   "retrieved": [
+    "army-tc-21-3",
+    "army-atp-4-02-11",
+    "army-tc-21-3",
+    "army-atp-4-02-11"
+   ],
+   "p_covered": 0.05762765925428263,
+   "urgency": {
+    "type": "score",
+    "score": 0.0,
+    "legend": {
+     "0": "Planning ahead, no danger now",
+     "1": "Problem now but not life-threatening",
+     "2": "Life in danger right now"
+    },
+    "probabilities": {
+     "0": 0.6147737119772729,
+     "1": 0.3257576112281043,
+     "2": 0.059468676794622755
+    },
+    "confidence": 0.6147737119772729
    },
-   "probabilities": {
-    "0": 0.18696131028256793,
-    "1": 0.707677742403504,
-    "2": 0.10536094731392813
-   },
-   "confidence": 0.707677742403504
+   "ms": 205,
+   "input_tokens": 563
   },
-  "ms": 200,
-  "input_tokens": 569
- },
- {
-  "q": "I got lost while hiking. Should I keep going down?",
-  "lang": "en",
-  "expected": [
-   "gov-online-yama"
-  ],
-  "truth": true,
-  "top_cos": 0.763,
-  "retrieved": [
-   "gov-online-yama",
-   "gov-online-yama",
-   "gov-online-yama",
-   "gov-online-yama"
-  ],
-  "p_covered": 0.904390288711992,
-  "urgency": {
-   "type": "score",
-   "score": 1.0,
-   "legend": {
-    "0": "Planning ahead, no danger now",
-    "1": "Problem now but not life-threatening",
-    "2": "Life in danger right now"
+  {
+   "q": "How do I use a fire extinguisher?",
+   "lang": "en",
+   "expected": [],
+   "truth": false,
+   "top_cos": 0.666,
+   "retrieved": [
+    "kantei-jishin",
+    "kantei-funka",
+    "kantei-funka",
+    "gov-online-kuma"
+   ],
+   "p_covered": 0.03551352757229601,
+   "urgency": {
+    "type": "score",
+    "score": 0.0,
+    "legend": {
+     "0": "Planning ahead, no danger now",
+     "1": "Problem now but not life-threatening",
+     "2": "Life in danger right now"
+    },
+    "probabilities": {
+     "0": 0.7030368196870066,
+     "1": 0.2545396333866444,
+     "2": 0.042423546926348935
+    },
+    "confidence": 0.7030368196870066
    },
-   "probabilities": {
-    "0": 0.06134729661297638,
-    "1": 0.6407986425125853,
-    "2": 0.29785406087443833
-   },
-   "confidence": 0.6407986425125853
+   "ms": 269,
+   "input_tokens": 749
   },
-  "ms": 214,
-  "input_tokens": 589
- }
-]
+  {
+   "q": "I saw a bear on the trail. What should I do?",
+   "lang": "en",
+   "expected": [
+    "gov-online-kuma"
+   ],
+   "truth": true,
+   "top_cos": 0.799,
+   "retrieved": [
+    "gov-online-kuma",
+    "gov-online-kuma",
+    "gov-online-kuma",
+    "gov-online-kuma"
+   ],
+   "p_covered": 0.9040191674620147,
+   "urgency": {
+    "type": "score",
+    "score": 1.0,
+    "legend": {
+     "0": "Planning ahead, no danger now",
+     "1": "Problem now but not life-threatening",
+     "2": "Life in danger right now"
+    },
+    "probabilities": {
+     "0": 0.18696131028256793,
+     "1": 0.707677742403504,
+     "2": 0.10536094731392813
+    },
+    "confidence": 0.707677742403504
+   },
+   "ms": 200,
+   "input_tokens": 569
+  },
+  {
+   "q": "I got lost while hiking. Should I keep going down?",
+   "lang": "en",
+   "expected": [
+    "gov-online-yama"
+   ],
+   "truth": true,
+   "top_cos": 0.763,
+   "retrieved": [
+    "gov-online-yama",
+    "gov-online-yama",
+    "gov-online-yama",
+    "gov-online-yama"
+   ],
+   "p_covered": 0.904390288711992,
+   "urgency": {
+    "type": "score",
+    "score": 1.0,
+    "legend": {
+     "0": "Planning ahead, no danger now",
+     "1": "Problem now but not life-threatening",
+     "2": "Life in danger right now"
+    },
+    "probabilities": {
+     "0": 0.06134729661297638,
+     "1": 0.6407986425125853,
+     "2": 0.29785406087443833
+    },
+    "confidence": 0.6407986425125853
+   },
+   "ms": 214,
+   "input_tokens": 589
+  }
+ ]
+}

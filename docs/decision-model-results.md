@@ -33,9 +33,13 @@ hosted API and so cannot work offline.
 The 37 questions in `lib/spike/eval_questions.dart`. For each question,
 the top 4 passages by EmbeddingGemma cosine, using the vectors stored in
 the three built packages (`jp.bousai.core`, `intl.firstaid.basics`,
-`jp.outdoor.hiking`). The app's hybrid retriever also uses full-text
-search, so this retrieval is close to the app's but not the same. d1 got
-the question and the 4 passages and was asked:
+`jp.outdoor.hiking`, all version 2026.11.10). This retrieval is close to
+the app's but not the same: the app also uses full-text search and
+compares English questions with Japanese passages too, and here English
+questions that find a first-aid passage get its Japanese text (that
+script reads translations, not that package's English original text). d1 got the question and the
+first 700 characters of each of the 4 passages (only English
+translations are long enough to be cut) and was asked:
 
 - *Do the passages contain the information needed to answer the user's
   question? Answer yes only if a passage directly answers it.* (yes/no)
@@ -59,15 +63,16 @@ is among the 4 passages: 31 covered, 6 not covered. Script:
   question that is not covered scored 0.20 or less (typhoon windows 0.06,
   earthquake insurance 0.04, pets at the shelter 0.02, fire extinguisher
   0.04).
-- **The covered questions d1 rejected are mostly fair:**
+- **The covered questions d1 rejected at 0.3 are mostly fair:**
   - マムシ (0.10): the passages are about snake bites in general, not
     マムシ.
   - 噴火警戒レベル3 (0.12) and "10 things to take to the shelter" (0.21):
-    Gemma's own answers in spike 6 also said the sources only partly
-    answer these.
+    Gemma's own answers in spike 6 also said the sources do not answer
+    these (the list and the level 3 actions are not in them).
 
-  So a low score lines up with the "partly covered" label rather than
-  being plain errors. A 0.3 threshold here is set on this small set only.
+  So these low scores point at real gaps in the passages rather than
+  plain errors. At 0.5, "lost in the mountains without a signal" (0.38)
+  is rejected too. The thresholds were read off this small set only.
 - **Urgency did not work well:** "shaking right now" and "heavy bleeding"
   came out as "not life-threatening", heatstroke first aid as "life in
   danger". Not usable without better wording and its own test set.
@@ -108,7 +113,10 @@ insurance), but two calls are no test.
 
 llama.cpp b12977 was built with the NDK (r28) for `arm64-v8a`,
 `-march=armv8.2-a+dotprod+fp16`, without OpenMP, and run from
-`/data/local/tmp` over adb (`adb forward tcp:8093 tcp:8093`). The phone's
+`/data/local/tmp` over adb (`adb forward tcp:8093 tcp:8093`, then
+`d1_check.py --d1 http://127.0.0.1:8093/v1/systemone`). The embedding
+server ran on the Mac for both runs, so both got the same passages and
+the phone timings are d1 only. The phone's
 existing Gemma file was read in place; the app and its data were not
 changed. The test files were removed afterwards and "stay awake while
 charging" was set back to 0.

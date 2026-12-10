@@ -8,10 +8,13 @@ Usage:
 Needs two llama.cpp servers (b11960 or newer for d1):
   llama-server -m embeddinggemma-2-Q8_0.gguf --embedding --pooling mean --port 8091 -c 2048 -ub 2048 -b 2048
   llama-server -m d1-2B-Q4_0.gguf --port 8092 -b 8192 -ub 8192 -c 8192
-The d1 server can run on a phone (adb forward). See docs/decision-model-results.md.
+The d1 server can run on a phone: `adb forward tcp:8093 tcp:8093`, then pass
+--d1 http://127.0.0.1:8093/v1/systemone (the embedding server stays on the computer).
+See docs/decision-model-results.md.
 
 Retrieval is cosine only (EmbeddingGemma vectors stored in the built packages, top 4); the app's
-hybrid retriever also uses full-text search. A question counts as covered ("truth") when it has
+hybrid retriever also uses full-text search and compares across languages. Each passage is cut to
+its first 700 characters (only English translations are that long). A question counts as covered ("truth") when it has
 expected sources in lib/spike/eval_questions.dart and one of them is among the 4 passages.
 """
 import argparse
@@ -62,7 +65,11 @@ def questions():
     out = []
     pattern = r"EvalQuestion\(\s*'((?:[^'\\]|\\.)*)',\s*\[([^\]]*)\](?:,\s*lang:\s*'(\w+)')?"
     for m in re.finditer(pattern, src):
-        out.append({"q": m.group(1), "expected": re.findall(r"'([^']+)'", m.group(2)), "lang": m.group(3) or "ja"})
+        text = m.group(1).replace("\\'", "'")
+        out.append({"q": text, "expected": re.findall(r"'([^']+)'", m.group(2)), "lang": m.group(3) or "ja"})
+    declared = src.count("EvalQuestion(") - 1  # minus the class constructor
+    if len(out) != declared:
+        sys.exit(f"parsed {len(out)} of {declared} questions in {QFILE}: update the pattern")
     return out
 
 
@@ -74,7 +81,10 @@ def norm(v):
 def passages(pkg_dir):
     rows = []
     for p in PKGS:
-        db = sqlite3.connect(os.path.join(pkg_dir, p + ".sqlite"))
+        path = os.path.join(pkg_dir, p + ".sqlite")
+        if not os.path.exists(path):
+            sys.exit(f"package not found: {path}")
+        db = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
         texts = {}
         try:
             for pid, lang, h, t in db.execute("select passage_id, lang, heading, text from passage_texts"):
@@ -95,6 +105,16 @@ def passages(pkg_dir):
     return rows
 
 
+def versions(pkg_dir):
+    out = {}
+    for p in PKGS:
+        db = sqlite3.connect(f"file:{os.path.join(pkg_dir, p + '.sqlite')}?mode=ro", uri=True)
+        row = db.execute("select value from meta where key='version'").fetchone()
+        out[p] = row[0] if row else None
+        db.close()
+    return out
+
+
 def embed(url, text):
     r = post(url, {"content": QUERY_PREFIX + text})
     e = r[0]["embedding"] if isinstance(r, list) else r["embedding"]
@@ -107,11 +127,15 @@ def main():
     ap.add_argument("--d1", default="http://127.0.0.1:8092/v1/systemone")
     ap.add_argument("--embed", default="http://127.0.0.1:8091/embedding")
     ap.add_argument("--packages", default=os.path.join(REPO, "..", "lychnion-data", "build", "packages"))
+    ap.add_argument("--platform", default="", help="recorded in the output, e.g. 'Pixel 5a, CPU, 4 threads'")
+    ap.add_argument("--model", default="d1-2B-Q4_0.gguf", help="recorded in the output")
     args = ap.parse_args()
 
     qs, ps = questions(), passages(args.packages)
     print(len(qs), "questions,", len(ps), "passage vectors", file=sys.stderr)
-    results = []
+    run = {"platform": args.platform, "model": args.model, "embedding_model": MODEL, "top_k": TOP_K,
+           "packages": versions(args.packages), "questions": D1_QUESTIONS, "results": []}
+    results = run["results"]
     for q in qs:
         qv = embed(args.embed, q["q"])
         pool = [p for p in ps if p["lang"] == q["lang"]] or ps
@@ -133,8 +157,8 @@ def main():
         print(json.dumps({k: res[k] for k in ("truth", "p_covered", "top_cos", "ms", "q")}, ensure_ascii=False),
               file=sys.stderr)
         results.append(res)
-    with open(args.out, "w", encoding="utf-8") as f:
-        json.dump(results, f, ensure_ascii=False, indent=1)
+        with open(args.out, "w", encoding="utf-8") as f:  # after every question: a phone run is slow
+            json.dump(run, f, ensure_ascii=False, indent=1)
 
 
 if __name__ == "__main__":
