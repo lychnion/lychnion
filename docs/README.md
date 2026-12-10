@@ -70,6 +70,9 @@ describe the app as it was then and are not updated.
   in the app.
 - [Current facts](facts-results.md): shelter status, closed roads and
   warnings, apart from the AI.
+- [Decision model](decision-model-results.md): Liquid AI's d1-2B as the
+  "do the sources answer this?" check; accurate, but about 21 s per check
+  on the Pixel 5a.
 
 Raw results are in [spike-results/](spike-results/), screenshots in
 [images/](images/).
