@@ -38,8 +38,8 @@ the app's but not the same: the app also uses full-text search and
 compares English questions with Japanese passages too, and here English
 questions that find a first-aid passage get its Japanese text (the
 script reads translations, not that package's English original). d1 got
-the question and the first 700 characters of each of the 4 passages (only English
-translations are long enough to be cut) and was asked:
+the question and the first 700 characters of each of the 4 passages
+(only English translations are long enough to be cut) and was asked:
 
 - *Do the passages contain the information needed to answer the user's
   question? Answer yes only if a passage directly answers it.* (yes/no)
@@ -67,12 +67,14 @@ is among the 4 passages: 31 covered, 6 not covered. Script:
   - マムシ (0.10): the passages are about snake bites in general, not
     マムシ.
   - 噴火警戒レベル3 (0.12) and "10 things to take to the shelter" (0.21):
-    Gemma's own answers in spike 6 also said the sources do not answer
-    these (the list and the level 3 actions are not in them).
+    Gemma's own answers in spike 6 (with partly different passages) also
+    said the sources do not answer these (the list and the level 3
+    actions are not in them).
 
   So these low scores point at real gaps in the passages rather than
   plain errors. At 0.5, "lost in the mountains without a signal" (0.38)
-  is rejected too. The thresholds were read off this small set only.
+  is rejected too, and that is a real miss: two of its 4 passages came
+  from the expected source. The thresholds were read off this small set only.
 - **Urgency did not work well:** "shaking right now" and "heavy bleeding"
   came out as "not life-threatening", heatstroke first aid as "life in
   danger". Not usable without better wording and its own test set.
@@ -116,7 +118,6 @@ llama.cpp b12977 was built with the NDK (r28) for `arm64-v8a`,
 `/data/local/tmp` over adb (`adb forward tcp:8093 tcp:8093`, then
 `d1_check.py --d1 http://127.0.0.1:8093/v1/systemone`). The embedding
 server ran on the Mac for both runs, so both got the same passages and
-the phone timings are d1 only. The phone's
-existing Gemma file was read in place; the app and its data were not
-changed. The test files were removed afterwards and "stay awake while
-charging" was set back to 0.
+the phone timings are d1 only. The phone's existing Gemma file was read
+in place; the app and its data were not changed. The test files were
+removed afterwards and "stay awake while charging" was set back to 0.

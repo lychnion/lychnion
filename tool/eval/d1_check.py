@@ -21,6 +21,7 @@ import argparse
 import json
 import math
 import os
+import pathlib
 import re
 import sqlite3
 import struct
@@ -65,12 +66,16 @@ def questions():
     out = []
     pattern = r"EvalQuestion\(\s*'((?:[^'\\]|\\.)*)',\s*\[([^\]]*)\](?:,\s*lang:\s*'(\w+)')?"
     for m in re.finditer(pattern, src):
-        text = m.group(1).replace("\\'", "'")
+        text = m.group(1).replace("\\'", "'")  # the only Dart escape the questions use today
         out.append({"q": text, "expected": re.findall(r"'([^']+)'", m.group(2)), "lang": m.group(3) or "ja"})
     declared = src.count("EvalQuestion(") - 1  # minus the class constructor
     if len(out) != declared:
         sys.exit(f"parsed {len(out)} of {declared} questions in {QFILE}: update the pattern")
     return out
+
+
+def ro(path):
+    return pathlib.Path(path).resolve().as_uri() + "?mode=ro"
 
 
 def norm(v):
@@ -84,7 +89,7 @@ def passages(pkg_dir):
         path = os.path.join(pkg_dir, p + ".sqlite")
         if not os.path.exists(path):
             sys.exit(f"package not found: {path}")
-        db = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+        db = sqlite3.connect(ro(path), uri=True)
         texts = {}
         try:
             for pid, lang, h, t in db.execute("select passage_id, lang, heading, text from passage_texts"):
@@ -108,7 +113,7 @@ def passages(pkg_dir):
 def versions(pkg_dir):
     out = {}
     for p in PKGS:
-        db = sqlite3.connect(f"file:{os.path.join(pkg_dir, p + '.sqlite')}?mode=ro", uri=True)
+        db = sqlite3.connect(ro(os.path.join(pkg_dir, p + ".sqlite")), uri=True)
         row = db.execute("select value from meta where key='version'").fetchone()
         out[p] = row[0] if row else None
         db.close()
@@ -134,7 +139,7 @@ def main():
     qs, ps = questions(), passages(args.packages)
     print(len(qs), "questions,", len(ps), "passage vectors", file=sys.stderr)
     run = {"platform": args.platform, "model": args.model, "embedding_model": MODEL, "top_k": TOP_K,
-           "packages": versions(args.packages), "questions": D1_QUESTIONS, "results": []}
+           "date": time.strftime("%Y-%m-%d"), "packages": versions(args.packages), "questions": D1_QUESTIONS, "results": []}
     results = run["results"]
     for q in qs:
         qv = embed(args.embed, q["q"])
@@ -157,8 +162,10 @@ def main():
         print(json.dumps({k: res[k] for k in ("truth", "p_covered", "top_cos", "ms", "q")}, ensure_ascii=False),
               file=sys.stderr)
         results.append(res)
-        with open(args.out, "w", encoding="utf-8") as f:  # after every question: a phone run is slow
+        tmp = args.out + ".tmp"  # saved after every question: a phone run is slow
+        with open(tmp, "w", encoding="utf-8") as f:
             json.dump(run, f, ensure_ascii=False, indent=1)
+        os.replace(tmp, args.out)
 
 
 if __name__ == "__main__":
