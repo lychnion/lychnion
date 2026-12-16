@@ -752,6 +752,48 @@ void main() {
       expect(g.nearestNode(nodes[2])!.node, 2);
     });
 
+    test('near a pole the full scan finds the same nodes', () {
+      // A road crossing 89.99° and one at 60°: around the pole the cells
+      // to look at outnumber the nodes, at 60° they do not.
+      final polar = [
+        for (var i = 0; i < 40; i++) LatLng(89.98 + i * 0.0005, 10 + i * 0.05),
+        for (var i = 0; i < 40; i++) LatLng(60 + i * 0.0003, 10),
+      ];
+      final g = RouteGraph.parse(
+        encode(polar, [
+          for (var i = 0; i + 1 < 40; i++) (i, i + 1),
+          for (var i = 40; i + 1 < 80; i++) (i, i + 1),
+        ]),
+      );
+      Set<int> brute(LatLng p, double m) {
+        const r = 6371008.8 * pi / 180;
+        return {
+          for (var i = 0; i < g.nodeCount; i++)
+            if (() {
+              final q = g.point(i);
+              final dy = (q.latitude - p.latitude) * r;
+              final dx =
+                  (q.longitude - p.longitude) * r * cos(p.latitude * pi / 180);
+              return sqrt(dx * dx + dy * dy) <= m;
+            }())
+              i,
+        };
+      }
+
+      for (final p in [
+        polar[10],
+        const LatLng(89.99, 10.5),
+        const LatLng(89.5, 10),
+        polar[50],
+        const LatLng(60.004, 10),
+      ]) {
+        for (final m in [60.0, 300.0, 5000.0]) {
+          expect(g.nodesNear(p, m).toSet(), brute(p, m), reason: '$p $m m');
+        }
+      }
+      expect(g.nearestNode(polar[10])!.node, 10);
+    });
+
     test('a file larger than the limit is not read', () async {
       final path = newPath('bin');
       File(path).openSync(mode: FileMode.write)

@@ -293,12 +293,14 @@ class RouteGraph {
     final lonCells = meters / (111000 * cos(p.latitude * pi / 180)) * 1000;
     // Near a pole the cells to look at around [p] grow without bound
     // (lychnion/lychnion#115: a crafted center or site at 90°): look at
-    // every node instead once they outnumber the nodes (and 65,536, so
-    // small graphs still use the cells). Checked as a double, before a
-    // huge value becomes an int.
+    // every node instead once a quarter of the nodes is fewer than the
+    // cells (a cell costs a map lookup; at least 4,096 cells, so small
+    // graphs still use them). Checked as a double, before a huge value
+    // becomes an int.
     if (!lonCells.isFinite ||
         lonCells < 0 ||
-        (2.0 * dLat + 1) * (2.0 * lonCells + 3) > max(nodeCount, 1 << 16)) {
+        (2.0 * dLat + 1) * (2.0 * lonCells + 3) >
+            max(nodeCount ~/ 4, 1 << 12)) {
       for (var i = 0; i < nodeCount; i++) {
         if (_metersTo(i, p) <= meters) yield i;
       }
