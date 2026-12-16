@@ -8,6 +8,7 @@ library;
 
 export 'src/publishers.dart';
 export 'src/record.dart';
+export 'src/record_files.dart';
 export 'src/key_backup.dart';
 export 'src/key_statement.dart';
 export 'src/attestation.dart';

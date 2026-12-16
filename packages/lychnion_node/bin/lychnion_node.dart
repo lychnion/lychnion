@@ -191,6 +191,11 @@ Future<bool> _pullOnce(
   for (final t in r.taken) {
     stdout.writeln('not taken (another publisher has this id here): $t');
   }
+  for (final t in r.refused) {
+    stdout.writeln(
+      'refused (a file the app does not open, or over its size cap): $t',
+    );
+  }
   for (final f in r.failed) {
     stderr.writeln('failed: $f');
   }
@@ -312,6 +317,11 @@ Future<int> _pull(List<String> args) async {
     }
     for (final t in r.taken) {
       stdout.writeln('not taken (another publisher has this id here): $t');
+    }
+    for (final t in r.refused) {
+      stdout.writeln(
+        'refused (a file the app does not open, or over its size cap): $t',
+      );
     }
     for (final f in r.failed) {
       stderr.writeln('failed: $f');

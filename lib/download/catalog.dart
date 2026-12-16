@@ -267,6 +267,15 @@ class Catalog {
         rejected.add('${r.id}: ${r.kind} from ${r.publisher}');
       } else if (r.files.any((f) => DownloadStore.isReservedName(f.name))) {
         rejected.add('${r.id}: reserved file name');
+      } else if (recordFileProblem(r) case final p?) {
+        // Files the app does not open, or over their cap: from every
+        // publisher, Lychnion included (#115).
+        rejected.add(
+          '${r.id}: ${switch (p) {
+            RecordFileProblem.unknownFile => 'a file the app does not open',
+            RecordFileProblem.tooLarge => 'a file over its size cap',
+          }}',
+        );
       } else if (items.any((i) => i.id == r.id)) {
         rejected.add('${r.id}: listed twice');
       } else {

@@ -15,6 +15,14 @@
   "downloadsErrorSignature": "This download is not signed by Lychnion, so it was not installed.",
   "downloadsErrorOlder": "This is an older version than the one installed, so it was not installed.",
   "downloadsErrorTaken": "This ID or one of its files is already installed from another publisher, so it was not installed.",
+  "downloadsErrorFiles": "Not downloaded: this item has a file Lychnion does not use. Items with such files are refused, from every publisher.",
+  "@downloadsErrorFiles": {
+    "description": "Download error when the signed record lists a file the app never opens for that kind of item (an unexpected name or file ending). Nothing was fetched."
+  },
+  "downloadsErrorTooLarge": "Not downloaded: one of its files is larger than Lychnion accepts for that kind of file.",
+  "@downloadsErrorTooLarge": {
+    "description": "Download error when the signed record gives a file size above the app's cap for that kind of file. Refused before anything was fetched."
+  },
   "downloadsLargeWarning": "This downloads {size}. Please use Wi-Fi. You need at least {size} of free space. If it stops, you can resume where it left off.",
   "@downloadsLargeWarning": {
     "placeholders": {
@@ -918,7 +926,9 @@
       }
     }
   },
-  "publishErrorFiles": "Every file name must start with the ID and a dot. A guide is one file.",
+  "publishErrorFiles": "Every file name must start with the ID and a dot, and be one Lychnion uses: a guide is <ID>.sqlite; a map area has <ID>.pmtiles and <ID>.sites.sqlite, and may have <ID>.contours.pmtiles, <ID>.routes.bin and <ID>.inundation.mbtiles.",
+  "publishErrorSize": "{file} is larger than Lychnion accepts for that kind of file. Phones would refuse it.",
+  "@publishErrorSize": {"placeholders": {"file": {"type": "String"}}},
   "publishErrorMeta": "ID and version must match the package file.",
   "publishErrorTaken": "This ID is installed from {publisher}. Use another ID.",
   "@publishErrorTaken": {
@@ -982,7 +992,7 @@
       }
     }
   },
-  "catalogsNotShownHint": "Not shown: from a publisher you have not added, not validly signed, or an ID that belongs to another publisher.",
+  "catalogsNotShownHint": "Not shown: from a publisher you have not added, not validly signed, an ID that belongs to another publisher, a file Lychnion does not use, or a file larger than Lychnion accepts.",
   "catalogsFetched": "Updated {date}",
   "@catalogsFetched": {
     "placeholders": {
@@ -1082,6 +1092,8 @@
   "@stickLoaded": {"placeholders": {"added": {"type": "String"}, "notNewer": {"type": "String"}, "notTrusted": {"type": "String"}}},
   "stickFailedItems": "Not done (files missing or changed): {items}",
   "@stickFailedItems": {"placeholders": {"items": {"type": "String"}}},
+  "stickRefusedItems": "Not loaded (a file Lychnion does not use, or a file larger than Lychnion accepts): {items}",
+  "@stickRefusedItems": {"description": "After loading from a USB stick: items refused before copying because their signed record lists a file the app never opens, or a file over its size cap. items is a list of 'id version'.", "placeholders": {"items": {"type": "String"}}},
   "stickNoCatalog": "There is no Lychnion folder on this stick.",
   "stickFailed": "Could not finish: {detail}",
   "@stickFailed": {"placeholders": {"detail": {"type": "String"}}},

@@ -22,11 +22,20 @@ void main() {
           'format': 1,
           'id': id,
           'kind': kind,
+          if (kind == 'model') 'role': 'chat',
           'version': '1',
           'publisher': 'lychnion',
           'title': {'en': id},
           'files': [
-            {'name': '$id.bin', 'size': 10, 'sha256': 'a' * 64},
+            {
+              'name': switch (kind) {
+                'model' => '$id.gguf',
+                'map' => '$id.pmtiles',
+                _ => '$id.sqlite',
+              },
+              'size': 10,
+              'sha256': 'a' * 64,
+            },
           ],
           'signed': '2026-11-18T09:00:00+09:00',
         }, key)).json;

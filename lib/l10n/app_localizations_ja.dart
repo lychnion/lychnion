@@ -59,6 +59,14 @@ class AppLocalizationsJa extends AppLocalizations {
       'この ID かファイル名がほかの発行元からインストール済みのため、インストールしませんでした。';
 
   @override
+  String get downloadsErrorFiles =>
+      'Lychnion が使わないファイルを含むため、ダウンロードしませんでした。このようなファイルを含むものは、どの発行元のものでも受け付けません。';
+
+  @override
+  String get downloadsErrorTooLarge =>
+      'ファイルの大きさが、その種類のファイルとして Lychnion が受け付ける上限を超えているため、ダウンロードしませんでした。';
+
+  @override
   String downloadsLargeWarning(String size) {
     return '$size をダウンロードします。Wi-Fi で行ってください。空き容量が $size 以上必要です。途中で止まっても、続きから再開できます。';
   }
@@ -1339,7 +1347,13 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get publishErrorFiles => 'ファイル名はすべて「ID.」で始まる必要があります。ガイドは1ファイルです。';
+  String get publishErrorFiles =>
+      'ファイル名はすべて「ID.」で始まり、Lychnion が使うものにしてください。ガイドは <ID>.sqlite の1ファイル、地図は <ID>.pmtiles と <ID>.sites.sqlite に加え、<ID>.contours.pmtiles、<ID>.routes.bin、<ID>.inundation.mbtiles を含められます。';
+
+  @override
+  String publishErrorSize(String file) {
+    return '$file は、その種類のファイルとして Lychnion が受け付ける上限より大きいため、スマートフォンで受け付けられません。';
+  }
 
   @override
   String get publishErrorMeta => 'ID と版はパッケージファイルと一致させてください。';
@@ -1410,7 +1424,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get catalogsNotShownHint =>
-      '非表示：追加していない発行元のもの、署名が正しくないもの、またはほかの発行元の ID と重なるもの。';
+      '非表示：追加していない発行元のもの、署名が正しくないもの、ほかの発行元の ID と重なるもの、Lychnion が使わないファイルを含むもの、または受け付ける上限より大きいファイルを含むもの。';
 
   @override
   String catalogsFetched(String date) {
@@ -1644,6 +1658,11 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String stickFailedItems(String items) {
     return '完了できなかったもの（ファイルがないか変更されています）：$items';
+  }
+
+  @override
+  String stickRefusedItems(String items) {
+    return '読み込まなかったもの（Lychnion が使わないファイル、または受け付ける上限より大きいファイルを含みます）：$items';
   }
 
   @override

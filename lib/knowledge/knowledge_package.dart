@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:lychnion_format/lychnion_format.dart' show FileCaps;
 import 'package:sqlite3/sqlite3.dart';
 
 export 'source_label.dart';
@@ -675,7 +676,7 @@ T _parsed<T>(String what, T Function() f) {
 /// vectors), yet low enough that a crafted file cannot make the app build
 /// millions of objects or keep a huge text.
 abstract final class PackageLimits {
-  static const fileBytes = 64 << 20;
+  static const fileBytes = FileCaps.guide;
   static const metaRows = 200, metaValue = 64 << 10;
   static const sources = 5000, sourceField = 4000;
   static const passages = 50000, passageText = 50000, heading = 1000;

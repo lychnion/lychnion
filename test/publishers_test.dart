@@ -30,6 +30,16 @@ Future<PackageRecord> cityRecord(
   'signed': '2026-11-18T09:00:00+09:00',
 }, key);
 
+/// What an older build wrote when it installed [r]: its marker, without
+/// the checks of this build (a file this build no longer opens, #115).
+Future<void> oldInstall(Directory root, PackageRecord r) async {
+  final f = File('${root.path}/${r.kind}s/${r.id}.installed.json');
+  await f.create(recursive: true);
+  await f.writeAsString(
+    jsonEncode({'format': DownloadStore.markerFormat, 'record': r.json}),
+  );
+}
+
 void main() {
   late Directory tmp;
   late SimpleKeyPair key;
@@ -527,10 +537,9 @@ void main() {
       final s = await store();
       await put('jp.x.sqlite');
       // An older build let a city take Lychnion's file name.
-      await s.markInstalled(
-        CatalogItem.fromRecord(
-          await cityRecord(key, id: 'jp.y', file: 'jp.x.sqlite'),
-        ),
+      await oldInstall(
+        tmp,
+        await cityRecord(key, id: 'jp.y', file: 'jp.x.sqlite'),
       );
       s.reserve(['jp.x'], files: ['jp.x.sqlite']);
       final own = CatalogItem.fromRecord(
@@ -564,9 +573,8 @@ void main() {
       () async {
         final s = await store();
         await put('jp.x.big.bin');
-        await s.markInstalled(
-          CatalogItem.fromRecord(await cityRecord(key, file: 'jp.x.big.bin')),
-        );
+        // Installed by an older build, before such files were refused.
+        await oldInstall(tmp, await cityRecord(key, file: 'jp.x.big.bin'));
         s.reserve(['jp.x']);
         await put('jp.x.sqlite');
         await s.markInstalled(
@@ -584,9 +592,8 @@ void main() {
       final s = await store();
       // On macOS and Windows these are the same file.
       await put('jp.x.SQLITE');
-      await s.markInstalled(
-        CatalogItem.fromRecord(await cityRecord(key, file: 'jp.x.SQLITE')),
-      );
+      // Installed by an older build, before such files were refused.
+      await oldInstall(tmp, await cityRecord(key, file: 'jp.x.SQLITE'));
       s.reserve(['jp.x']);
       await put('jp.x.sqlite');
       await s.markInstalled(
@@ -604,10 +611,9 @@ void main() {
         final s = await store();
         await put('jp.x.sqlite');
         // An older build let a city item use Lychnion's file name.
-        await s.markInstalled(
-          CatalogItem.fromRecord(
-            await cityRecord(key, id: 'jp.y', file: 'jp.x.sqlite'),
-          ),
+        await oldInstall(
+          tmp,
+          await cityRecord(key, id: 'jp.y', file: 'jp.x.sqlite'),
         );
         s.reserve(['jp.x'], files: ['jp.x.sqlite']);
         await s.markInstalled(

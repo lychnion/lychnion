@@ -1010,11 +1010,14 @@ class DownloadManager extends ChangeNotifier {
   }
 
   /// Error code when [item] must not be installed: no valid signature
-  /// (`signature`), its id or a file name installed from another publisher
-  /// (`taken`), or older than the installed version (`older`).
+  /// (`signature`), a file the app does not open (`files`) or one over its
+  /// cap (`too-large`; both from the signed record, so before any byte is
+  /// fetched, #115), its id or a file name installed from another
+  /// publisher (`taken`), or older than the installed version (`older`).
   Future<String?> _refusal(CatalogItem item) async {
     final r = item.record;
     if (r == null || !await store.trust.verify(r)) return 'signature';
+    if (recordFileProblem(r) case final p?) return refusedFilesCode(p);
     if (store.isTaken(item)) return 'taken';
     // Also what is on disk but no longer trusted: files are replaced while
     // downloading, before the install is recorded.
@@ -1033,6 +1036,7 @@ class DownloadManager extends ChangeNotifier {
     UnsignedItem() => 'signature',
     OlderVersion() => 'older',
     TakenItem() => 'taken',
+    RefusedFiles(:final problem) => refusedFilesCode(problem),
     ChecksumError() => 'checksum',
     DownloadBusy() => 'busy',
     SocketException(:final osError) =>
@@ -1045,6 +1049,12 @@ class DownloadManager extends ChangeNotifier {
     HttpException(:final message) => message,
     TlsException() => 'network',
     _ => '$e',
+  };
+
+  /// Error code for a record refused for its files (see [_refusal]).
+  static String refusedFilesCode(RecordFileProblem p) => switch (p) {
+    RecordFileProblem.unknownFile => 'files',
+    RecordFileProblem.tooLarge => 'too-large',
   };
 
   /// ENOSPC (macOS, Linux, Android) or ERROR_DISK_FULL (Windows).

@@ -17,6 +17,10 @@ class PullResult {
   /// Ids not taken because another publisher has that id here.
   final taken = <String>[];
 
+  /// Records refused for a file the app does not open or one over its cap
+  /// (lychnion/lychnion#115), before any file is fetched: `<id> <version>`.
+  final refused = <String>[];
+
   /// Sources or ids that failed (the last version stays), with why.
   final failed = <String>[];
 
@@ -120,6 +124,8 @@ Future<PullResult> _pull(
   for (final r in before) {
     // An added publisher's model listed by an older node: dropped (#67).
     if (!mayPublishKind(r.publisher, r.kind)) continue;
+    // Likewise a record phones refuse for its files (#115).
+    if (recordFileProblem(r) != null) continue;
     if (await keys.verify(r)) {
       if (have[r.id] case final o? when !isOlder(o.version, r.version)) {
         continue;
@@ -198,6 +204,12 @@ Future<PullResult> _pull(
       // model, which phones would refuse anyway (#67).
       if (!mayPublishKind(r.publisher, r.kind)) {
         result.notTrusted++;
+        continue;
+      }
+      // A file the app does not open, or one over its cap: phones refuse
+      // the record, so its files are not fetched or served (#115).
+      if (recordFileProblem(r) != null) {
+        result.refused.add('${r.id} ${r.version}');
         continue;
       }
       // A set-aside record still owns its id.

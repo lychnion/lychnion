@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:lychnion_format/lychnion_format.dart' show FileCaps;
 import 'package:sqlite3/sqlite3.dart';
 
 import '../util/safe_sqlite.dart';
@@ -34,7 +35,7 @@ class InundationTiles extends TileProvider {
   /// Limits (lychnion/lychnion#115). Nishinomiya's file is 1.5 MB, with
   /// 256 × 256 PNG tiles of at most 10 kB. The file is not read into
   /// memory, so its own limit is only a sanity bound.
-  static const maxBytes = 512 << 20, maxTileBytes = 512 << 10;
+  static const maxBytes = FileCaps.inundation, maxTileBytes = 512 << 10;
   static const maxTileSide = 512;
 
   /// Zoom levels in the file; the map scales the last one up.

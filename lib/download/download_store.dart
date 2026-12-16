@@ -418,6 +418,8 @@ class DownloadStore {
       return retire();
     } on OlderVersion {
       return retire();
+    } on RefusedFiles {
+      return retire();
     }
     return OldMarker.upgraded;
   }
@@ -440,6 +442,9 @@ class DownloadStore {
       // An added publisher's model (installed by an older build): never
       // loaded or picked as the chat or search model (#67).
       if (!mayPublishKind(r.publisher, r.kind)) return null;
+      // A file the app does not open, or one over its cap (installed by
+      // an older build): never loaded, from any publisher (#115).
+      if (recordFileProblem(r) != null) return null;
       final i = Installed(r);
       for (final e in i.files.entries) {
         final f = File('${dirFor(kind).path}/${e.key}');
@@ -571,10 +576,13 @@ class DownloadStore {
   /// Records [item] as installed. Call only after every file was checked
   /// against the item's SHA-256. Throws [UnsignedItem] for an item without
   /// a verified record, [TakenItem] when it clashes with another
-  /// publisher's item, [OlderVersion] when it is older than what is there.
+  /// publisher's item, [OlderVersion] when it is older than what is there,
+  /// [RefusedFiles] when it has a file the app does not open or one over
+  /// its cap.
   Future<void> markInstalled(CatalogItem item) async {
     final r = item.record;
     if (r == null || !await trust.verify(r)) throw UnsignedItem(item.id);
+    if (recordFileProblem(r) case final p?) throw RefusedFiles(item.id, p);
     if (isTaken(item)) throw TakenItem(item.id);
     // Also against a record no longer trusted (its publisher was removed):
     // versions only go up.
@@ -999,6 +1007,20 @@ class TakenItem implements Exception {
   final String id;
   @override
   String toString() => '$id is installed from another publisher';
+}
+
+/// The item has a file the app does not open for its kind and role, or a
+/// file over the cap of its kind ([recordFileProblem], #115): refused from
+/// every publisher, Lychnion included.
+class RefusedFiles implements Exception {
+  RefusedFiles(this.id, this.problem);
+  final String id;
+  final RecordFileProblem problem;
+  @override
+  String toString() => switch (problem) {
+    RecordFileProblem.unknownFile => '$id has a file the app does not open',
+    RecordFileProblem.tooLarge => '$id has a file over its size cap',
+  };
 }
 
 /// The item is older than the installed version (versions only go up).

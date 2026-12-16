@@ -46,7 +46,7 @@
   records and files; the headless node is `packages/lychnion_node`. A *record*
   is the small signed JSON that names a package version and its files by
   SHA-256. *Pinning* a key means the phone remembers it as the base's key.
-- **Draft confidence**: 126 documented / 150 maintainer / 0 inferred / 0 assumption.
+- **Draft confidence**: 126 documented / 153 maintainer / 0 inferred / 0 assumption.
 - **Backtest note**: routed a 41-item corpus in 15 clusters across all 9
   component families and all 8 contract dimensions. 15 items carry a real
   historical outcome: 13 security fixes in the git history and 2 acknowledged
@@ -332,6 +332,7 @@ covered only where they show input.
 | `PackageRecord.fromJson` | `id`, `files[].name` | yes, by a trusted publisher | resource-name | none — `publisher-namespace` | *(maintainer, 2026-11)* |
 | `PackageRecord.fromJson` | `version` | yes; replay of older signed versions by anyone | data | none — `no-downgrade-installed` | *(documented, docs/versioning.md "Data: calendar versions")* |
 | `PackageRecord.fromJson` | `files[].size` | yes, by a trusted publisher | size | disk space | *(documented, docs/distribution.md "Security", "A bad mirror costs time, not safety"; "Sync between nodes", "a full disk ends the run")* |
+| `recordFileProblem` | `kind`, `role`, `files[].name`, `files[].size` | yes, by any trusted publisher, Lychnion included | resource-name, size | none — `record-file-limits` | *(maintainer, 2026-12)* |
 | `Catalog.parse` | `urls`, `mirrors`, `base`, `refresh` (unsigned) | yes | resource-name | none — `signed-install-only` | *(documented, docs/distribution.md "Storage: files by hash, any server")* |
 | `relevantStatements` | `keys` statements from any catalog, stick, base, phone or node | yes | serialized-state | none — `key-statement-verification` | *(documented, docs/distribution.md "Backing up and replacing the key")* |
 | `KeyBackup.open` | backup file and passphrase | the operator only | serialized-state | keep the backup offline and the passphrase strong | *(maintainer, 2026-11)* |
@@ -374,7 +375,9 @@ followed catalogs *(documented, docs/distribution.md "Following
 catalogs")*; at most 10 mirrors *(documented, docs/distribution.md
 "Storage: files by hash, any server")*. A phone keeps at most 1000 key statements and 50
 replacements per publisher *(documented, docs/distribution.md "Backing up
-and replacing the key")*. A file is never larger than its signed size. There is
+and replacing the key")*. A file is never larger than its signed size, and
+a signed size over the cap of its file kind refuses the whole record before
+any byte is fetched (`record-file-limits`) *(maintainer, 2026-12)*. There is
 no overall time limit per download and no disk quota *(documented, docs/distribution.md "Security", "A bad mirror costs time, not safety"; "Sync between nodes", "a full disk ends the run")*.
 
 Contract-dimension matrix. Every in-scope family has one row per required
@@ -390,7 +393,7 @@ dimension.
 | answers | reference lifecycle | N/A | no caller-held references; the answerer is replaced whole | §1.7 | *(maintainer, 2026-11)* |
 | answers | concurrency/reentrancy | claimed | answers to phones and to the base computer's own Ask page never mix | §1.11 `answers-never-mix` | *(maintainer, 2026-11)* |
 | answers | resource complexity | disclaimed | no limit on a question typed on the device | §1.12 `local-resource-bounds` | *(maintainer, 2026-11)* |
-| downloads | numeric domain | claimed | catalog ≤2 MB; file ≤ signed size | §1.11 `client-response-limits` | *(documented, docs/distribution.md "Following catalogs")* |
+| downloads | numeric domain | claimed | catalog ≤2 MB; file ≤ signed size ≤ the cap of its file kind (`record-file-limits`) | §1.11 `client-response-limits` | *(documented, docs/distribution.md "Following catalogs")* |
 | downloads | failure atomicity | disclaimed | per file atomic; a multi-file network update is not | §1.12 `multi-file-update-atomicity` | *(maintainer, 2026-11)* |
 | downloads | recursive/cyclic topology | claimed | deeply nested JSON is rejected without a crash or hang | §1.11 `client-response-limits` | *(maintainer, 2026-11)* |
 | downloads | callback execution | N/A | no caller code; progress callbacks are internal | §1.7 | *(maintainer, 2026-11)* |
@@ -527,7 +530,7 @@ plus phones that also use the internet when they can.
   `GGUF_MODEL_PATH` loads a model at `lib/ask/model_loading.dart:34`,
   `EMBED_MODEL_PATH` at `lib/ask/model_loading.dart:228`, and "Open a model
   file…" at `lib/ask/model_loading.dart:331`. Bundled guides are trusted by
-  the app signature, not a record (`lib/download/download_store.dart:845`).
+  the app signature, not a record (`lib/download/download_store.dart:853`).
   *(documented, docs/distribution.md "Backing up and replacing the key")*
 - **`publisher-namespace`** (`downloads`, `records`, `node`): an added
   publisher never replaces Lychnion's items or files, or another publisher's
@@ -555,7 +558,7 @@ plus phones that also use the internet when they can.
 - **`no-downgrade-installed`** (`downloads`, `records`, `publishing`, `node`): an
   installed item is never replaced with an older version.
   *Violation symptom*: bad-data-accepted. *Tier*: security-critical. *Voided by*:
-  deleting the item (`lib/download/download_store.dart:489`), removing its
+  deleting the item (`lib/download/download_store.dart:681`), removing its
   publisher (`lib/download/download_manager.dart:540`), reinstalling the app,
   or a fresh node folder. After that an older signed version is accepted
   again (§1.12 `freshness`). After a revocation a node lists the version it
@@ -610,11 +613,15 @@ plus phones that also use the internet when they can.
   publisher is refused in catalogs (also followed ones and bases), on USB
   sticks, when installing and by nodes when they pull, and one installed by an older build
   is never loaded or picked
-  (`packages/lychnion_format/lib/src/publishers.dart:21`). *Violation
+  (`packages/lychnion_format/lib/src/publishers.dart:29`). Every other
+  kind may come from an added publisher, maps included with all their
+  parts: base map, contour lines, evacuation sites, walking routes and
+  inundation tiles (lychnion/lychnion#115). *Violation
   symptom*: integrity-bypass. *Tier*: security-critical. *Voided by*: the
   dev loaders under `signed-install-only`, the `GGUF_MODEL_PATH` and
   `EMBED_MODEL_PATH` defines (`lib/app/dev_flags.dart:38`,
   `lib/app/dev_flags.dart:45`), which load any file. *(maintainer, 2026-11)*
+- **`record-file-limits`** (`downloads`, `records`, `publishing`, `node`): a record is refused as a whole, from every publisher, Lychnion included, when one of its files is not one the app opens for its kind and role, when two files are of one kind, or when a file's signed size is over the cap of its kind (`packages/lychnion_format/lib/src/record_files.dart:126`). The app opens `<id>.sqlite` for a guide; `<id>.pmtiles`, `<id>.contours.pmtiles`, `<id>.sites.sqlite`, `<id>.routes.bin` and `<id>.inundation.mbtiles` for a map; one `.gguf` or `.litertlm` file for an answer model and one `.gguf` file for a search model. The caps are 64 MiB for a guide, 2 GiB for a base map, 1 GiB for contour lines, 32 MiB for sites, 64 MiB for a walking graph, 512 MiB for inundation tiles, 32 GiB for an answer model and 4 GiB for a search model; the readers use the same caps when they open a file. It is checked in catalogs (also followed ones and bases), on USB sticks, before a download starts, when installing and loading (one installed by an older build is never loaded), when publishing on a computer and by nodes when they pull, so no byte of a refused record is fetched. *Violation symptom*: integrity-bypass. *Tier*: security-critical. *Voided by*: the dev loaders under `signed-install-only`, which load any file (`lib/ask/model_loading.dart:34`), and bundled files, which have no record (`lib/download/download_store.dart:853`); nothing else does: `grep -rn "recordFileProblem" lib packages` shows the checks in every place listed. *(maintainer, 2026-12)*
 - **`base-answer-signature`** (`base-client`, `base-server`): with a pinned
   key, the phone accepts a base answer only when its Ed25519 signature covers
   the phone's nonce, a hash of the request and the exact body; once that base
@@ -848,7 +855,7 @@ proves origin, not truth.
 | `ai-wording-correctness` | Correct or complete wording of AI answers | Source and safety line are shown; stated limit, not silence | security-critical | no | *(maintainer, 2026-11)* |
 | `citation-means-support` | Proof that a cited passage supports the sentence | `[n]` means only "this passage was given to the model" | security-critical | **yes** | *(maintainer, 2026-11)* |
 | `signed-means-true` | Truth of signed content, or the signer's authority over a shelter | Records, facts and answers; a signature proves origin | security-critical | **yes** | *(documented, docs/facts-results.md "Signed facts (2026-11-05)")* |
-| `publisher-content` | Vetting of an added publisher's guides, including text that steers the model, synonyms and vectors | Only under that publisher's own name; not its safety lines or models | security-critical | no | *(maintainer, 2026-11)* |
+| `publisher-content` | Vetting of an added publisher's guides, including text that steers the model, synonyms and vectors | Only under that publisher's own name; not its safety lines or models; only files the app opens, within their caps (`record-file-limits`) | security-critical | no | *(maintainer, 2026-11)* |
 | `freshness` | Protection against being kept on old data | No expiry on records or key statements; catalogs unsigned; a carrier can withhold anything, a publisher status too (then only the age of the newest status seen shows); where a status is passed on, held-back versions show and its revocations and withdrawals apply; older apps ignore statements and statuses; also after delete, publisher removal, reinstall or on a fresh node | security-critical | no | *(maintainer, 2026-11)* |
 | `key-revocation` | Rotation, revocation or removal of base (fact) keys | Publisher keys, Lychnion's included, have signed replacement and revocation (`key-statement-verification`) | security-critical | no | *(documented, docs/facts-results.md "Signed facts (2026-11-05)")* |
 | `old-key-denial` | Protection against the holder of an old or stolen publisher key who revokes it or names a second successor | Phones that added that key drop it and its successors until the user adds the new link | security-critical | no | *(maintainer, 2026-11)* |
@@ -859,7 +866,7 @@ proves origin, not truth.
 | `cross-site-requests` | Defence against cross-site requests and DNS rebinding from a web page | While bases run without internet; in scope again if bases are meant to have internet | security-critical | no | *(maintainer, 2026-11)* |
 | `lan-availability` | Availability of a base against a device on the Wi-Fi that floods connections or questions | Per-request limits still hold (`base-request-limits`) | security-critical | no | *(maintainer, 2026-11)* |
 | `node-internet-dos` | Availability of a node exposed to the internet without a reverse proxy | Unsupported setup (§1.6) | correctness-only | no | *(maintainer, 2026-11)* |
-| `download-time-and-disk` | A time limit per download, or a disk quota | Size and hash still decide; a bad mirror costs time; a full disk ends a run | correctness-only | no | *(documented, docs/distribution.md "Security", "A bad mirror costs time, not safety"; "Sync between nodes", "a full disk ends the run")* |
+| `download-time-and-disk` | A time limit per download, or a disk quota | Size and hash still decide; each file's signed size is capped by its kind before download (`record-file-limits`); a bad mirror costs time; a full disk ends a run | correctness-only | no | *(documented, docs/distribution.md "Security", "A bad mirror costs time, not safety"; "Sync between nodes", "a full disk ends the run")* |
 | `catalog-network-reach` | Limits on which hosts a followed or main catalog sends the app to | Not for catalogs from a base or nearby phone (`lan-device-same-origin`) | correctness-only | no | *(documented, docs/distribution.md "Following catalogs")* |
 | `multi-file-update-atomicity` | All-or-nothing network updates of items with several files | Each file still matches a signed hash; the USB stick path is atomic | correctness-only | no | *(maintainer, 2026-11)* |
 | `on-disk-integrity` | Re-checking hashes of installed files at load | Changing app files needs device control | security-critical | no | *(maintainer, 2026-11)* |

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:lychnion_format/lychnion_format.dart' show FileCaps;
 import 'package:latlong2/latlong.dart';
 import 'package:sqlite3/sqlite3.dart';
 
@@ -138,7 +139,7 @@ class EvacSites {
   /// Limits for a sites file (lychnion/lychnion#115): Japan has about
   /// 120,000 designated sites in all; Nishinomiya's file has 2,614 with
   /// names of at most 34 characters.
-  static const maxBytes = 32 << 20;
+  static const maxBytes = FileCaps.sites;
   static const maxSites = 300000, maxField = 1000, maxMetaRows = 200;
   static const maxMetaValue = 64 << 10;
 
