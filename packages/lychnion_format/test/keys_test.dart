@@ -199,6 +199,36 @@ void main() {
         _problem(KeyBackupProblem.damaged),
       );
     });
+
+    test(
+      'a backup made without a revocation says so, '
+      'and still opens with its passphrase (lychnion/lychnion#145)',
+      () async {
+        final k = await _key();
+        final j = jsonDecode(await _backup(k.seed)) as Map<String, Object?>;
+        // As lychnion-data's `backup` writes Lychnion's offline root.
+        final without = jsonEncode({...j}..remove('revocation'));
+        expect(
+          () => KeyBackup.revocationIn(without),
+          _problem(KeyBackupProblem.noRevocation),
+        );
+        expect(
+          () => KeyBackup.revocationIn(jsonEncode({...j, 'revocation': null})),
+          _problem(KeyBackupProblem.noRevocation),
+        );
+        final r = await KeyBackup.open(without, _pass);
+        expect(r.publicKey, k.pub);
+        expect(r.made, isNull);
+
+        // One that is there but not a revocation is still damaged.
+        for (final bad in <Object>['', 0, <String, Object?>{}, <Object>[]]) {
+          expect(
+            () => KeyBackup.revocationIn(jsonEncode({...j, 'revocation': bad})),
+            _problem(KeyBackupProblem.damaged),
+          );
+        }
+      },
+    );
   });
 
   group('key statements', () {

@@ -1813,6 +1813,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get publishBackupDamaged => 'バックアップが壊れているか、変更されています。';
 
   @override
+  String get publishBackupNoRevocation =>
+      'このバックアップには、あらかじめ作った無効化が入っていないため、ここでは鍵を無効にできません。Lychnion 自身のルート鍵のバックアップなどは、意図して入れずに作られています。その場合、鍵を無効にするには、保管している場所でパスフレーズを使って鍵そのものを開く必要があります。';
+
+  @override
   String get publishBackupNewer => 'このバックアップは新しいバージョンのアプリで作られました。アプリを更新してください。';
 
   @override

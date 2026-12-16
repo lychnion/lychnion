@@ -26,6 +26,7 @@ String backupProblemText(AppLocalizations l, KeyBackupProblem p) => switch (p) {
   KeyBackupProblem.notABackup => l.publishBackupNotBackup,
   KeyBackupProblem.newer => l.publishBackupNewer,
   KeyBackupProblem.damaged => l.publishBackupDamaged,
+  KeyBackupProblem.noRevocation => l.publishBackupNoRevocation,
   KeyBackupProblem.wrongPassphrase => l.publishBackupWrongPassphrase,
 };
 

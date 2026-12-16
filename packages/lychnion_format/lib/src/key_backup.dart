@@ -13,7 +13,9 @@ import 'record.dart';
 // with a passphrase (Argon2id, then AES-256-GCM); name and public key are
 // bound to it, so a file with another name or key does not open. A
 // revocation of the key is in it unencrypted, so a publisher who forgot
-// the passphrase can still revoke the key.
+// the passphrase can still revoke the key. Some backups leave it out on
+// purpose: Lychnion's offline root (lychnion-data's `backup` command),
+// which whoever finds the stick must not be able to revoke.
 
 /// Why a backup cannot be opened.
 enum KeyBackupProblem {
@@ -25,6 +27,11 @@ enum KeyBackupProblem {
 
   /// Parts missing, changed or cut off.
   damaged,
+
+  /// No ready-made revocation in it: made without one on purpose. The
+  /// key can still be revoked once the backup is opened with its
+  /// passphrase.
+  noRevocation,
 
   /// The passphrase does not open it (or the file was changed).
   wrongPassphrase,
@@ -209,9 +216,14 @@ class KeyBackup {
   }
 
   /// The ready-made revocation in a backup (no passphrase needed), or
-  /// throws [KeyBackupException].
+  /// throws [KeyBackupException]: [KeyBackupProblem.noRevocation] for a
+  /// backup made without one (no `revocation` field, or null),
+  /// [KeyBackupProblem.damaged] for one that is there but does not check.
   static Future<KeyStatement> revocationIn(String text) async {
     final j = _parse(text);
+    if (j['revocation'] == null) {
+      throw const KeyBackupException(KeyBackupProblem.noRevocation);
+    }
     final s = await KeyStatement.check(j['revocation']);
     if (s == null ||
         s.type != KeyStatementType.revoke ||
