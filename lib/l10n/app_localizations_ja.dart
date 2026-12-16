@@ -403,6 +403,15 @@ class AppLocalizationsJa extends AppLocalizations {
   String get mapChooseHazard => '災害の種類を選ぶ';
 
   @override
+  String get mapChooseArea => '地図の範囲を選ぶ';
+
+  @override
+  String get mapWhichArea => 'どの地図を使いますか？';
+
+  @override
+  String get mapAreaByPosition => '自動（現在地に合わせる）';
+
+  @override
   String get mapAttributionSites =>
       '避難場所：国土地理院「指定緊急避難場所データ」「指定避難所データ」をもとにリクニオンが加工';
 

@@ -44,6 +44,15 @@ class AppSettings extends ChangeNotifier {
   /// Region chosen by hand ('JP-30', 'JP'), or null: from the position.
   String? region;
 
+  /// Map area chosen by hand (an item id), or null: from the position
+  /// (lychnion/lychnion#149).
+  String? mapPinned;
+
+  /// The map area used last, and since when: kept without a position, until
+  /// a newer area is installed.
+  String? mapLast;
+  DateTime? mapLastAt;
+
   /// Notices the user has acknowledged (`app:1`, `pkg:<id>:<hash>`).
   Set<String> acknowledged = {};
 
@@ -104,6 +113,9 @@ class AppSettings extends ChangeNotifier {
       }
       sharing = j['sharing'] == true;
       region = j['region'] as String?;
+      mapPinned = j['map_pinned'] as String?;
+      mapLast = j['map_last'] as String?;
+      mapLastAt = DateTime.tryParse(j['map_last_at'] as String? ?? '');
       sharingName = j['sharing_name'] as String?;
       acknowledged = {...?(j['acknowledged'] as List?)?.cast<String>()};
       firstSteps = {...?(j['first_steps'] as List?)?.cast<String>()};
@@ -180,6 +192,23 @@ class AppSettings extends ChangeNotifier {
     await _save();
   }
 
+  /// [id] null: choose the map area from the position again.
+  Future<void> setMapPinned(String? id) async {
+    if (mapPinned == id) return;
+    mapPinned = id;
+    notifyListeners();
+    await _save();
+  }
+
+  /// Remembers the map area in use ([mapLast]) and since when ([at],
+  /// default now).
+  Future<void> setMapLast(String id, {DateTime? at}) async {
+    mapLast = id;
+    mapLastAt = at ?? DateTime.now();
+    notifyListeners();
+    await _save();
+  }
+
   Future<void> _save() async {
     await _loading;
     final f = _file;
@@ -197,6 +226,9 @@ class AppSettings extends ChangeNotifier {
         'sharing': sharing,
         'sharing_name': ?sharingName,
         'region': ?region,
+        'map_pinned': ?mapPinned,
+        'map_last': ?mapLast,
+        'map_last_at': ?mapLastAt?.toUtc().toIso8601String(),
         'acknowledged': acknowledged.toList()..sort(),
         'first_steps': firstSteps.toList()..sort(),
       }),

@@ -6,6 +6,7 @@ import 'dart:ui' as ui;
 import 'package:app_links/app_links.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
+import 'package:latlong2/latlong.dart' show LatLng;
 import 'package:path_provider/path_provider.dart';
 
 import '../ask/ask_page.dart';
@@ -22,6 +23,7 @@ import '../facts/signing.dart';
 import '../knowledge/bundled_packages.dart';
 import '../knowledge/grounded_answer.dart';
 import '../map/hazard_detect.dart';
+import '../map/map_area.dart';
 import '../map/map_screen.dart';
 import '../map/map_state.dart';
 import '../base/share_nearby.dart';
@@ -126,15 +128,58 @@ class _AppShellState extends State<AppShell> with _IncomingLinks {
     }
   }
 
-  /// (Re)opens the downloaded map area unless MAP_PMTILES_PATH is set.
-  void _useDownloadedMap() {
-    if (DevFlags.mapPmtiles.isNotEmpty) return;
-    final p = _downloads!.store.mapPaths();
+  /// Installed map areas and the one shown (lychnion/lychnion#149).
+  List<MapArea> _areas = const [];
+  String? _areaId;
+
+  /// The last position the map found, kept when another area is opened:
+  /// it chooses the area.
+  LatLng? _here;
+
+  /// Opens the downloaded map area to use unless MAP_PMTILES_PATH is set:
+  /// the one chosen by hand, else the one at the position, else the one
+  /// used before ([chooseMapArea]). With [reload] (downloads changed), the
+  /// area is opened again even when it stays the same: its files may be
+  /// new.
+  void _useDownloadedMap({bool reload = true}) {
+    if (DevFlags.mapPmtiles.isNotEmpty || !mounted) return;
+    final s = widget.settings;
+    _areas = MapArea.installed(_downloads!.store);
+    // A pinned area that was deleted: back to the position, so a later
+    // download of it does not pin it again unasked.
+    if (s.mapPinned case final id? when !_areas.any((a) => a.id == id)) {
+      unawaited(s.setMapPinned(null));
+    }
+    final a = chooseMapArea(
+      _areas,
+      here: _here,
+      pinned: _pinnedArea,
+      current: _areaId,
+      last: s.mapLast,
+      lastAt: s.mapLastAt,
+    );
+    if (a != null &&
+        remembersArea(
+          a,
+          _areas,
+          confirmed: _here != null || _pinnedArea != null,
+          last: s.mapLast,
+          lastAt: s.mapLastAt,
+        )) {
+      unawaited(s.setMapLast(a.id));
+    }
+    if (!reload && a?.id == _areaId && (a == null) == (_map == null)) {
+      setState(() {});
+      return;
+    }
     final old = _map;
+    old?.removeListener(_onMapChanged);
+    _areaId = a?.id;
+    final p = a?.paths;
     setState(
       () => _map = p == null
           ? null
-          : MapState(
+          : (MapState(
               pmtilesPath: p.pmtiles,
               sitesAsset: _mapSitesAsset,
               sitesPath: p.sites,
@@ -142,10 +187,35 @@ class _AppShellState extends State<AppShell> with _IncomingLinks {
               inundationPath: p.inundation,
               mockLocation: DevFlags.mockLocation,
               facts: _facts,
-            ),
+            )..addListener(_onMapChanged)),
     );
+    // The hazard the user chose (or "any") carries over to the new area.
+    if (old != null) _map?.hazard = old.hazard;
     old?.dispose();
     unawaited(_map?.load());
+  }
+
+  /// The area chosen by hand, while it is installed.
+  String? get _pinnedArea {
+    final id = widget.settings.mapPinned;
+    return _areas.any((a) => a.id == id) ? id : null;
+  }
+
+  /// A new position may lie in another installed area: open that one.
+  void _onMapChanged() {
+    final here = _map?.here;
+    if (here == null || here == _here) return;
+    _here = here;
+    // One area, or one chosen by hand: the position changes nothing.
+    if (_areas.length < 2 || _pinnedArea != null) return;
+    // Not while the map notifies its listeners: switching disposes it.
+    scheduleMicrotask(() => _useDownloadedMap(reload: false));
+  }
+
+  /// The user chose an area by hand, or [id] null: by position again.
+  Future<void> _pickArea(String? id) async {
+    await widget.settings.setMapPinned(id);
+    _useDownloadedMap(reload: false);
   }
 
   @override
@@ -165,6 +235,7 @@ class _AppShellState extends State<AppShell> with _IncomingLinks {
 
   @override
   void dispose() {
+    _map?.removeListener(_onMapChanged);
     unawaited(_links?.cancel());
     super.dispose();
   }
@@ -340,6 +411,10 @@ class _AppShellState extends State<AppShell> with _IncomingLinks {
                         key: ObjectKey(_map),
                         state: _map!,
                         showContours: widget.settings.showContours,
+                        areas: _areas,
+                        areaId: _areaId,
+                        areaPinned: _pinnedArea != null,
+                        onPickArea: _pickArea,
                         onShowContours: widget.settings.setShowContours,
                         editor: sharingOn(widget.settings) || DevFlags.factsEdit
                             ? FactEditor(
