@@ -1917,7 +1917,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get publishBackupNoRevocation =>
-      'This backup has no ready-made revocation: it was made without one, so that whoever finds it cannot revoke the key. Revoking it takes the passphrase: restore the backup with it, then use \"Revoke the key\".';
+      'This backup has no ready-made revocation, so it cannot revoke its key here. Some backups, like those of Lychnion\'s own root, are made without one on purpose. Revoking the key then needs the key itself, opened with its passphrase where it is kept.';
 
   @override
   String get publishBackupNewer =>
