@@ -61,9 +61,11 @@
   call; the two open items of issue 36 now close on maintainer rulings (Q12,
   Q18). Routing added the "not checked" note to `base-answer-signature` and
   the crash outcome to `client-response-limits`.
-- **Sibling models**: none. `lychnion/lychnion-data` (package building and the
-  Lychnion signing key) and `lychnion/lychnion-studio` (publisher tools) are
-  separate repositories without a model yet.
+- **Sibling models**: `lychnion/lychnion-data` (package building and the
+  Lychnion signing key) and `lychnion/lychnion-studio` (publisher tools)
+  each have their own accepted model, `threat-model.md` at the root of each
+  repository (accepted 2026-12-16). A report about those repositories is
+  triaged against their model, not this one.
 
 Lychnion answers safety questions offline. A phone or computer runs a small
 language model (Gemma, through llama.cpp) over installed *knowledge
@@ -182,7 +184,7 @@ One model covers everything this repository ships *(maintainer, 2026-11)*.
   menu, which §1.6 marks unsupported *(documented, docs/dev-flags.md "Scripted
   tests and screenshots")*.
 - **Sibling repositories** `lychnion-data` and `lychnion-studio`
-  *(maintainer, 2026-11)*.
+  *(maintainer, 2026-11)*. Each has its own model (§1.1).
 - **Licence compliance** (the AGPL, the app store exception, data licences)
   is not a security property; such questions are normal issues
   *(maintainer, 2026-11)*. One related fact: a base that answers phones over
@@ -464,7 +466,7 @@ dimension.
 | --- | --- | --- | --- | --- |
 | Answer text | `answers` | As untrusted as the passages and question that shaped it. Shown as plain text: no markup, no links | That it is correct. "Shows its source" is not "is right" | *(maintainer, 2026-11)* |
 | Citation marks `[n]` | `answers` | The app checks only that each number points to a passage the model was given | That the cited passage supports the sentence | *(maintainer, 2026-11)* |
-| Fixed safety line | `answers` | Word for word from a package's alerts table | That the app checked the quote against the official page; lychnion-data checks it at build time | *(maintainer, 2026-11)* |
+| Fixed safety line | `answers` | Word for word from a package's alerts table | That the app checked the quote against the official page. lychnion-data's build checks only that each Japanese sentence is in the source copy it was built from, not the order, the English text or the trigger words | *(maintainer, 2026-11)* |
 | Source link | `answers` | `http` or `https` address from the package or base | That the label is the destination | *(maintainer, 2026-11)* |
 | Base answer and its signature | `base-server`, `base-client` | Signed answers prove which base sent them; a refused answer is noted on the phone's own answer | That a signed answer is true or grounded in the phone's own packages | *(maintainer, 2026-11)* |
 | Catalog `keys` list | `records` | Each statement is signed; the list is not | That the list is complete or current: a carrier can drop statements | *(documented, docs/distribution.md "Backing up and replacing the key")* |
@@ -964,6 +966,10 @@ data (`freshness`); **flooding** a base from the Wi-Fi (`lan-availability`);
 - Telemetry or issue reports from the app (issue 18).
 - Any §1.6 default that changes, and any new `lychnion://` link kind.
 - The radio message reader wired into the app.
+- A change in a sibling model to a promise this model relies on:
+  lychnion-data's `safety-line-in-source`, `catalog-complete` and
+  `released-versions-permanent`, or lychnion-studio's
+  `key-guidance-matches-app`.
 - A report that cannot be routed to one §1.17 disposition.
 
 ## 1.17 Triage dispositions
