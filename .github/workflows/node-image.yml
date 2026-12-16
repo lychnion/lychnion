@@ -1,0 +1,44 @@
+name: Node image
+
+# Builds the headless node's container image, so a Dart base-image bump
+# (Dependabot, docker) or a change to the packages it compiles is checked
+# in CI, not only by hand. Runs only when those files change. Nothing is
+# pushed to a registry.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - packages/lychnion_node/**
+      - packages/lychnion_fetch/**
+      - packages/lychnion_format/**
+      - .github/workflows/node-image.yml
+  pull_request:
+    paths:
+      - packages/lychnion_node/**
+      - packages/lychnion_fetch/**
+      - packages/lychnion_format/**
+      - .github/workflows/node-image.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: node-image-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Node image (build, run)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build
+        run: docker build -f packages/lychnion_node/Dockerfile -t lychnion-node:ci .
+      - name: Run
+        # The compiled program starts on the scratch base (C library and
+        # CA certificates copied from /runtime) and prints its usage.
+        run: docker run --rm lychnion-node:ci --help
