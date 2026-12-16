@@ -1019,7 +1019,7 @@
     },
     {
       "property": "native-parser-safety",
-      "reason": "Safety of llama.cpp, sqlite3 and map renderers on crafted files. Files from Lychnion or a trusted publisher; defects go upstream. The app's own readers check guides, sites files and inundation tiles (SQLite opened read-only with extensions, triggers and views off, quick_check, schema, counts and lengths; only small PNG tiles drawn) and walking graphs (counts, indexes, coordinates, inundation values, nodes per cell) before use, so a crafted file is refused, not loaded (lychnion/lychnion#115). PMTiles and contour files are not checked yet; sqlite3, the image decoder, the map renderer and llama.cpp are not hardened by the app",
+      "reason": "Safety of llama.cpp, sqlite3 and map renderers on crafted files. Files from Lychnion or a trusted publisher; defects go upstream. The app's own readers check guides, sites files and inundation tiles (SQLite opened read-only and alone, without WAL or journal files, with extensions, triggers, views and CHECK constraints off, quick_check, schema without generated columns or long defaults, counts and lengths; only small PNG tiles drawn) and walking graphs (counts, indexes, coordinates, inundation values, nodes per cell) before use, so a crafted file is refused, not loaded (lychnion/lychnion#115). PMTiles and contour files are not checked yet; sqlite3, the image decoder, the map renderer and llama.cpp are not hardened by the app",
       "false_friend": false,
       "provenance": "documented",
       "source": "maintainer ruling, 2026-11"

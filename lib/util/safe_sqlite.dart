@@ -43,6 +43,7 @@ Database openPackageSqlite(
   if (size > maxBytes) {
     throw FormatException('$path: $size bytes, more than $maxBytes');
   }
+  _checkNoSidecars(path);
   final db = sqlite3.open(path, mode: OpenMode.readOnly);
   try {
     for (final (key, value) in const [
@@ -57,6 +58,11 @@ Database openPackageSqlite(
     db.execute('PRAGMA query_only = ON');
     db.execute('PRAGMA cell_size_check = ON');
     db.execute('PRAGMA mmap_size = 0');
+    // quick_check would evaluate the file's CHECK expressions, in any
+    // table: one can allocate hundreds of megabytes (zeroblob).
+    db.execute('PRAGMA ignore_check_constraints = ON');
+    // Before quick_check, which would compute generated columns too.
+    _checkNoGeneratedColumns(db, path);
     if (quickCheck) {
       final check = db.select('PRAGMA quick_check(1)');
       if (check.length != 1 || check.first.values.first != 'ok') {
@@ -86,6 +92,56 @@ bool hasTable(Database db, String name) => db.select(
   [name],
 ).isNotEmpty;
 
+/// A package file is opened alone: a write-ahead log or rollback journal
+/// next to it would be read with it (a WAL can hold a database far larger
+/// than the file's limit), and a file in WAL mode needs one.
+void _checkNoSidecars(String path) {
+  for (final suffix in const ['-wal', '-shm', '-journal']) {
+    if (File('$path$suffix').existsSync()) {
+      throw FormatException('$path: a $suffix file is next to it');
+    }
+  }
+  final header = Uint8List(20);
+  final f = File(path).openSync();
+  try {
+    if (f.readIntoSync(header) == 20 &&
+        String.fromCharCodes(header, 0, 15) == 'SQLite format 3' &&
+        (header[18] != 1 || header[19] != 1)) {
+      // Bytes 18 and 19: 1 rollback journal, 2 WAL.
+      throw FormatException('$path: not in rollback-journal mode');
+    }
+  } finally {
+    f.closeSync();
+  }
+}
+
+/// No ordinary table may have a generated column: its expression would
+/// run on every read and in quick_check, also in a table the app never
+/// reads.
+void _checkNoGeneratedColumns(Database db, String path) {
+  for (final t in db.select(
+    "SELECT name, sql FROM sqlite_schema WHERE type = 'table'",
+  )) {
+    final sql = (t['sql'] as String? ?? '').trimLeft().toUpperCase();
+    if (sql.startsWith('CREATE VIRTUAL')) continue;
+    for (final c in db.select('SELECT hidden FROM pragma_table_xinfo(?)', [
+      t['name'],
+    ])) {
+      if (c['hidden'] != 0) {
+        throw FormatException('$path: ${t['name']} has a generated column');
+      }
+    }
+  }
+}
+
+/// A column default the app accepts: NULL, a number, or text of at most
+/// 64 characters. A default fills every row that does not store the
+/// column, so a long one (or an expression such as zeroblob) makes a
+/// small file expand to gigabytes when read.
+final _shortDefault = RegExp(
+  r"^(NULL|[-+]?[0-9]{1,20}(\.[0-9]{1,20})?|'[^']{0,64}')$",
+);
+
 void _checkTable(
   Database db,
   String path,
@@ -108,11 +164,16 @@ void _checkTable(
   final have = <String>{};
   // table_xinfo also lists generated columns (hidden 2 or 3): those
   // compute their value with an expression from the file.
-  for (final c in db.select('SELECT name, hidden FROM pragma_table_xinfo(?)', [
-    name,
-  ])) {
+  for (final c in db.select(
+    'SELECT name, hidden, dflt_value FROM pragma_table_xinfo(?)',
+    [name],
+  )) {
     if (c['hidden'] != 0) {
       throw FormatException('$path: $name has a generated column');
+    }
+    final d = c['dflt_value'] as String?;
+    if (d != null && !_shortDefault.hasMatch(d.trim())) {
+      throw FormatException('$path: $name.${c['name']} has a long default');
     }
     have.add(c['name'] as String);
   }

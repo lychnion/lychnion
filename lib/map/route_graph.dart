@@ -290,8 +290,21 @@ class RouteGraph {
   /// Nodes within [meters] of [p].
   Iterable<int> nodesNear(LatLng p, double meters) sync* {
     final dLat = (meters / 111000 * 1000).ceil() + 1;
-    final dLon =
-        (meters / (111000 * cos(p.latitude * pi / 180)) * 1000).ceil() + 1;
+    final lonCells = meters / (111000 * cos(p.latitude * pi / 180)) * 1000;
+    // Near a pole the cells to look at around [p] grow without bound
+    // (lychnion/lychnion#115: a crafted center or site at 90°): look at
+    // every node instead once they outnumber the nodes (and 65,536, so
+    // small graphs still use the cells). Checked as a double, before a
+    // huge value becomes an int.
+    if (!lonCells.isFinite ||
+        lonCells < 0 ||
+        (2.0 * dLat + 1) * (2.0 * lonCells + 3) > max(nodeCount, 1 << 16)) {
+      for (var i = 0; i < nodeCount; i++) {
+        if (_metersTo(i, p) <= meters) yield i;
+      }
+      return;
+    }
+    final dLon = lonCells.ceil() + 1;
     final cLat = (p.latitude * 1e6).round() ~/ 1000;
     final cLon = (p.longitude * 1e6).round() ~/ 1000;
     for (var y = cLat - dLat; y <= cLat + dLat; y++) {

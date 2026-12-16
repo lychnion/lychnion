@@ -66,7 +66,10 @@ String smallGuide({
   if (passages > 0 &&
       !passagesTable.contains('VIEW') &&
       !passagesTable.contains('VIRTUAL')) {
-    final ins = db.prepare("INSERT INTO passages VALUES (?, 's', 'h', 't')");
+    final ins = db.prepare(
+      "INSERT INTO passages(id, source_id, heading, text) "
+      "VALUES (?, 's', 'h', 't')",
+    );
     db.execute('BEGIN');
     for (var i = 1; i <= passages; i++) {
       ins.execute([i]);
@@ -121,6 +124,66 @@ void main() {
       expect(() => KnowledgePackage.readInfo(path), throwsFormat);
       expect(() => EvacSites.open(path), throwsFormat);
       expect(() => InundationTiles.open(path), throwsFormat);
+    });
+
+    test('a WAL or journal file next to it, or WAL mode, is refused', () {
+      for (final suffix in ['-wal', '-shm', '-journal']) {
+        final path = smallGuide();
+        File('$path$suffix').writeAsBytesSync([0]);
+        expect(() => KnowledgePackage.open(path), throwsFormat, reason: suffix);
+      }
+      final wal = smallGuide();
+      sqlite3.open(wal)
+        ..execute('PRAGMA journal_mode = WAL')
+        ..close();
+      expect(File('$wal-wal').existsSync(), isFalse, reason: 'checkpointed');
+      expect(() => KnowledgePackage.open(wal), throwsFormat);
+    });
+
+    test('CHECK constraints are not evaluated, in any table', () {
+      // A row that breaks its CHECK: quick_check would report it, and an
+      // expression there could allocate without limit.
+      final path = smallGuide(
+        extra: [
+          'CREATE TABLE other(a INTEGER CHECK (a > 5))',
+          'PRAGMA ignore_check_constraints = ON',
+          'INSERT INTO other VALUES (1)',
+        ],
+      );
+      expect(KnowledgePackage.open(path).passages, hasLength(1));
+    });
+
+    test('a generated column in any table is refused', () {
+      final path = smallGuide(
+        extra: [
+          "CREATE TABLE other(a TEXT, b TEXT GENERATED ALWAYS AS (a || 'x'))",
+        ],
+      );
+      expect(() => KnowledgePackage.open(path), throwsFormat);
+    });
+
+    test('long or computed column defaults are refused', () {
+      for (final d in [
+        "'${'x' * 65}'",
+        '(zeroblob(1000000))',
+        "x'00'",
+        "(hex(randomblob(10)))",
+      ]) {
+        final path = smallGuide(
+          passagesTable:
+              'CREATE TABLE passages(id INTEGER PRIMARY KEY, source_id TEXT, '
+              'heading TEXT, text TEXT, original TEXT DEFAULT $d)',
+        );
+        expect(() => KnowledgePackage.open(path), throwsFormat, reason: d);
+      }
+      // Short ones, as the real builder writes ('JP', 0), are fine.
+      final ok = smallGuide(
+        extra: [
+          "ALTER TABLE sources ADD COLUMN region TEXT NOT NULL DEFAULT 'JP'",
+          'ALTER TABLE passages ADD COLUMN n INTEGER DEFAULT 0',
+        ],
+      );
+      expect(KnowledgePackage.open(ok).sources['s']!.region, 'JP');
     });
 
     test('a truncated guide', () {
@@ -676,6 +739,17 @@ void main() {
       final b = v4();
       header(b).setUint32(8, RouteGraph.maxNodes + 1, Endian.little);
       expect(() => RouteGraph.parse(b), throwsFormat);
+    });
+
+    test('a lookup at a pole looks at every node, not 10^16 cells', () {
+      final g = RouteGraph.parse(v2());
+      final sw = Stopwatch()..start();
+      expect(g.nearestNode(const LatLng(90, 0)), isNull);
+      expect(g.nearestNode(const LatLng(-89.999, 10)), isNull);
+      expect(g.walkFrom(const LatLng(90, 135)).onNetwork, isFalse);
+      expect(sw.elapsedMilliseconds, lessThan(2000));
+      // Away from the poles the cells still find nodes.
+      expect(g.nearestNode(nodes[2])!.node, 2);
     });
 
     test('a file larger than the limit is not read', () async {
