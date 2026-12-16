@@ -145,10 +145,16 @@ class _AppShellState extends State<AppShell> with _IncomingLinks {
     if (DevFlags.mapPmtiles.isNotEmpty || !mounted) return;
     final s = widget.settings;
     _areas = MapArea.installed(_downloads!.store);
+    // A pinned area that was deleted: back to the position, so a later
+    // download of it does not pin it again unasked.
+    if (s.mapPinned case final id? when !_areas.any((a) => a.id == id)) {
+      unawaited(s.setMapPinned(null));
+    }
     final a = chooseMapArea(
       _areas,
       here: _here,
-      pinned: s.mapPinned,
+      pinned: _pinnedArea,
+      current: _areaId,
       last: s.mapLast,
       lastAt: s.mapLastAt,
     );
@@ -178,12 +184,19 @@ class _AppShellState extends State<AppShell> with _IncomingLinks {
     unawaited(_map?.load());
   }
 
+  /// The area chosen by hand, while it is installed.
+  String? get _pinnedArea {
+    final id = widget.settings.mapPinned;
+    return _areas.any((a) => a.id == id) ? id : null;
+  }
+
   /// A new position may lie in another installed area: open that one.
   void _onMapChanged() {
     final here = _map?.here;
     if (here == null || here == _here) return;
     _here = here;
-    if (_areas.length < 2) return;
+    // One area, or one chosen by hand: the position changes nothing.
+    if (_areas.length < 2 || _pinnedArea != null) return;
     // Not while the map notifies its listeners: switching disposes it.
     scheduleMicrotask(() => _useDownloadedMap(reload: false));
   }
@@ -388,7 +401,7 @@ class _AppShellState extends State<AppShell> with _IncomingLinks {
                         showContours: widget.settings.showContours,
                         areas: _areas,
                         areaId: _areaId,
-                        areaPinned: widget.settings.mapPinned != null,
+                        areaPinned: _pinnedArea != null,
                         onPickArea: _pickArea,
                         onShowContours: widget.settings.setShowContours,
                         editor: sharingOn(widget.settings) || DevFlags.factsEdit

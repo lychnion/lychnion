@@ -696,7 +696,7 @@ abstract class AppLocalizations {
   /// No description provided for @mapAreaByPosition.
   ///
   /// In en, this message translates to:
-  /// **'Where I am'**
+  /// **'Automatic (where I am)'**
   String get mapAreaByPosition;
 
   /// No description provided for @mapAttributionSites.

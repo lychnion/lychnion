@@ -409,7 +409,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get mapWhichArea => 'どの地図を使いますか？';
 
   @override
-  String get mapAreaByPosition => '現在地に合わせる';
+  String get mapAreaByPosition => '自動（現在地に合わせる）';
 
   @override
   String get mapAttributionSites =>

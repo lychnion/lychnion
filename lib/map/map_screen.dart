@@ -313,7 +313,8 @@ class _MapScreenState extends State<MapScreen> {
         );
       },
     );
-    if (picked != null) widget.onPickArea?.call(picked.$1);
+    if (picked == null || !mounted) return;
+    widget.onPickArea?.call(picked.$1);
   }
 
   String get _locationStatus {
@@ -742,7 +743,7 @@ class _MapScreenState extends State<MapScreen> {
                       IconButton(
                         tooltip: l.mapChooseArea,
                         onPressed: _pickArea,
-                        icon: const Icon(Icons.layers_outlined),
+                        icon: const Icon(Icons.map_outlined),
                       ),
                     IconButton(
                       tooltip: l.mapAboutData,

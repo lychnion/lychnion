@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:latlong2/latlong.dart';
 import 'package:sqlite3/sqlite3.dart';
@@ -59,9 +60,31 @@ class MapArea {
       ),
   ];
 
+  /// Boxes read before, by sites file path and its size and time: the
+  /// choice runs again on every new position and download change.
+  static final _boxes = <String, (int, DateTime, List<double>?)>{};
+
   /// The `bbox` in the meta table of the sites file at [path], or null
-  /// when it has none or cannot be read.
+  /// when it has none, cannot be read or is not a valid
+  /// [west, south, east, north] box.
   static List<double>? readBbox(String path) {
+    final FileStat stat;
+    try {
+      stat = File(path).statSync();
+    } on Object {
+      return null;
+    }
+    if (stat.type == FileSystemEntityType.notFound) return null;
+    if (_boxes[path] case (final size, final time, final box)
+        when size == stat.size && time == stat.modified) {
+      return box;
+    }
+    final box = _readBbox(path);
+    _boxes[path] = (stat.size, stat.modified, box);
+    return box;
+  }
+
+  static List<double>? _readBbox(String path) {
     try {
       final db = sqlite3.open(path, mode: OpenMode.readOnly);
       try {
@@ -71,7 +94,16 @@ class MapArea {
           for (final v in jsonDecode(rows.first['value'] as String) as List)
             (v as num).toDouble(),
         ];
-        return b.length == 4 ? b : null;
+        final ok =
+            b.length == 4 &&
+            b.every((v) => v.isFinite) &&
+            b[0] <= b[2] &&
+            b[1] <= b[3] &&
+            b[0] >= -180 &&
+            b[2] <= 180 &&
+            b[1] >= -90 &&
+            b[3] <= 90;
+        return ok ? b : null;
       } finally {
         db.close();
       }
@@ -90,10 +122,12 @@ const mapAreaMargin = 0.05;
 /// 1. [pinned], the area the user chose by hand, while it is installed;
 /// 2. else the area that contains [here]: the smallest box that holds it,
 ///    else the smallest within [mapAreaMargin]; an area without a box
-///    only when no box holds it;
+///    only when no box holds it. [current], the area shown, stays while
+///    [here] is within its margin and no smaller box holds [here]: GPS
+///    jitter at the edge of two areas does not switch back and forth;
 /// 3. else (no position, or outside every area) the area installed since
 ///    [lastAt], the newest first: a new download is what the user wants
-///    to see;
+///    to see. An update counts as an install (its marker is new);
 /// 4. else [last], the area used before, while it is installed;
 /// 5. else the newest installed area.
 ///
@@ -102,6 +136,7 @@ MapArea? chooseMapArea(
   List<MapArea> areas, {
   LatLng? here,
   String? pinned,
+  String? current,
   String? last,
   DateTime? lastAt,
 }) {
@@ -113,8 +148,16 @@ MapArea? chooseMapArea(
     MapArea? smallest(Iterable<MapArea> c) =>
         c.isEmpty ? null : c.reduce((a, b) => b._size < a._size ? b : a);
     final boxed = areas.where((a) => a.bbox != null);
+    final inside = smallest(boxed.where((a) => a.covers(here)));
+    final cur = byId(current);
+    if (cur != null &&
+        cur.bbox != null &&
+        cur.covers(here, margin: mapAreaMargin) &&
+        (inside == null || inside._size >= cur._size)) {
+      return cur;
+    }
     final hit =
-        smallest(boxed.where((a) => a.covers(here))) ??
+        inside ??
         smallest(boxed.where((a) => a.covers(here, margin: mapAreaMargin))) ??
         smallest(areas.where((a) => a.bbox == null));
     if (hit != null) return hit;

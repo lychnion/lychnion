@@ -146,6 +146,63 @@ void main() {
       );
     });
 
+    test('the area shown stays at the edge of two areas (no flip-flop)', () {
+      // Two neighbours of the same size that overlap; the position jitters
+      // at their border.
+      final west = area('jp.map.west', [139.0, 35.0, 139.5, 36.0]);
+      final east = area('jp.map.east', [139.48, 35.0, 139.98, 36.0]);
+      const inBoth = LatLng(35.5, 139.49);
+      const justEast = LatLng(35.5, 139.52); // within west's margin
+      expect(
+        chooseMapArea([west, east], here: inBoth, current: west.id)!.id,
+        west.id,
+      );
+      expect(
+        chooseMapArea([west, east], here: justEast, current: west.id)!.id,
+        west.id,
+      );
+      expect(
+        chooseMapArea([west, east], here: inBoth, current: east.id)!.id,
+        east.id,
+      );
+      // Out of west's margin: east.
+      const wellEast = LatLng(35.5, 139.7);
+      expect(
+        chooseMapArea([west, east], here: wellEast, current: west.id)!.id,
+        east.id,
+      );
+    });
+
+    test('a smaller area at the position beats the one shown', () {
+      final kanto = area('jp.map.kanto', [138.5, 34.8, 140.9, 37.0]);
+      expect(
+        chooseMapArea(
+          [kanto, tokyo],
+          here: tokyoStation,
+          current: kanto.id,
+        )!.id,
+        tokyo.id,
+      );
+      // The one shown is not kept outside its margin.
+      expect(
+        chooseMapArea(all, here: tokyoStation, current: kushimoto.id)!.id,
+        tokyo.id,
+      );
+    });
+
+    test('no position: an updated area counts as newly installed', () {
+      // Nishinomiya was used last; Kushimoto updated after that.
+      final updated = area('jp.map.kushimoto', kushimotoBox, installedDay: 12);
+      expect(
+        chooseMapArea(
+          [updated, nishinomiya, tokyo],
+          last: nishinomiya.id,
+          lastAt: DateTime.utc(2026, 12, 10),
+        )!.id,
+        updated.id,
+      );
+    });
+
     test('an area chosen by hand wins over the position', () {
       expect(
         chooseMapArea(all, here: tokyoStation, pinned: kushimoto.id)!.id,
@@ -236,6 +293,29 @@ void main() {
         chooseMapArea(areas, here: nishinomiyaStation)!.paths.sites,
         endsWith('/nishinomiya.sites.sqlite'),
       );
+    });
+
+    test('an invalid box is ignored', () async {
+      final s = DownloadStore(tmp, trust: trust);
+      await install(s, 'inverted', [139.8, 35.73, 139.67, 35.62]);
+      await install(s, 'short', [139.67, 35.62]);
+      await install(s, 'outside', [139.67, 35.62, 190.0, 35.73]);
+      expect(MapArea.installed(s).map((a) => a.bbox), [null, null, null]);
+    });
+
+    test('a box is read again when the sites file changes', () async {
+      final s = DownloadStore(tmp, trust: trust);
+      await install(s, 'a', tokyoBox);
+      final path = MapArea.installed(s).single.paths.sites;
+      expect(MapArea.readBbox(path), tokyoBox);
+      final db = sqlite3.open(path);
+      db.execute("UPDATE meta SET value = ? WHERE key = 'bbox'", [
+        jsonEncode(nishinomiyaBox),
+      ]);
+      db.close();
+      // A different modification time, even on coarse file systems.
+      File(path).setLastModifiedSync(DateTime.utc(2030));
+      expect(MapArea.readBbox(path), nishinomiyaBox);
     });
 
     test('a sites file without a box, or unreadable, has none', () async {

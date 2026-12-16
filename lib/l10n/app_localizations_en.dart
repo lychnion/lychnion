@@ -415,7 +415,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mapWhichArea => 'Which map area?';
 
   @override
-  String get mapAreaByPosition => 'Where I am';
+  String get mapAreaByPosition => 'Automatic (where I am)';
 
   @override
   String get mapAttributionSites =>
