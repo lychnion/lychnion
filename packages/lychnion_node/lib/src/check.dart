@@ -34,6 +34,16 @@ Future<List<String>> checkFolder(NodeFolder folder, TrustedKeys trust) async {
       problems.add('${id ?? '?'}: not signed by a trusted publisher');
       continue;
     }
+    // Phones refuse it (lychnion/lychnion#115).
+    if (recordFileProblem(r) case final p?) {
+      problems.add(
+        '${r.id} ${r.version}: ${switch (p) {
+          RecordFileProblem.unknownFile => 'a file the app does not open',
+          RecordFileProblem.tooLarge => 'a file over its size cap',
+        }}',
+      );
+      continue;
+    }
     for (final f in r.files) {
       final b = folder.blob(f.sha256)!;
       if (!await b.exists()) {

@@ -45,9 +45,9 @@ class PublishRequest {
 class PublishError implements Exception {
   PublishError(this.code, [this.detail = '']);
 
-  /// `id`, `version`, `older`, `files`, `meta`, `package`, `taken`,
-  /// `title`, `key`, `kind` (a model: only Lychnion publishes those; the
-  /// form does not offer it, so it has no text of its own).
+  /// `id`, `version`, `older`, `files`, `size`, `meta`, `package`,
+  /// `taken`, `title`, `key`, `kind` (a model: only Lychnion publishes
+  /// those; the form does not offer it, so it has no text of its own).
   final String code;
   final String detail;
   @override
@@ -169,8 +169,9 @@ String? lastPublished(Directory dir, String id) {
 ///
 /// Refuses (PublishError): a version that is not higher than one already
 /// signed or installed (versions only go up), an id installed from another
-/// publisher, a package file whose meta does not match the form, and
-/// files that are not named after the id.
+/// publisher, a package file whose meta does not match the form, files
+/// that are not named after the id or that the app does not open, and a
+/// file over the cap of its kind (phones refuse those, #115).
 Future<PackageRecord> publish(
   PublishRequest req, {
   required LocalPublisher publisher,
@@ -234,6 +235,14 @@ Future<PackageRecord> publish(
   };
   for (final n in need) {
     if (!names.contains(n)) throw PublishError('files', n);
+  }
+  // Only files the app opens, each within its cap: phones, bases and
+  // nodes refuse any other record (#115).
+  final kinds = <RecordFileKind>{};
+  for (final (i, f) in req.files.indexed) {
+    final k = recordFileKind(req.kind.name, null, req.id, names[i]);
+    if (k == null || !kinds.add(k)) throw PublishError('files', names[i]);
+    if (f.lengthSync() > k.maxBytes) throw PublishError('size', names[i]);
   }
   if (req.kind == ItemKind.package) {
     if (req.files.length != 1) throw PublishError('files');
@@ -316,6 +325,15 @@ Future<PackageRecord> publish(
       'files': files,
       'signed': nowStamp(),
     }, await publisher.keyPair());
+    // The files as hashed (a file may have grown since it was measured).
+    if (recordFileProblem(record) != null) {
+      final big = record.files.firstWhere(
+        (f) =>
+            f.size >
+            recordFileKind(record.kind, null, record.id, f.name)!.maxBytes,
+      );
+      throw PublishError('size', big.name);
+    }
     final item = CatalogItem.fromRecord(record);
 
     // The id and every file name must not belong to another publisher's
@@ -472,6 +490,8 @@ Future<void> _reinstall(DownloadStore store, PackageRecord r) async {
           canonicalJson([for (final f in r.files) f.toJson()])) {
     return;
   }
+  // Refused on every device (#115): left as it is here.
+  if (recordFileProblem(r) != null) return;
   final item = CatalogItem.fromRecord(r);
   for (final f in item.files) {
     final file = File('${store.dirFor(kind).path}/${f.name}');

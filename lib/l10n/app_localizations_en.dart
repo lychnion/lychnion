@@ -64,6 +64,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'This ID or one of its files is already installed from another publisher, so it was not installed.';
 
   @override
+  String get downloadsErrorFiles =>
+      'Not downloaded: this item has a file Lychnion does not use. Items with such files are refused, from every publisher.';
+
+  @override
+  String get downloadsErrorTooLarge =>
+      'Not downloaded: one of its files is larger than Lychnion accepts for that kind of file.';
+
+  @override
   String downloadsLargeWarning(String size) {
     return 'This downloads $size. Please use Wi-Fi. You need at least $size of free space. If it stops, you can resume where it left off.';
   }
@@ -1405,7 +1413,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get publishErrorFiles =>
-      'Every file name must start with the ID and a dot. A guide is one file.';
+      'Every file name must start with the ID and a dot, and be one Lychnion uses: a guide is <ID>.sqlite; a map area has <ID>.pmtiles and <ID>.sites.sqlite, and may have <ID>.contours.pmtiles, <ID>.routes.bin and <ID>.inundation.mbtiles.';
+
+  @override
+  String publishErrorSize(String file) {
+    return '$file is larger than Lychnion accepts for that kind of file. Phones would refuse it.';
+  }
 
   @override
   String get publishErrorMeta => 'ID and version must match the package file.';
@@ -1479,7 +1492,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get catalogsNotShownHint =>
-      'Not shown: from a publisher you have not added, not validly signed, or an ID that belongs to another publisher.';
+      'Not shown: from a publisher you have not added, not validly signed, an ID that belongs to another publisher, a file Lychnion does not use, or a file larger than Lychnion accepts.';
 
   @override
   String catalogsFetched(String date) {
@@ -1728,6 +1741,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String stickFailedItems(String items) {
     return 'Not done (files missing or changed): $items';
+  }
+
+  @override
+  String stickRefusedItems(String items) {
+    return 'Not loaded (a file Lychnion does not use, or a file larger than Lychnion accepts): $items';
   }
 
   @override

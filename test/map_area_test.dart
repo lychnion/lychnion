@@ -289,7 +289,9 @@ void main() {
     ) async {
       final dir = s.dirFor(ItemKind.map);
       await dir.create(recursive: true);
-      final sitesPath = '${dir.path}/$name.sites.sqlite';
+      // Named as lychnion-data names them: `<id>.<part>` (#115).
+      final id = 'jp.map.$name';
+      final sitesPath = '${dir.path}/$id.sites.sqlite';
       final db = sqlite3.open(sitesPath);
       db.execute('CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT)');
       if (bbox != null) {
@@ -299,15 +301,13 @@ void main() {
         ]);
       }
       db.close();
-      await File('${dir.path}/$name.pmtiles').writeAsBytes([1, 2, 3]);
+      await File('${dir.path}/$id.pmtiles').writeAsBytes([1, 2, 3]);
       final files = [
-        ('$name.pmtiles', 3, '0' * 64),
-        ('$name.sites.sqlite', File(sitesPath).lengthSync(), '0' * 64),
+        ('$id.pmtiles', 3, '0' * 64),
+        ('$id.sites.sqlite', File(sitesPath).lengthSync(), '0' * 64),
       ];
       await s.markInstalled(
-        CatalogItem.fromRecord(
-          await signedRecord(key, 'jp.map.$name', 'map', files),
-        ),
+        CatalogItem.fromRecord(await signedRecord(key, id, 'map', files)),
       );
     }
 
@@ -317,7 +317,7 @@ void main() {
       await install(s, 'tokyo-central', tokyoBox);
       await install(s, 'nishinomiya', nishinomiyaBox);
       // The old choice: the id that sorts first.
-      expect(s.mapPaths()!.pmtiles, endsWith('/kushimoto.pmtiles'));
+      expect(s.mapPaths()!.pmtiles, endsWith('/jp.map.kushimoto.pmtiles'));
 
       final areas = MapArea.installed(s);
       expect(areas.map((a) => a.id), [
@@ -329,11 +329,11 @@ void main() {
       expect(areas.last.title('en'), 'jp.map.tokyo-central');
       expect(
         chooseMapArea(areas, here: tokyoStation)!.paths.pmtiles,
-        endsWith('/tokyo-central.pmtiles'),
+        endsWith('/jp.map.tokyo-central.pmtiles'),
       );
       expect(
         chooseMapArea(areas, here: nishinomiyaStation)!.paths.sites,
-        endsWith('/nishinomiya.sites.sqlite'),
+        endsWith('/jp.map.nishinomiya.sites.sqlite'),
       );
     });
 

@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:lychnion_format/lychnion_format.dart' show FileCaps;
 import 'package:latlong2/latlong.dart';
 
 /// Offline walking graph for one map area, built by lychnion-data/tool/build_routes.py
@@ -140,7 +141,7 @@ class RouteGraph {
   /// only stop a header from promising more before the size is checked.
   /// [maxCells] (15 times Tokyo's) bounds the cell index: an area much
   /// larger than a city needs this raised or splitting into several maps.
-  static const maxBytes = 64 << 20;
+  static const maxBytes = FileCaps.routes;
   static const maxNodes = 4000000, maxEdges = 16000000;
   static const maxCells = 200000, maxNodesPerCell = 5000;
 

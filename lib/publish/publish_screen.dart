@@ -390,6 +390,7 @@ String publishErrorText(AppLocalizations l, PublishError e) => switch (e.code) {
   'version' => l.publishErrorVersion,
   'older' => l.publishErrorOlder(e.detail),
   'files' => l.publishErrorFiles,
+  'size' => l.publishErrorSize(e.detail),
   'meta' => l.publishErrorMeta,
   'package' => l.publishErrorPackage(e.detail),
   'taken' => l.publishErrorTaken(e.detail),

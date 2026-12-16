@@ -186,7 +186,7 @@ void main() {
         Downloader().fetch(bad, tmp),
         throwsA(isA<ChecksumError>()),
       );
-      expect(File('${tmp.path}/f.bin').existsSync(), isFalse);
+      expect(File('${tmp.path}/p.sqlite').existsSync(), isFalse);
       expect(Downloader.partFile(tmp, 'f.bin').existsSync(), isFalse);
     });
 
@@ -270,9 +270,9 @@ void main() {
     test(
       'resolves file URLs: listed, else by name next to the catalog',
       () async {
-        final r = await signedRecord(key, 'p', 'package', [
-          ('p.sqlite', 1, 'ab' * 32),
-          ('q.sqlite', 2, 'cd' * 32),
+        final r = await signedRecord(key, 'p', 'map', [
+          ('p.pmtiles', 1, 'ab' * 32),
+          ('p.sites.sqlite', 2, 'cd' * 32),
         ]);
         final json = await catalogJson(
           [r.json],
@@ -286,7 +286,7 @@ void main() {
           fetchedFrom: Uri.parse('https://example.org/fk/catalog.json'),
         );
         final [p, q] = c.items.single.files;
-        expect(c.urlOf(p).toString(), 'https://example.org/fk/p.sqlite');
+        expect(c.urlOf(p).toString(), 'https://example.org/fk/p.pmtiles');
         expect(c.urlOf(q).toString(), 'https://cdn.example.org/q');
         final o = await Catalog.parse(
           json,
@@ -295,25 +295,25 @@ void main() {
         );
         expect(
           o.urlOf(o.items.single.files.first).toString(),
-          'http://h:1/x/p.sqlite',
+          'http://h:1/x/p.pmtiles',
         );
       },
     );
 
     test('leaves out records with a bad signature or unknown key', () async {
       final good = await signedRecord(key, 'good', 'package', [
-        ('g.sqlite', 1, 'ab' * 32),
+        ('good.sqlite', 1, 'ab' * 32),
       ]);
       final changed = Map.of(
         (await signedRecord(key, 'changed', 'package', [
-          ('c.sqlite', 1, 'ab' * 32),
+          ('changed.sqlite', 1, 'ab' * 32),
         ])).json,
       )..['version'] = '2';
       final other = await signedRecord(
         await Ed25519().newKeyPair(),
         'stranger',
         'package',
-        [('s.sqlite', 1, 'ab' * 32)],
+        [('stranger.sqlite', 1, 'ab' * 32)],
       );
       final c = await Catalog.parse(
         await catalogJson([
@@ -342,7 +342,7 @@ void main() {
 
     test('a file with the wrong hash is not installed', () async {
       final r = await signedRecord(key, 'p', 'package', [
-        ('f.bin', data.length, 'ab' * 32),
+        ('p.sqlite', data.length, 'ab' * 32),
       ]);
       final c = await Catalog.parse(
         await catalogJson([r.json]),
@@ -392,15 +392,15 @@ void main() {
     test('the contours file is never taken as the base map', () async {
       final s = DownloadStore(tmp, trust: trust);
       final map = await item('jp.map.c', ItemKind.map, [
-        ('c.contours.pmtiles', 4),
-        ('c.pmtiles', 10),
-        ('c.sites.sqlite', 5),
+        ('jp.map.c.contours.pmtiles', 4),
+        ('jp.map.c.pmtiles', 10),
+        ('jp.map.c.sites.sqlite', 5),
       ]);
-      await put(s, ItemKind.map, 'c.contours.pmtiles', 4);
-      await put(s, ItemKind.map, 'c.pmtiles', 10);
-      await put(s, ItemKind.map, 'c.sites.sqlite', 5);
+      await put(s, ItemKind.map, 'jp.map.c.contours.pmtiles', 4);
+      await put(s, ItemKind.map, 'jp.map.c.pmtiles', 10);
+      await put(s, ItemKind.map, 'jp.map.c.sites.sqlite', 5);
       await s.markInstalled(map);
-      expect(s.mapPaths()!.pmtiles, endsWith('/maps/c.pmtiles'));
+      expect(s.mapPaths()!.pmtiles, endsWith('/maps/jp.map.c.pmtiles'));
     });
 
     test(
@@ -412,21 +412,21 @@ void main() {
         // filter for a map item that also holds the contours file.
         final s = DownloadStore(tmp, trust: trust);
         final contours = await item('jp.map.a.contours', ItemKind.map, [
-          ('a.contours.pmtiles', 4),
+          ('jp.map.a.contours.pmtiles', 4),
         ]);
-        await put(s, ItemKind.map, 'a.contours.pmtiles', 4);
+        await put(s, ItemKind.map, 'jp.map.a.contours.pmtiles', 4);
         await s.markInstalled(contours);
         expect(s.mapPaths(), isNull);
 
         // Its id sorts first, but the map later in the list is used.
         final map = await item('jp.map.b', ItemKind.map, [
-          ('b.pmtiles', 10),
-          ('b.sites.sqlite', 5),
+          ('jp.map.b.pmtiles', 10),
+          ('jp.map.b.sites.sqlite', 5),
         ]);
-        await put(s, ItemKind.map, 'b.pmtiles', 10);
-        await put(s, ItemKind.map, 'b.sites.sqlite', 5);
+        await put(s, ItemKind.map, 'jp.map.b.pmtiles', 10);
+        await put(s, ItemKind.map, 'jp.map.b.sites.sqlite', 5);
         await s.markInstalled(map);
-        expect(s.mapPaths()!.pmtiles, endsWith('/maps/b.pmtiles'));
+        expect(s.mapPaths()!.pmtiles, endsWith('/maps/jp.map.b.pmtiles'));
 
         // Deleting the map keeps the contours item and its file.
         await s.delete(map);
@@ -438,24 +438,25 @@ void main() {
     test('only files with a record count, and only at their size', () async {
       final s = DownloadStore(tmp, trust: trust);
       final map = await item('jp.map.x', ItemKind.map, [
-        ('x.pmtiles', 10),
-        ('x.sites.sqlite', 5),
+        ('jp.map.x.pmtiles', 10),
+        ('jp.map.x.sites.sqlite', 5),
       ]);
-      await put(s, ItemKind.map, 'x.pmtiles', 10);
-      await put(s, ItemKind.map, 'x.sites.sqlite', 5);
+      await put(s, ItemKind.map, 'jp.map.x.pmtiles', 10);
+      await put(s, ItemKind.map, 'jp.map.x.sites.sqlite', 5);
       expect(s.mapPaths(), isNull);
       expect(s.hasUnverifiedFiles(map), isTrue);
 
       await s.markInstalled(map);
-      expect(s.mapPaths()!.pmtiles, endsWith('/maps/x.pmtiles'));
+      expect(s.mapPaths()!.pmtiles, endsWith('/maps/jp.map.x.pmtiles'));
       expect(s.hasUnverifiedFiles(map), isFalse);
 
-      await put(s, ItemKind.map, 'x.pmtiles', 9); // truncated
+      await put(s, ItemKind.map, 'jp.map.x.pmtiles', 9); // truncated
       expect(s.mapPaths(), isNull);
 
       await s.delete(map);
       expect(
-        File('${s.dirFor(ItemKind.map).path}/x.sites.sqlite').existsSync(),
+        File('${s.dirFor(ItemKind.map).path}/jp.map.x.sites.sqlite')
+            .existsSync(),
         isFalse,
       );
     });
@@ -654,13 +655,15 @@ void main() {
         String v,
         List<(String, int, String)> files,
       ) async => CatalogItem.fromRecord(
-        await signedRecord(key, 'jp.map.u.contours', 'map', files, version: v),
+        await signedRecord(key, 'jp.map.u', 'map', files, version: v),
         urls,
       );
-      final v1 = await version('1', [('u.contours.pmtiles', data.length, sum)]);
+      final v1 = await version('1', [
+        ('jp.map.u.contours.pmtiles', data.length, sum),
+      ]);
       final v2 = await version('2', [
-        ('u.contours.pmtiles', data.length, sum),
-        ('u.extra', other.length, otherSum),
+        ('jp.map.u.contours.pmtiles', data.length, sum),
+        ('jp.map.u.routes.bin', other.length, otherSum),
       ]);
 
       m.catalog = Catalog([v1]);
@@ -678,8 +681,8 @@ void main() {
       expect(server.ranges, hasLength(1));
       expect(otherServer.ranges, hasLength(1));
       final dir = store.dirFor(ItemKind.map).path;
-      expect(await File('$dir/u.contours.pmtiles').readAsBytes(), data);
-      expect(await File('$dir/u.extra').readAsBytes(), other);
+      expect(await File('$dir/jp.map.u.contours.pmtiles').readAsBytes(), data);
+      expect(await File('$dir/jp.map.u.routes.bin').readAsBytes(), other);
     });
 
     test('force fetches a matching file again', () async {
@@ -689,7 +692,7 @@ void main() {
       addTearDown(m.dispose);
       final item = CatalogItem.fromRecord(
         await signedRecord(key, 'jp.map.f.contours', 'map', [
-          ('f.contours.pmtiles', data.length, sum),
+          ('jp.map.f.contours.pmtiles', data.length, sum),
         ]),
         {
           sum: [server.url.toString()],
@@ -709,7 +712,7 @@ void main() {
       expect(server.ranges, hasLength(2));
       expect(store.installed(ItemKind.map, item.id)?.version, '1');
       final dir = store.dirFor(ItemKind.map).path;
-      expect(await File('$dir/f.contours.pmtiles').readAsBytes(), data);
+      expect(await File('$dir/jp.map.f.contours.pmtiles').readAsBytes(), data);
     });
   });
 }
