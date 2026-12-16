@@ -16,7 +16,12 @@ void main() {
         'CREATE TABLE tiles (zoom_level INTEGER, tile_column INTEGER, '
         'tile_row INTEGER, tile_data BLOB)',
       );
-    final data = Uint8List.fromList([1, 2, 3]);
+    // A 256 × 256 PNG header: only small PNG images are drawn (#115).
+    final data = Uint8List.fromList([
+      0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, //
+      0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, //
+      0, 0, 1, 0, 0, 0, 1, 0, 8, 6, 0, 0, 0,
+    ]);
     // Zoom 14, column 14540, XYZ row 6503 → TMS row 2^14 - 1 - 6503.
     db.execute('INSERT INTO tiles VALUES (?, ?, ?, ?)', [
       14,

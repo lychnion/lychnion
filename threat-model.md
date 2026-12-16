@@ -346,7 +346,7 @@ covered only where they show input.
 | `_prompt` | passage text, heading, publisher, title | yes, by a trusted publisher | data | none — publisher content is trusted (§1.12 `publisher-content`) | *(maintainer, 2026-11)* |
 | package `alerts` | safety line text and trigger words | yes, by Lychnion with a key holding `safety-lines` | data | none — `safety-line-lychnion-only` | *(maintainer, 2026-11)* |
 | package `vectors`, `synonyms` | retrieval data | yes, by a trusted publisher | data | none — publisher content is trusted | *(maintainer, 2026-11)* |
-| `KnowledgePackage.open` | SQLite bytes | yes, by a trusted publisher | serialized-state | none; parser defects go to sqlite3 | *(maintainer, 2026-11)* |
+| `KnowledgePackage.open` | SQLite bytes | yes, by a trusted publisher | serialized-state | none; the app checks the file first (read-only, no extensions, triggers or views, quick_check, ordinary tables with the expected columns, row counts and lengths, lychnion/lychnion#115); parser defects beyond that go to sqlite3 | *(maintainer, 2026-11)* |
 | `LocalLlm.loadFile` | GGUF bytes, chat template | only Lychnion | serialized-state, callback-code | none — `models-lychnion-only` | *(maintainer, 2026-11)* |
 | `GroundedAnswerer.answer` | the user's question | the user only | data, size | none; no limit on the device | *(maintainer, 2026-11)* |
 | `SourceLink._open` | `source.url`, attribution label | yes, by a trusted publisher or a base | resource-name | the reader checks the address in the browser | *(maintainer, 2026-11)* |
@@ -386,7 +386,7 @@ dimension.
 | answers | failure atomicity | claimed | a failed load never leaves an unmarked bare-model answer | §1.11 `grounded-answer-presentation` | *(maintainer, 2026-11)* |
 | answers | recursive/cyclic topology | N/A | passages are flat rows | §1.7 | *(documented, docs/data-packages.md "Data packages and trust")* |
 | answers | callback execution | claimed | the GGUF chat template runs in the engine; only Lychnion models | §1.11 `models-lychnion-only` | *(maintainer, 2026-11)* |
-| answers | serialization/reconstruction | disclaimed | SQLite and GGUF parse in native code | §1.12 `native-parser-safety` | *(maintainer, 2026-11)* |
+| answers | serialization/reconstruction | disclaimed | SQLite and GGUF parse in native code; guide files are checked first (lychnion/lychnion#115) | §1.12 `native-parser-safety` | *(maintainer, 2026-11)* |
 | answers | reference lifecycle | N/A | no caller-held references; the answerer is replaced whole | §1.7 | *(maintainer, 2026-11)* |
 | answers | concurrency/reentrancy | claimed | answers to phones and to the base computer's own Ask page never mix | §1.11 `answers-never-mix` | *(maintainer, 2026-11)* |
 | answers | resource complexity | disclaimed | no limit on a question typed on the device | §1.12 `local-resource-bounds` | *(maintainer, 2026-11)* |
@@ -863,7 +863,7 @@ proves origin, not truth.
 | `catalog-network-reach` | Limits on which hosts a followed or main catalog sends the app to | Not for catalogs from a base or nearby phone (`lan-device-same-origin`) | correctness-only | no | *(documented, docs/distribution.md "Following catalogs")* |
 | `multi-file-update-atomicity` | All-or-nothing network updates of items with several files | Each file still matches a signed hash; the USB stick path is atomic | correctness-only | no | *(maintainer, 2026-11)* |
 | `on-disk-integrity` | Re-checking hashes of installed files at load | Changing app files needs device control | security-critical | no | *(maintainer, 2026-11)* |
-| `native-parser-safety` | Safety of llama.cpp, sqlite3 and map renderers on crafted files | Files from Lychnion or a trusted publisher; defects go upstream | security-critical | no | *(maintainer, 2026-11)* |
+| `native-parser-safety` | Safety of llama.cpp, sqlite3 and map renderers on crafted files | Files from Lychnion or a trusted publisher; defects go upstream. The app's own readers check guides, sites files and inundation tiles (SQLite opened read-only with extensions, triggers and views off, quick_check, schema, counts and lengths; only small PNG tiles drawn) and walking graphs (every count, index and value) before use, so a crafted file is refused, not loaded (lychnion/lychnion#115). PMTiles and contour files are not checked yet; sqlite3, the image decoder, the map renderer and llama.cpp are not hardened by the app | security-critical | no | *(maintainer, 2026-11)* |
 | `os-backup` | Exclusion of app data from OS backups | The user's own backup choice | correctness-only | no | *(maintainer, 2026-11)* |
 | `local-resource-bounds` | Limits on a question typed on the device | Input against the user's own device | correctness-only | no | *(maintainer, 2026-11)* |
 | `base-key-id-collision` | Protection against a 48-bit key-id collision that replaces a trusted base key | Denial of service only; the attacker cannot sign as the base | correctness-only | no | *(maintainer, 2026-11)* |

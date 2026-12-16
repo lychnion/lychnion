@@ -1,11 +1,12 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
-import 'package:flutter/services.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 export 'source_label.dart';
 
 import '../download/download_store.dart';
+import '../util/safe_sqlite.dart';
 import 'language.dart';
 import 'source_label.dart';
 
@@ -209,7 +210,8 @@ String _fnv(String s) {
   Map<String, List<({String icon, String text})>> suggestions,
 })
 parseLabels(Map<String, String> meta) => (
-  name: (jsonDecode(meta['name'] ?? '{}') as Map).cast<String, String>(),
+  // Copied, not cast: a wrong type is found here, not when shown.
+  name: Map<String, String>.from(jsonDecode(meta['name'] ?? '{}') as Map),
   icon: meta['icon'] ?? '',
   suggestions: {
     for (final e in (jsonDecode(meta['suggestions'] ?? '{}') as Map).entries)
@@ -382,22 +384,26 @@ class KnowledgePackage {
 
   /// Only the name, version and notice of a package file (no passages).
   static PackageInfo readInfo(String path) {
-    final db = sqlite3.open(path, mode: OpenMode.readOnly);
+    final db = _openChecked(path);
     try {
-      final meta = {
-        for (final r in db.select('SELECT key, value FROM meta'))
-          r['key'] as String: r['value'] as String,
-      };
+      final meta = _readMeta(db);
+      final labels = _parsed('meta', () => parseLabels(meta));
       return PackageInfo(
         meta['id']!,
         meta['title'] ?? '',
         meta['version'] ?? '',
         0,
-        notice: parseNotice(meta['notice'], id: meta['id']),
-        name: parseLabels(meta).name,
-        icon: parseLabels(meta).icon,
-        suggestions: parseLabels(meta).suggestions,
+        notice: _parsed(
+          'meta notice',
+          () => parseNotice(meta['notice'], id: meta['id']),
+        ),
+        name: labels.name,
+        icon: labels.icon,
+        suggestions: labels.suggestions,
       );
+    } on SqliteException catch (e) {
+      // A damaged page that quick_check did not look at.
+      throw FormatException('$path: ${e.message}');
     } finally {
       db.close();
     }
@@ -409,110 +415,185 @@ class KnowledgePackage {
     return open(await store.copyBundled('packages', name));
   }
 
+  /// Opens the package file with the checks of lychnion/lychnion#115:
+  /// any publisher the user added can ship one.
+  static Database _openChecked(String path) => openPackageSqlite(
+    path,
+    maxBytes: PackageLimits.fileBytes,
+    tables: const {
+      'meta': {'key', 'value'},
+      'sources': {'id', 'title', 'publisher', 'url', 'licence', 'attribution'},
+      'passages': {'id', 'source_id', 'heading', 'text'},
+      'alerts': {'id', 'source_id', 'text', 'match_all'},
+    },
+    optionalTables: const {
+      'passage_texts': {'passage_id', 'lang', 'heading', 'text'},
+      'vectors': {'model', 'passage_id', 'vec'},
+    },
+  );
+
+  static Map<String, String> _readMeta(Database db) {
+    checkRowCount(db, 'meta', PackageLimits.metaRows);
+    final meta = {
+      for (final r in db.select('SELECT key, value FROM meta'))
+        r.text('key', max: 100): r.text('value', max: PackageLimits.metaValue),
+    };
+    if ((meta['id'] ?? '').isEmpty) throw const FormatException('meta: no id');
+    return meta;
+  }
+
   /// [signer] and [signerKeyId]: who signed the package (see
-  /// [Source.signer]).
+  /// [Source.signer]). Throws a [FormatException] for a file that is not a
+  /// package, is damaged, or holds more than [PackageLimits] allow.
   static KnowledgePackage open(
     String path, {
     String? signer,
     String? signerKeyId,
   }) {
-    final db = sqlite3.open(path, mode: OpenMode.readOnly);
+    final db = _openChecked(path);
     try {
-      final meta = {
-        for (final r in db.select('SELECT key, value FROM meta'))
-          r['key'] as String: r['value'] as String,
-      };
+      final meta = _readMeta(db);
+      // The constructor reads the labels again, without these checks.
+      _parsed('meta', () => parseLabels(meta));
+      checkRowCount(db, 'sources', PackageLimits.sources);
+      checkRowCount(db, 'passages', PackageLimits.passages);
+      checkRowCount(db, 'alerts', PackageLimits.alerts);
       final rows = db.select('SELECT * FROM sources');
       // Packages built before regions existed are Japanese.
       final hasRegion = rows.columnNames.contains('region');
-      final sources = {
+      final sources = <String, Source>{
         for (final r in rows)
-          r['id'] as String: Source(
-            r['id'] as String,
-            r['title'] as String,
-            r['publisher'] as String,
-            r['url'] as String,
-            r['licence'] as String,
-            r['attribution'] as String,
-            region: (hasRegion ? r['region'] as String? : null) ?? 'JP',
+          r.text('id', max: PackageLimits.sourceField): Source(
+            r.text('id', max: PackageLimits.sourceField),
+            r.text('title', max: PackageLimits.sourceField),
+            r.text('publisher', max: PackageLimits.sourceField),
+            r.text('url', max: PackageLimits.sourceField),
+            r.text('licence', max: PackageLimits.sourceField),
+            r.text('attribution', max: PackageLimits.sourceField),
+            region:
+                (hasRegion ? r.textOrNull('region', max: 20) : null) ?? 'JP',
             signer: signer,
             signerKeyId: signerKeyId,
           ),
       };
+      Source sourceOf(Row r) =>
+          sources[r.text('source_id', max: PackageLimits.sourceField)] ??
+          (throw FormatException('no source ${r['source_id']}'));
       final passageRows = db.select('SELECT * FROM passages ORDER BY id');
       // Packages built before translations existed have no such columns.
       final hasOriginal = passageRows.columnNames.contains('original');
       // Texts in other languages (lychnion-data/tool/add_translations.py), and for a
       // translated foreign source its original, in the package language.
       final texts = <int, Map<String, (String, String)>>{};
-      if (db
-          .select("SELECT 1 FROM sqlite_master WHERE name = 'passage_texts'")
-          .isNotEmpty) {
+      if (hasTable(db, 'passage_texts')) {
+        checkRowCount(db, 'passage_texts', PackageLimits.passageTexts);
         for (final r in db.select('SELECT * FROM passage_texts')) {
-          (texts[r['passage_id'] as int] ??= {})[r['lang'] as String] = (
-            r['heading'] as String? ?? '',
-            r['text'] as String,
+          (texts[r.integer('passage_id', min: 0, max: PackageLimits.maxId)] ??=
+              {})[r.text('lang', max: 20)] = (
+            r.textOrNull('heading', max: PackageLimits.heading) ?? '',
+            r.text('text', max: PackageLimits.passageText),
           );
         }
       }
       final language = meta['language'] ?? 'ja';
-      final passages = [
-        for (final r in passageRows)
+      var lastId = -1;
+      final passages = <Passage>[];
+      for (final r in passageRows) {
+        final id = r.integer('id', min: 0, max: PackageLimits.maxId);
+        // ORDER BY id: equal ids would be one passage twice.
+        if (id <= lastId) throw FormatException('passage $id twice');
+        lastId = id;
+        final original = hasOriginal
+            ? r.textOrNull('original', max: PackageLimits.passageText)
+            : null;
+        final originalHeading = hasOriginal
+            ? r.textOrNull('original_heading', max: PackageLimits.heading)
+            : null;
+        passages.add(
           Passage(
-            r['id'] as int,
-            sources[r['source_id'] as String]!,
-            r['heading'] as String? ?? '',
-            r['text'] as String,
-            original: hasOriginal ? r['original'] as String? : null,
-            originalHeading: hasOriginal
-                ? r['original_heading'] as String?
-                : null,
+            id,
+            sourceOf(r),
+            r.textOrNull('heading', max: PackageLimits.heading) ?? '',
+            r.text('text', max: PackageLimits.passageText),
+            original: original,
+            originalHeading: originalHeading,
             texts: {
-              if (hasOriginal && r['original'] != null)
-                language: (
-                  r['original_heading'] as String? ?? '',
-                  r['original'] as String,
-                ),
-              ...?texts[r['id'] as int],
+              if (original != null) language: (originalHeading ?? '', original),
+              ...?texts[id],
             },
           ),
-      ];
-      List<List<String>> groups(Object? json) => [
-        for (final g in jsonDecode(json as String? ?? '[]') as List)
-          List<String>.from(g as List),
-      ];
+        );
+      }
+      List<List<String>> groups(Object? json) => _parsed(
+        'alert words',
+        () => [
+          for (final g in jsonDecode(json as String? ?? '[]') as List)
+            List<String>.from(g as List),
+        ],
+      );
       final alerts = [
         for (final r in db.select('SELECT * FROM alerts'))
           Alert(
-            r['id'] as String,
-            sources[r['source_id'] as String]!,
-            r['text'] as String,
+            r.text('id', max: PackageLimits.sourceField),
+            sourceOf(r),
+            r.text('text', max: PackageLimits.alertText),
             // The package language's trigger words, plus English ones.
             matchAll: {
-              meta['language'] ?? 'ja': groups(r['match_all']),
-              'en': groups(r['match_all_en']),
+              meta['language'] ?? 'ja': groups(
+                r.text('match_all', max: PackageLimits.alertWords),
+              ),
+              'en': groups(
+                r.textOrNull('match_all_en', max: PackageLimits.alertWords),
+              ),
             },
-            translations: {'en': ?r['text_en'] as String?},
+            translations: {
+              'en': ?r.textOrNull('text_en', max: PackageLimits.alertText),
+            },
           ),
       ];
-      final synonyms = {
-        for (final e in (jsonDecode(meta['synonyms'] ?? '{}') as Map).entries)
-          e.key as String: List<String>.from(e.value as List),
-      };
+      final synonyms = _parsed(
+        'meta synonyms',
+        () => {
+          for (final e in (jsonDecode(meta['synonyms'] ?? '{}') as Map).entries)
+            e.key as String: List<String>.from(e.value as List),
+        },
+      );
       final vectors = <String, List<List<double>>>{};
-      final hasVectors = db
-          .select("SELECT 1 FROM sqlite_master WHERE name = 'vectors'")
-          .isNotEmpty;
-      if (hasVectors) {
+      if (hasTable(db, 'vectors')) {
+        // At most one vector per passage and model.
+        checkRowCount(
+          db,
+          'vectors',
+          PackageLimits.vectorModels * passages.length,
+        );
         for (final r in db.select(
           'SELECT model, vec FROM vectors ORDER BY model, passage_id',
         )) {
-          final bytes = r['vec'] as Uint8List;
-          final floats = bytes.buffer.asFloat32List(
-            bytes.offsetInBytes,
-            bytes.lengthInBytes ~/ 4,
+          final model = r.text('model', max: 200);
+          final bytes = r.blob('vec', max: PackageLimits.vectorBytes);
+          final list = vectors[model] ??= [];
+          if (list.isEmpty && vectors.length > PackageLimits.vectorModels) {
+            throw const FormatException('vectors: too many models');
+          }
+          if (bytes.isEmpty || bytes.length % 4 != 0) {
+            throw const FormatException('vectors: not float32 values');
+          }
+          if (list.isNotEmpty && list.first.length * 4 != bytes.length) {
+            throw FormatException('vectors of $model differ in length');
+          }
+          if (list.length >= passages.length) {
+            throw FormatException('vectors: more for $model than passages');
+          }
+          // Copied value by value: a blob need not be 4-byte aligned.
+          final data = ByteData.sublistView(bytes);
+          final v = List<double>.generate(
+            bytes.length ~/ 4,
+            (i) => data.getFloat32(i * 4, Endian.little),
           );
-          (vectors[r['model'] as String] ??= []).add(List<double>.from(floats));
+          if (!v.every((x) => x.isFinite)) {
+            throw FormatException('vectors of $model: not a number');
+          }
+          list.add(v);
         }
       }
       return KnowledgePackage._(
@@ -524,11 +605,47 @@ class KnowledgePackage {
         alerts,
         synonyms,
         vectors,
-        notice: parseNotice(meta['notice'], id: meta['id']),
+        notice: _parsed(
+          'meta notice',
+          () => parseNotice(meta['notice'], id: meta['id']),
+        ),
         meta: meta,
       );
+    } on SqliteException catch (e) {
+      // A damaged page that quick_check did not look at.
+      throw FormatException('$path: ${e.message}');
     } finally {
       db.close();
     }
   }
+}
+
+/// [f] reading JSON from a package: JSON of the wrong shape is a
+/// [FormatException] like broken JSON, not a cast error.
+T _parsed<T>(String what, T Function() f) {
+  try {
+    return f();
+  } on TypeError {
+    throw FormatException('$what: JSON of the wrong shape');
+  } on FormatException catch (e) {
+    throw FormatException('$what: ${e.message}');
+  }
+}
+
+/// Limits for a knowledge package file (lychnion/lychnion#115). Far above
+/// what real packages hold (jp.bousai.core: 123 passages of at most 437
+/// characters, 9 sources, 3 safety lines, 1.5 MB with two sets of
+/// vectors), yet low enough that a crafted file cannot make the app build
+/// millions of objects or keep a huge text.
+abstract final class PackageLimits {
+  static const fileBytes = 256 << 20;
+  static const metaRows = 200, metaValue = 64 << 10;
+  static const sources = 5000, sourceField = 4000;
+  static const passages = 50000, passageText = 50000, heading = 1000;
+  static const passageTexts = 400000;
+  static const alerts = 500, alertText = 4000, alertWords = 16000;
+  static const vectorModels = 8, vectorBytes = 4 * 8192;
+
+  /// Passage ids fit in 32 bits: the app keeps them in maps and lists.
+  static const maxId = 0x7fffffff;
 }
