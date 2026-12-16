@@ -1916,6 +1916,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get publishBackupDamaged => 'The backup is damaged or was changed.';
 
   @override
+  String get publishBackupNoRevocation =>
+      'This backup has no ready-made revocation: it was made without one, so that whoever finds it cannot revoke the key. Revoking it takes the passphrase: restore the backup with it, then use \"Revoke the key\".';
+
+  @override
   String get publishBackupNewer =>
       'This backup was made by a newer version of the app. Update the app.';
 

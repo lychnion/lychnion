@@ -3117,6 +3117,12 @@ abstract class AppLocalizations {
   /// **'The backup is damaged or was changed.'**
   String get publishBackupDamaged;
 
+  /// No description provided for @publishBackupNoRevocation.
+  ///
+  /// In en, this message translates to:
+  /// **'This backup has no ready-made revocation: it was made without one, so that whoever finds it cannot revoke the key. Revoking it takes the passphrase: restore the backup with it, then use \"Revoke the key\".'**
+  String get publishBackupNoRevocation;
+
   /// No description provided for @publishBackupNewer.
   ///
   /// In en, this message translates to:

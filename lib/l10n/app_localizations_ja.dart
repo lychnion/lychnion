@@ -1813,6 +1813,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get publishBackupDamaged => 'バックアップが壊れているか、変更されています。';
 
   @override
+  String get publishBackupNoRevocation =>
+      'このバックアップには、あらかじめ作った無効化が入っていません。拾った人が鍵を無効にできないよう、入れずに作られたものです。無効にするにはパスフレーズが必要です。パスフレーズでバックアップから復元してから、「鍵を無効にする」を使ってください。';
+
+  @override
   String get publishBackupNewer => 'このバックアップは新しいバージョンのアプリで作られました。アプリを更新してください。';
 
   @override
