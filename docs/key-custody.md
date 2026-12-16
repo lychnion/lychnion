@@ -254,17 +254,19 @@ to name the new root, which only exists after the first.
    replacements than phones take (200). The old root's grants and
    revocations lapse with it: then `grant` the everyday key again with
    the new root's stick, and revoke again any granted key that is still
-   to be revoked. `check-keys` reports the old root's statements as no
-   longer counting.
+   to be revoked. Don't leave the grant out: until it is in, nothing the
+   everyday key signs counts. `check-keys` reports the old root's
+   statements as no longer counting.
 6. Out of the session as in "Using the root": one pull request with
    `keys/lychnion.json`, then publish a catalog right away (data signed
    by the everyday key does not count between the replacement and the
    new grant).
 7. **Destroy the old root** once a release carrying the replacement
    passes `verify --release` and a current build of the app takes data
-   signed by the newly granted everyday key: reformat both old sticks
-   (a deleted file can be recovered from flash) and destroy the old
-   paper parts and the old passphrase's 1Password item. Until then keep
+   signed by the newly granted everyday key: destroy both old sticks
+   physically (neither deleting nor reformatting reliably erases flash),
+   and destroy the old paper parts and the old passphrase's 1Password
+   item. Until then keep
    them as before. Whoever later gets the old root with its passphrase
    could still revoke it or name a second successor, and either makes
    phones stop trusting the whole chain.
@@ -322,6 +324,6 @@ together in one place:
   Replace sticks every few years: they wear out.
 - Read this page and fix what has changed.
 
-The grant, revocation, replacement and backup commands are also tested end to end in
-lychnion-data's CI with throwaway keys (`tool/test_keys.sh`,
+The grant, revocation, replacement and backup commands are also tested
+end to end in lychnion-data's CI with throwaway keys (`tool/test_keys.sh`,
 `tool/test_passphrase_tty.py`).
