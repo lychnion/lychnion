@@ -1,0 +1,73 @@
+name: Node image
+
+# Builds the headless node's container image, so a Dart base-image bump
+# (Dependabot, docker) or a change to the packages it compiles is checked
+# in CI, not only by hand. Runs only when those files change. Nothing is
+# pushed to a registry.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - packages/lychnion_node/**
+      - packages/lychnion_fetch/**
+      - packages/lychnion_format/**
+      - .github/workflows/node-image.yml
+  pull_request:
+    paths:
+      - packages/lychnion_node/**
+      - packages/lychnion_fetch/**
+      - packages/lychnion_format/**
+      - .github/workflows/node-image.yml
+
+permissions:
+  contents: read
+
+# Cancel superseded runs on pull requests only, so every push to main is
+# built.
+concurrency:
+  group: node-image-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: Node image (build, run)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build
+        run: docker build -f packages/lychnion_node/Dockerfile -t lychnion-node:ci .
+      - name: Run
+        # The compiled program starts on the scratch base (C library
+        # copied from /runtime) and prints its usage.
+        run: docker run --rm lychnion-node:ci --help
+      - name: CA certificates in the image
+        # Pulls from https catalogs need them; they come from /runtime.
+        run: |
+          id="$(docker create lychnion-node:ci)"
+          docker cp "$id":/etc/ssl/certs/ca-certificates.crt ca.crt
+          docker rm "$id"
+          grep -q 'BEGIN CERTIFICATE' ca.crt
+      - name: Serve
+        # The default command (serve /data) as the image's user, on the
+        # image's /data volume, with a placeholder catalog: the server
+        # binds 8642 and answers with the file.
+        run: |
+          echo '{"ci":true}' > catalog.json
+          docker volume create node-ci
+          id="$(docker create -v node-ci:/data lychnion-node:ci)"
+          docker cp catalog.json "$id":/data/catalog.json
+          docker rm "$id"
+          docker run -d --name node-ci -v node-ci:/data -p 8642:8642 lychnion-node:ci
+          ok=
+          for _ in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:8642/catalog.json -o got.json; then ok=1; break; fi
+            sleep 1
+          done
+          docker logs node-ci
+          docker rm -f node-ci
+          test -n "$ok"
+          cmp catalog.json got.json
