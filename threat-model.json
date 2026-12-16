@@ -6,7 +6,7 @@
   "scope_subpath": null,
   "description": "Lychnion is an offline safety assistant for Japan. A phone or computer runs a small language model over installed, signed knowledge packages and shows sources and fixed official safety lines. Packages, maps and models come from signed catalogs over the internet, a base computer on the local Wi-Fi, a nearby phone, a USB stick or a headless node. A base also shares signed current facts such as shelter status.",
   "confidence": {
-    "documented": 279,
+    "documented": 280,
     "inferred": 0
   },
   "components": [
@@ -35,7 +35,8 @@
         "Downloader._open",
         "loadFromStick",
         "PublisherList.add",
-        "FollowedCatalogs.add"
+        "FollowedCatalogs.add",
+        "SafePmTiles.open"
       ],
       "touches": [],
       "in_scope": true,
@@ -393,6 +394,15 @@
       "caller_must_enforce": "none; the app checks the file first (read-only, no extensions, triggers or views, quick_check, ordinary tables with the expected columns, row counts and lengths, lychnion/lychnion#115); parser defects beyond that go to sqlite3",
       "provenance": "documented",
       "source": "maintainer ruling, 2026-11"
+    },
+    {
+      "entry_point": "SafePmTiles.open",
+      "parameter": "PMTiles bytes of a map or contours file",
+      "attacker_controllable": "yes",
+      "component": "downloads",
+      "caller_must_enforce": "none; the app checks the file first (header, sections inside the file, vector tiles with none or gzip compression, directory and leaf caps, leaf depth and loops, capped gunzip, each tile's structure and counts before the renderer decodes it, lychnion/lychnion#115); parser defects beyond that go to the map renderer",
+      "provenance": "documented",
+      "source": "maintainer ruling, 2026-12"
     },
     {
       "entry_point": "LocalLlm.loadFile",
@@ -1037,7 +1047,7 @@
     },
     {
       "property": "native-parser-safety",
-      "reason": "Safety of llama.cpp, sqlite3 and map renderers on crafted files. Files from Lychnion or a trusted publisher; defects go upstream. The app's own readers check guides, sites files and inundation tiles (SQLite opened read-only and alone, without WAL or journal files, with extensions, triggers, views and CHECK constraints off, quick_check, schema without generated columns or long defaults, counts and lengths; only small PNG tiles drawn) and walking graphs (counts, indexes, coordinates, inundation values, nodes per cell) before use, so a crafted file is refused, not loaded (lychnion/lychnion#115). PMTiles and contour files are not checked yet; sqlite3, the image decoder, the map renderer and llama.cpp are not hardened by the app",
+      "reason": "Safety of llama.cpp, sqlite3 and map renderers on crafted files. Files from Lychnion or a trusted publisher; defects go upstream. The app's own readers check guides, sites files and inundation tiles (SQLite opened read-only and alone, without WAL or journal files, with extensions, triggers, views and CHECK constraints off, quick_check, schema without generated columns or long defaults, counts and lengths; only small PNG tiles drawn) and walking graphs (counts, indexes, coordinates, inundation values, nodes per cell) before use, so a crafted file is refused, not loaded (lychnion/lychnion#115). The map and contour files (PMTiles) are checked too (header, sections inside the file, vector tiles only, none or gzip compression only, directory entries and leaf depth, size caps, gunzip stopped at a cap for directories, metadata and tiles, and each tile's structure and counts before the renderer decodes it); a broken file shows an error instead of the map, and a broken tile is drawn empty; a tile at the caps still takes about 50 MB to decode, and the checks run on the map's UI thread. sqlite3, the image decoder, the map renderer beyond those checks and llama.cpp are not hardened by the app",
       "false_friend": false,
       "provenance": "documented",
       "source": "maintainer ruling, 2026-11"

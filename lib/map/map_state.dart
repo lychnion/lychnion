@@ -4,7 +4,6 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:vector_map_tiles_pmtiles/vector_map_tiles_pmtiles.dart';
 
 import '../facts/fact.dart';
 import '../facts/fact_store.dart';
@@ -13,6 +12,7 @@ import 'evac_sites.dart';
 import 'hazard_detect.dart';
 import 'inundation_tiles.dart';
 import 'route_graph.dart';
+import 'safe_pmtiles.dart';
 import 'tile_cache.dart';
 
 /// "lat,lon" subject of a point fact (blocked road, water point).
@@ -107,10 +107,10 @@ class MapState extends ChangeNotifier {
   final String? mockLocation;
 
   EvacSites? sites;
-  PmTilesVectorTileProvider? tiles;
+  SafePmTilesProvider? tiles;
 
   /// Contour lines from `<id>.contours.pmtiles` next to the PMTiles file, if any.
-  PmTilesVectorTileProvider? contourTiles;
+  SafePmTilesProvider? contourTiles;
 
   /// Names the contours file's contents (name, size, date) for the tile
   /// caches; set with [contourTiles].
@@ -155,11 +155,10 @@ class MapState extends ChangeNotifier {
       sites = evac;
       final tilesPath = await resolvePath(pmtilesPath);
       final stat = await File(tilesPath).stat();
-      final t = await PmTilesVectorTileProvider.fromSource(tilesPath);
-      if (_disposed) {
-        await t.archive.close();
-        return;
-      }
+      // Checked as it opens (lychnion/lychnion#115): a broken or crafted
+      // file ends here with the error shown instead of the map.
+      final t = await SafePmTilesProvider.open(tilesPath);
+      if (_disposed) return;
       tiles = t;
       final id = _fileId(tilesPath, stat);
       await _loadContours();
@@ -218,11 +217,8 @@ class MapState extends ChangeNotifier {
     }
     try {
       final stat = await File(path).stat();
-      final t = await PmTilesVectorTileProvider.fromSource(path);
-      if (_disposed) {
-        await t.archive.close();
-        return;
-      }
+      final t = await SafePmTilesProvider.open(path);
+      if (_disposed) return;
       contourTiles = t;
       contoursId = _fileId(path, stat);
     } catch (e) {
