@@ -158,7 +158,16 @@ class _AppShellState extends State<AppShell> with _IncomingLinks {
       last: s.mapLast,
       lastAt: s.mapLastAt,
     );
-    if (a != null && s.mapLast != a.id) unawaited(s.setMapLast(a.id));
+    if (a != null &&
+        remembersArea(
+          a,
+          _areas,
+          confirmed: _here != null || _pinnedArea != null,
+          last: s.mapLast,
+          lastAt: s.mapLastAt,
+        )) {
+      unawaited(s.setMapLast(a.id));
+    }
     if (!reload && a?.id == _areaId && (a == null) == (_map == null)) {
       setState(() {});
       return;
@@ -224,6 +233,7 @@ class _AppShellState extends State<AppShell> with _IncomingLinks {
 
   @override
   void dispose() {
+    _map?.removeListener(_onMapChanged);
     unawaited(_links?.cancel());
     super.dispose();
   }

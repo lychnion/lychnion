@@ -267,6 +267,9 @@ class _MapScreenState extends State<MapScreen> {
   /// hand.
   Future<void> _pickArea() async {
     final lang = context.lang;
+    // Kept: a new position may replace this screen while the sheet is
+    // open, and the choice must still reach the app.
+    final onPick = widget.onPickArea;
     // A record: null is a choice too ("by position").
     final picked = await showModalBottomSheet<(String?,)>(
       context: context,
@@ -313,8 +316,7 @@ class _MapScreenState extends State<MapScreen> {
         );
       },
     );
-    if (picked == null || !mounted) return;
-    widget.onPickArea?.call(picked.$1);
+    if (picked != null) onPick?.call(picked.$1);
   }
 
   String get _locationStatus {

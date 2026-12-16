@@ -223,6 +223,48 @@ void main() {
     });
   });
 
+  group('remembersArea', () {
+    test('not a guess before the first position', () {
+      expect(remembersArea(tokyo, all, confirmed: false), isFalse);
+      expect(remembersArea(tokyo, all, confirmed: true), isTrue);
+    });
+
+    test('the same area again only after a newer install', () {
+      expect(
+        remembersArea(
+          tokyo,
+          all,
+          confirmed: true,
+          last: tokyo.id,
+          lastAt: DateTime.utc(2026, 12, 10),
+        ),
+        isFalse,
+      );
+      // Kushimoto used on day 1, Tokyo installed on day 3, the user still in
+      // Kushimoto: remembered again, so a restart without a position keeps
+      // Kushimoto.
+      final lastAt = DateTime.utc(2026, 12, 1);
+      expect(
+        remembersArea(
+          kushimoto,
+          all,
+          confirmed: true,
+          last: kushimoto.id,
+          lastAt: lastAt,
+        ),
+        isTrue,
+      );
+      expect(
+        chooseMapArea(
+          all,
+          last: kushimoto.id,
+          lastAt: DateTime.utc(2026, 12, 16),
+        )!.id,
+        kushimoto.id,
+      );
+    });
+  });
+
   group('MapArea.installed', () {
     late Directory tmp;
     late SimpleKeyPair key;

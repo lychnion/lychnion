@@ -200,9 +200,9 @@ class AppSettings extends ChangeNotifier {
     await _save();
   }
 
-  /// Remembers the map area in use ([mapLast]); [at] defaults to now.
+  /// Remembers the map area in use ([mapLast]) and since when ([at],
+  /// default now).
   Future<void> setMapLast(String id, {DateTime? at}) async {
-    if (mapLast == id) return;
     mapLast = id;
     mapLastAt = at ?? DateTime.now();
     notifyListeners();

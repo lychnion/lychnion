@@ -79,21 +79,28 @@ class MapArea {
         when size == stat.size && time == stat.modified) {
       return box;
     }
-    final box = _readBbox(path);
-    _boxes[path] = (stat.size, stat.modified, box);
+    final (box, readable) = _readBbox(path);
+    // A failed read (a file being written) is tried again next time.
+    if (readable) _boxes[path] = (stat.size, stat.modified, box);
     return box;
   }
 
-  static List<double>? _readBbox(String path) {
+  /// The box, and whether the file could be read at all.
+  static (List<double>?, bool) _readBbox(String path) {
     try {
       final db = sqlite3.open(path, mode: OpenMode.readOnly);
       try {
         final rows = db.select("SELECT value FROM meta WHERE key = 'bbox'");
-        if (rows.isEmpty) return null;
-        final b = [
-          for (final v in jsonDecode(rows.first['value'] as String) as List)
-            (v as num).toDouble(),
-        ];
+        if (rows.isEmpty) return (null, true);
+        final List<double> b;
+        try {
+          b = [
+            for (final v in jsonDecode(rows.first['value'] as String) as List)
+              (v as num).toDouble(),
+          ];
+        } on Object {
+          return (null, true); // a malformed box: none
+        }
         final ok =
             b.length == 4 &&
             b.every((v) => v.isFinite) &&
@@ -103,12 +110,12 @@ class MapArea {
             b[2] <= 180 &&
             b[1] >= -90 &&
             b[3] <= 90;
-        return ok ? b : null;
+        return (ok ? b : null, true);
       } finally {
         db.close();
       }
     } on Object {
-      return null;
+      return (null, false);
     }
   }
 }
@@ -168,4 +175,21 @@ MapArea? chooseMapArea(
     return newest.first;
   }
   return byId(last) ?? newest.first;
+}
+
+/// Whether to remember [chosen] as the area used last ([last], since
+/// [lastAt]): only when it was chosen by hand or from a position
+/// ([confirmed]), not as a guess before the first position, and again
+/// when an area was installed after [lastAt], so a newer download does
+/// not win over the area the user was in.
+bool remembersArea(
+  MapArea chosen,
+  List<MapArea> areas, {
+  required bool confirmed,
+  String? last,
+  DateTime? lastAt,
+}) {
+  if (!confirmed) return false;
+  if (chosen.id != last || lastAt == null) return true;
+  return areas.any((a) => a.installedAt.isAfter(lastAt));
 }
