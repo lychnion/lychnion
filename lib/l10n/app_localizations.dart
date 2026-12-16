@@ -189,6 +189,18 @@ abstract class AppLocalizations {
   /// **'This ID or one of its files is already installed from another publisher, so it was not installed.'**
   String get downloadsErrorTaken;
 
+  /// Download error when the signed record lists a file the app never opens for that kind of item (an unexpected name or file ending). Nothing was fetched.
+  ///
+  /// In en, this message translates to:
+  /// **'Not downloaded: this item has a file Lychnion does not use. Items with such files are refused, from every publisher.'**
+  String get downloadsErrorFiles;
+
+  /// Download error when the signed record gives a file size above the app's cap for that kind of file. Refused before anything was fetched.
+  ///
+  /// In en, this message translates to:
+  /// **'Not downloaded: one of its files is larger than Lychnion accepts for that kind of file.'**
+  String get downloadsErrorTooLarge;
+
   /// No description provided for @downloadsLargeWarning.
   ///
   /// In en, this message translates to:
@@ -2316,8 +2328,14 @@ abstract class AppLocalizations {
   /// No description provided for @publishErrorFiles.
   ///
   /// In en, this message translates to:
-  /// **'Every file name must start with the ID and a dot. A guide is one file.'**
+  /// **'Every file name must start with the ID and a dot, and be one Lychnion uses: a guide is <ID>.sqlite; a map area has <ID>.pmtiles and <ID>.sites.sqlite, and may have <ID>.contours.pmtiles, <ID>.routes.bin and <ID>.inundation.mbtiles.'**
   String get publishErrorFiles;
+
+  /// No description provided for @publishErrorSize.
+  ///
+  /// In en, this message translates to:
+  /// **'{file} is larger than Lychnion accepts for that kind of file. Phones would refuse it.'**
+  String publishErrorSize(String file);
 
   /// No description provided for @publishErrorMeta.
   ///
@@ -2430,7 +2448,7 @@ abstract class AppLocalizations {
   /// No description provided for @catalogsNotShownHint.
   ///
   /// In en, this message translates to:
-  /// **'Not shown: from a publisher you have not added, not validly signed, or an ID that belongs to another publisher.'**
+  /// **'Not shown: from a publisher you have not added, not validly signed, an ID that belongs to another publisher, a file Lychnion does not use, or a file larger than Lychnion accepts.'**
   String get catalogsNotShownHint;
 
   /// No description provided for @catalogsFetched.
@@ -2852,6 +2870,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not done (files missing or changed): {items}'**
   String stickFailedItems(String items);
+
+  /// After loading from a USB stick: items refused before copying because their signed record lists a file the app never opens, or a file over its size cap. items is a list of 'id version'.
+  ///
+  /// In en, this message translates to:
+  /// **'Not loaded (a file Lychnion does not use, or a file larger than Lychnion accepts): {items}'**
+  String stickRefusedItems(String items);
 
   /// No description provided for @stickNoCatalog.
   ///

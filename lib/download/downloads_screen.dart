@@ -229,6 +229,9 @@ Future<void> _stick(
       if (r.failed.isNotEmpty) {
         text += '\n${l.stickFailedItems(r.failed.join(', '))}';
       }
+      if (r.refused.isNotEmpty) {
+        text += '\n${l.stickRefusedItems(r.refused.join(', '))}';
+      }
       if (r.keysNotSaved) text += '\n${l.publishersSaveFailed}';
     }
   } on _Busy {
@@ -348,6 +351,8 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
     'signature' => l.downloadsErrorSignature,
     'older' => l.downloadsErrorOlder,
     'taken' => l.downloadsErrorTaken,
+    'files' => l.downloadsErrorFiles,
+    'too-large' => l.downloadsErrorTooLarge,
     _ => e,
   };
 

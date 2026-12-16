@@ -6,7 +6,7 @@
   "scope_subpath": null,
   "description": "Lychnion is an offline safety assistant for Japan. A phone or computer runs a small language model over installed, signed knowledge packages and shows sources and fixed official safety lines. Packages, maps and models come from signed catalogs over the internet, a base computer on the local Wi-Fi, a nearby phone, a USB stick or a headless node. A base also shares signed current facts such as shelter status.",
   "confidence": {
-    "documented": 277,
+    "documented": 280,
     "inferred": 0
   },
   "components": [
@@ -49,6 +49,7 @@
         "TrustedKeys.check",
         "TrustedKeys.verify",
         "PackageRecord.fromJson",
+        "recordFileProblem",
         "relevantStatements"
       ],
       "touches": [],
@@ -249,6 +250,15 @@
       "caller_must_enforce": "disk space",
       "provenance": "documented",
       "source": "docs/distribution.md \"Security\", \"A bad mirror costs time, not safety\"; \"Sync between nodes\", \"a full disk ends the run\""
+    },
+    {
+      "entry_point": "recordFileProblem",
+      "parameter": "kind, role, files[].name, files[].size",
+      "attacker_controllable": "yes",
+      "component": "records",
+      "caller_must_enforce": "none — record-file-limits",
+      "provenance": "documented",
+      "source": "maintainer ruling, 2026-12"
     },
     {
       "entry_point": "Catalog.parse",
@@ -743,9 +753,17 @@
       "property": "models-lychnion-only",
       "violation_symptom": "integrity-bypass",
       "severity_tier": "security",
-      "conditions": "only models signed by Lychnion are installed and loaded: a `model` record from any other publisher is refused in catalogs (also followed ones and bases), on USB sticks, when installing and by nodes when they pull, and one installed by an older build is never loaded or picked (`packages/lychnion_format/lib/src/publishers.dart:21`).",
+      "conditions": "only models signed by Lychnion are installed and loaded: a `model` record from any other publisher is refused in catalogs (also followed ones and bases), on USB sticks, when installing and by nodes when they pull, and one installed by an older build is never loaded or picked (`packages/lychnion_format/lib/src/publishers.dart:29`). Every other kind may come from an added publisher, maps included with all their parts: base map, contour lines, evacuation sites, walking routes and inundation tiles (lychnion/lychnion#115).",
       "provenance": "documented",
       "source": "maintainer ruling, 2026-11"
+    },
+    {
+      "property": "record-file-limits",
+      "violation_symptom": "integrity-bypass",
+      "severity_tier": "security",
+      "conditions": "a record is refused as a whole, from every publisher, Lychnion included, when one of its files is not one the app opens for its kind and role, when two files are of one kind, or when a file's signed size is over the cap of its kind (`packages/lychnion_format/lib/src/record_files.dart:126`). The app opens `<id>.sqlite` for a guide; `<id>.pmtiles`, `<id>.contours.pmtiles`, `<id>.sites.sqlite`, `<id>.routes.bin` and `<id>.inundation.mbtiles` for a map; one `.gguf` or `.litertlm` file for an answer model and one `.gguf` file for a search model. The caps are 64 MiB for a guide, 2 GiB for a base map, 1 GiB for contour lines, 32 MiB for sites, 64 MiB for a walking graph, 512 MiB for inundation tiles, 32 GiB for an answer model and 4 GiB for a search model; the guide, sites, walking-graph and inundation readers use the same caps when they open a file; base maps, contour lines and models are bounded by the signed size and hash. It is checked in catalogs (also followed ones and bases), on USB sticks, before a download starts, when installing and loading (one installed by an older build is never loaded), when publishing on a computer and by nodes when they pull, so no byte of a refused record is fetched.",
+      "provenance": "documented",
+      "source": "maintainer ruling, 2026-12"
     },
     {
       "property": "base-answer-signature",
@@ -924,7 +942,7 @@
     },
     {
       "property": "publisher-content",
-      "reason": "Vetting of an added publisher's guides, including text that steers the model, synonyms and vectors. Only under that publisher's own name; not its safety lines or models",
+      "reason": "Vetting of an added publisher's guides, including text that steers the model, synonyms and vectors. Only under that publisher's own name; not its safety lines or models; only files the app opens, within their caps (`record-file-limits`)",
       "false_friend": false,
       "provenance": "documented",
       "source": "maintainer ruling, 2026-11"
@@ -1001,7 +1019,7 @@
     },
     {
       "property": "download-time-and-disk",
-      "reason": "A time limit per download, or a disk quota. Size and hash still decide; a bad mirror costs time; a full disk ends a run",
+      "reason": "A time limit per download, or a disk quota. Size and hash still decide; each file's signed size is capped by its kind before download (`record-file-limits`); a bad mirror costs time; a full disk ends a run",
       "false_friend": false,
       "provenance": "documented",
       "source": "docs/distribution.md \"Security\", \"A bad mirror costs time, not safety\"; \"Sync between nodes\", \"a full disk ends the run\""
@@ -1150,7 +1168,7 @@
     {
       "reported_as": "The catalog keys list is unsigned, so a host can inject key statements",
       "why_safe": "Covers downloads, records, node; symptom 'integrity-bypass'. Exact-match conditions (§1.15): The injected statements are not signed by a key the device trusts for that publisher, and are not kept.",
-      "cites": "properties_provided[22]",
+      "cites": "properties_provided[23]",
       "suppression": "The injected statements are not signed by a key the device trusts for that publisher, and are not kept"
     },
     {

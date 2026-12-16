@@ -8,8 +8,9 @@ import 'download_manager.dart' show ItemStatus;
 // keeps everything for phones, every guide and map it does not have yet.
 
 /// Error codes after which an item is not tried again by itself: it would
-/// fail the same way (signature, version, id of another publisher).
-const _final = {'signature', 'older', 'taken'};
+/// fail the same way (signature, version, id of another publisher, a
+/// file the app does not open or one over its cap).
+const _final = {'signature', 'older', 'taken', 'files', 'too-large'};
 
 /// The items to download now, in catalog order.
 ///

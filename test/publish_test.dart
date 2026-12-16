@@ -365,13 +365,15 @@ void main() {
               ..createSync(recursive: true)
               ..writeAsStringSync(text),
         ];
+        // Their contour lines, `jp.a.contours`, have the file name of
+        // the contour lines of a map `jp.a`.
         await publish(
           PublishRequest(
             kind: ItemKind.map,
-            id: 'jp.a.b',
+            id: 'jp.a.contours',
             version: '1',
             titles: const {'en': 'Theirs'},
-            files: mapFiles('src', 'jp.a.b', 'theirs'),
+            files: mapFiles('src', 'jp.a.contours', 'theirs'),
           ),
           publisher: them,
           store: store,
@@ -387,7 +389,7 @@ void main() {
               titles: const {'en': 'Mine'},
               files: [
                 ...mapFiles('src2', 'jp.a', 'mine'),
-                File('${tmp.path}/src2/jp.a.b.pmtiles')
+                File('${tmp.path}/src2/jp.a.contours.pmtiles')
                   ..writeAsStringSync('mine!!'),
               ],
             ),
@@ -395,7 +397,7 @@ void main() {
           throwsA(isA<PublishError>().having((e) => e.code, 'code', 'taken')),
         );
         expect(
-          File('${store.dirFor(ItemKind.map).path}/jp.a.b.pmtiles')
+          File('${store.dirFor(ItemKind.map).path}/jp.a.contours.pmtiles')
               .readAsStringSync(),
           'theirs',
         );

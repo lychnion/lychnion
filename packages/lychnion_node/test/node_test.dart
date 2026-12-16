@@ -81,6 +81,7 @@ void main() {
       'format': 1,
       'id': id,
       'kind': kind,
+      if (kind == 'model') 'role': 'chat',
       'version': version,
       'publisher': publisher,
       'title': {'en': id},
@@ -400,18 +401,18 @@ void main() {
       final r = await PackageRecord.sign({
         'format': 1,
         'id': 'jp.a',
-        'kind': 'package',
+        'kind': 'map',
         'version': '1',
         'publisher': 'jp.city.test',
         'title': {'en': 'jp.a'},
         'files': [
-          {'name': 'x.sqlite', 'size': x.length, 'sha256': hash(x)},
-          {'name': 'y.sqlite', 'size': y.length, 'sha256': hash(y)},
+          {'name': 'jp.a.pmtiles', 'size': x.length, 'sha256': hash(x)},
+          {'name': 'jp.a.sites.sqlite', 'size': y.length, 'sha256': hash(y)},
         ],
         'signed': '2026-11-18T09:00:00+09:00',
       }, city);
-      src.files['x.sqlite'] = x;
-      src.files['y.sqlite'] = y;
+      src.files['jp.a.pmtiles'] = x;
+      src.files['jp.a.sites.sqlite'] = y;
       publish([r]);
       await go();
       // One file deleted by hand, and the source is gone: the record is
@@ -422,13 +423,13 @@ void main() {
       expect(await folder.allRecords(), isEmpty);
       expect(folder.blob(hash(y))!.existsSync(), isTrue);
       // Back: only the missing file is fetched.
-      src.files['x.sqlite'] = x;
-      src.files['y.sqlite'] = y;
+      src.files['jp.a.pmtiles'] = x;
+      src.files['jp.a.sites.sqlite'] = y;
       src.hits.clear();
       await go();
       expect((await folder.allRecords()).single.version, '1');
-      expect(src.hits['/y.sqlite'], isNull);
-      expect(src.hits['/x.sqlite'], 1);
+      expect(src.hits['/jp.a.sites.sqlite'], isNull);
+      expect(src.hits['/jp.a.pmtiles'], 1);
     });
 
     // lychnion/lychnion#78: a deeply nested `keys` entry is skipped; the
@@ -770,6 +771,101 @@ void main() {
       await pull([src.url], folder, t);
       final again = jsonDecode(folder.catalogFile.readAsStringSync()) as Map;
       expect(again['status'], [status.json]);
+    });
+  });
+
+  // lychnion/lychnion#115: a node neither fetches nor serves a record
+  // phones refuse for its files, from any publisher.
+  group('file limits (lychnion/lychnion#115)', () {
+    Future<PackageRecord> signed(
+      SimpleKeyPair key,
+      String publisher,
+      Map<String, Object?> fields,
+      Map<String, List<int>> files, {
+      Map<String, int> sizes = const {},
+    }) async {
+      for (final e in files.entries) {
+        src.files[e.key] = e.value;
+      }
+      return PackageRecord.sign({
+        'format': 1,
+        'version': '1',
+        'publisher': publisher,
+        ...fields,
+        'files': [
+          for (final e in files.entries)
+            {
+              'name': e.key,
+              'size': sizes[e.key] ?? e.value.length,
+              'sha256': sha256.convert(e.value).toString(),
+            },
+        ],
+        'signed': '2026-12-16T09:00:00+09:00',
+      }, key);
+    }
+
+    test('a record with a file the app does not open is not fetched, '
+        'also from Lychnion', () async {
+      final lychnion = await Ed25519().newKeyPair();
+      final withLychnion = trust.plus({
+        'lychnion': [await publicKeyOf(lychnion)],
+      });
+      final ok = await offer('jp.a', '1', 'aaa');
+      final cityMap = await signed(
+        city,
+        'jp.city.test',
+        {'id': 'jp.map.x', 'kind': 'map'},
+        {
+          'jp.map.x.pmtiles': utf8.encode('t'),
+          'jp.map.x.sites.sqlite': utf8.encode('s'),
+          'jp.map.x.so': utf8.encode('lib'),
+        },
+      );
+      final own = await signed(
+        lychnion,
+        'lychnion',
+        {'id': 'jp.guide', 'kind': 'package'},
+        {
+          'jp.guide.sqlite': utf8.encode('g'),
+          'jp.guide.html': utf8.encode('h'),
+        },
+      );
+      publish([ok, cityMap, own]);
+      final r = await pull([src.url], folder, withLychnion);
+      expect(r.changed, ['jp.a 1']);
+      expect(r.refused, ['jp.map.x 1', 'jp.guide 1']);
+      expect(src.hits.keys, isNot(contains('/jp.map.x.so')));
+      expect(src.hits.keys, isNot(contains('/jp.map.x.pmtiles')));
+      expect(src.hits.keys, isNot(contains('/jp.guide.sqlite')));
+      expect((await folder.allRecords()).map((x) => x.id), ['jp.a']);
+    });
+
+    test('a file over its cap is refused before a byte is fetched', () async {
+      final big = await signed(
+        city,
+        'jp.city.test',
+        {'id': 'jp.big', 'kind': 'package'},
+        {'jp.big.sqlite': utf8.encode('small, but signed as huge')},
+        sizes: {'jp.big.sqlite': FileCaps.guide + 1},
+      );
+      publish([big]);
+      final r = await go();
+      expect(r.refused, ['jp.big 1']);
+      expect(src.hits.keys, ['/catalog.json']);
+      expect(await folder.allRecords(), isEmpty);
+    });
+
+    test('check reports such a record in a catalog edited by hand', () async {
+      final bad = await signed(
+        city,
+        'jp.city.test',
+        {'id': 'jp.b', 'kind': 'package'},
+        {'jp.b.sqlite': utf8.encode('b'), 'jp.b.exe': utf8.encode('x')},
+      );
+      await folder.writeCatalog([bad]);
+      expect(await checkFolder(folder, trust), [
+        'jp.b 1: a file the app does not open',
+      ]);
     });
   });
 

@@ -45,6 +45,10 @@ class StickResult {
   /// Ids or files that belong to another publisher here.
   var taken = 0;
 
+  /// Items refused for a file the app does not open or one over its cap
+  /// (#115), from any publisher: `<id> <version>`.
+  final refused = <String>[];
+
   /// Items not copied: the stick holds another publisher's item of the
   /// same id, trusted here.
   final clashed = <String>[];
@@ -148,6 +152,9 @@ Future<StickResult> copyToStick(DownloadStore store, Directory stick) async {
     // An added publisher's model written by an older build is not carried
     // on: every device refuses it anyway (#67).
     if (!mayPublishKind(r.publisher, r.kind)) continue;
+    // Nor a record with a file the app does not open or one over its cap
+    // (#115): every device refuses it.
+    if (recordFileProblem(r) != null) continue;
     final ok = await trust.check(raw) != null;
     final have = onStick[r.id];
     // A trusted record wins over an untrusted one with the same id.
@@ -389,6 +396,12 @@ Future<StickResult> loadFromStick(DownloadStore store, Directory stick) async {
     // Only Lychnion's models: an added publisher's is not trusted (#67).
     if (!mayPublishKind(r.publisher, r.kind)) {
       result.notTrusted++;
+      continue;
+    }
+    // A file the app does not open, or one over its cap: refused from
+    // every publisher before a byte is copied (#115).
+    if (recordFileProblem(r) != null) {
+      result.refused.add('${r.id} ${r.version}');
       continue;
     }
     final item = CatalogItem.fromRecord(r);
