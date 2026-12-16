@@ -59,7 +59,9 @@ class RouteGraph {
 
   /// Fills [_cellStart] and [_cellEnd] from the nodes in [order] (null:
   /// file order). False, with both left empty, if a cell's nodes are not
-  /// one run.
+  /// one run. Throws a [FormatException] past [maxCells] cells or
+  /// [maxNodesPerCell] nodes in one cell: every search near such a cell
+  /// would walk all its nodes.
   bool _indexCells(Int32List? order) {
     for (var j = 0; j < _lat.length; j++) {
       final i = order?[j] ?? j;
@@ -70,7 +72,13 @@ class RouteGraph {
         _cellEnd.clear();
         return false;
       }
-      _cellStart.putIfAbsent(c, () => j);
+      final start = _cellStart.putIfAbsent(c, () => j);
+      if (j + 1 - start > maxNodesPerCell) {
+        throw const FormatException('route graph: too many nodes in a cell');
+      }
+      if (end == null && _cellStart.length > maxCells) {
+        throw const FormatException('route graph: too many cells');
+      }
       _cellEnd[c] = j + 1;
     }
     return true;
@@ -124,9 +132,13 @@ class RouteGraph {
     return h == null || h == noHeight ? null : h / 10;
   }
 
-  /// Largest routes.bin read (lychnion/lychnion#115): the whole file is
-  /// read into memory. Central Tokyo's graph is 7.5 MB.
-  static const maxBytes = 256 << 20;
+  /// Limits for routes.bin (lychnion/lychnion#115): the whole file is
+  /// read into memory and indexed by 0.001° cell. Central Tokyo's graph is
+  /// 7.5 MB with 262,401 nodes, 645,830 edges, 13,151 cells and at most
+  /// 301 nodes in a cell.
+  static const maxBytes = 64 << 20;
+  static const maxNodes = 4000000, maxEdges = 16000000;
+  static const maxCells = 200000, maxNodesPerCell = 5000;
 
   /// Parses a routes.bin file (see lychnion-data/tool/build_routes.py for
   /// the format). Any publisher the user added can ship one, so every count,
@@ -148,6 +160,9 @@ class RouteGraph {
     if (!const [1, 2, 3, 4].contains(version)) throw notGraph;
     final n = b.getUint32(8, Endian.little);
     final e = b.getUint32(12, Endian.little);
+    if (n > maxNodes || e > maxEdges) {
+      throw const FormatException('route graph: too many nodes or edges');
+    }
     // The file must hold every array its header promises: checked before
     // anything is allocated (counts are up to 2^32 each).
     int pad(int at) => at + (-at % 4);
@@ -233,9 +248,11 @@ class RouteGraph {
   }
 
   /// Whether [v] is an inundation value a version [version] file can hold
-  /// (lychnion-data/tool/build_routes.py): version 3 classes 0..8, version
-  /// 4 either 0 or 1, or 16 * hi + lo with lo < hi, lo <= 8, hi <= 9.
-  /// Others would index past [depthBounds].
+  /// (lychnion-data/tool/build_routes.py, its `flood` array and the depth
+  /// label parser): version 3 classes 0..8, version 4 either 0 or 1, or
+  /// 16 * hi + lo with lo < hi, lo <= 8, hi <= 9 (an A40 depth range always
+  /// has a lower bound below its upper one). Others would index past
+  /// [depthBounds].
   static bool _validFlood(int v, int version) {
     if (version < 4) return v <= 8;
     if (v < 16) return v <= 1;

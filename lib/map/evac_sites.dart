@@ -138,7 +138,7 @@ class EvacSites {
   /// Limits for a sites file (lychnion/lychnion#115): Japan has about
   /// 120,000 designated sites in all; Nishinomiya's file has 2,614 with
   /// names of at most 34 characters.
-  static const maxBytes = 128 << 20;
+  static const maxBytes = 32 << 20;
   static const maxSites = 300000, maxField = 1000, maxMetaRows = 200;
   static const maxMetaValue = 64 << 10;
 
@@ -172,14 +172,22 @@ class EvacSites {
           throw const FormatException('meta: bbox corners swapped');
         }
       }
-      final rows = db.select('SELECT * FROM sites');
-      final hasUid = rows.columnNames.contains('uid');
-      final hasAddress = rows.columnNames.contains('address');
+      final rows = db.select(
+        selectColumns(db, 'sites', const [
+          'uid',
+          'kind',
+          'name',
+          'address',
+          'lat',
+          'lon',
+          'hazards',
+        ]),
+      );
       final sites = [
         for (final r in rows)
           EvacSite(
             r.text('name', max: maxField),
-            (hasAddress ? r.textOrNull('address', max: maxField) : null) ?? '',
+            r.textOrNull('address', max: maxField) ?? '',
             LatLng(
               r.real('lat', min: -90, max: 90),
               r.real('lon', min: -180, max: 180),
@@ -189,7 +197,7 @@ class EvacSites {
               for (final k in r.text('hazards', max: maxField).split(','))
                 ?Hazard.fromKey(k),
             },
-            uid: (hasUid ? r.textOrNull('uid', max: 100) : null) ?? '',
+            uid: r.textOrNull('uid', max: 100) ?? '',
           ),
       ];
       return EvacSites._(meta, sites, LatLng(center[0], center[1]), bbox);

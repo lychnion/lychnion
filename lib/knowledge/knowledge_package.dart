@@ -458,9 +458,17 @@ class KnowledgePackage {
       checkRowCount(db, 'sources', PackageLimits.sources);
       checkRowCount(db, 'passages', PackageLimits.passages);
       checkRowCount(db, 'alerts', PackageLimits.alerts);
-      final rows = db.select('SELECT * FROM sources');
-      // Packages built before regions existed are Japanese.
-      final hasRegion = rows.columnNames.contains('region');
+      final rows = db.select(
+        selectColumns(db, 'sources', const [
+          'id',
+          'title',
+          'publisher',
+          'url',
+          'licence',
+          'attribution',
+          'region',
+        ]),
+      );
       final sources = <String, Source>{
         for (final r in rows)
           r.text('id', max: PackageLimits.sourceField): Source(
@@ -470,8 +478,8 @@ class KnowledgePackage {
             r.text('url', max: PackageLimits.sourceField),
             r.text('licence', max: PackageLimits.sourceField),
             r.text('attribution', max: PackageLimits.sourceField),
-            region:
-                (hasRegion ? r.textOrNull('region', max: 20) : null) ?? 'JP',
+            // Packages built before regions existed are Japanese.
+            region: r.textOrNull('region', max: 20) ?? 'JP',
             signer: signer,
             signerKeyId: signerKeyId,
           ),
@@ -479,15 +487,24 @@ class KnowledgePackage {
       Source sourceOf(Row r) =>
           sources[r.text('source_id', max: PackageLimits.sourceField)] ??
           (throw FormatException('no source ${r['source_id']}'));
-      final passageRows = db.select('SELECT * FROM passages ORDER BY id');
-      // Packages built before translations existed have no such columns.
-      final hasOriginal = passageRows.columnNames.contains('original');
+      // Packages built before translations existed have no original or
+      // original_heading: textOrNull reads them as null.
+      final passageRows = db.select(
+        '${selectColumns(db, 'passages', const ['id', 'source_id', 'heading', 'text', 'original', 'original_heading'])} ORDER BY id',
+      );
       // Texts in other languages (lychnion-data/tool/add_translations.py), and for a
       // translated foreign source its original, in the package language.
       final texts = <int, Map<String, (String, String)>>{};
       if (hasTable(db, 'passage_texts')) {
         checkRowCount(db, 'passage_texts', PackageLimits.passageTexts);
-        for (final r in db.select('SELECT * FROM passage_texts')) {
+        for (final r in db.select(
+          selectColumns(db, 'passage_texts', const [
+            'passage_id',
+            'lang',
+            'heading',
+            'text',
+          ]),
+        )) {
           (texts[r.integer('passage_id', min: 0, max: PackageLimits.maxId)] ??=
               {})[r.text('lang', max: 20)] = (
             r.textOrNull('heading', max: PackageLimits.heading) ?? '',
@@ -503,12 +520,14 @@ class KnowledgePackage {
         // ORDER BY id: equal ids would be one passage twice.
         if (id <= lastId) throw FormatException('passage $id twice');
         lastId = id;
-        final original = hasOriginal
-            ? r.textOrNull('original', max: PackageLimits.passageText)
-            : null;
-        final originalHeading = hasOriginal
-            ? r.textOrNull('original_heading', max: PackageLimits.heading)
-            : null;
+        final original = r.textOrNull(
+          'original',
+          max: PackageLimits.passageText,
+        );
+        final originalHeading = r.textOrNull(
+          'original_heading',
+          max: PackageLimits.heading,
+        );
         passages.add(
           Passage(
             id,
@@ -532,7 +551,16 @@ class KnowledgePackage {
         ],
       );
       final alerts = [
-        for (final r in db.select('SELECT * FROM alerts'))
+        for (final r in db.select(
+          selectColumns(db, 'alerts', const [
+            'id',
+            'source_id',
+            'text',
+            'match_all',
+            'text_en',
+            'match_all_en',
+          ]),
+        ))
           Alert(
             r.text('id', max: PackageLimits.sourceField),
             sourceOf(r),
@@ -540,7 +568,7 @@ class KnowledgePackage {
             // The package language's trigger words, plus English ones.
             matchAll: {
               meta['language'] ?? 'ja': groups(
-                r.text('match_all', max: PackageLimits.alertWords),
+                r.textOrNull('match_all', max: PackageLimits.alertWords),
               ),
               'en': groups(
                 r.textOrNull('match_all_en', max: PackageLimits.alertWords),
@@ -559,6 +587,7 @@ class KnowledgePackage {
         },
       );
       final vectors = <String, List<List<double>>>{};
+      var floats = 0;
       if (hasTable(db, 'vectors')) {
         // At most one vector per passage and model.
         checkRowCount(
@@ -571,9 +600,16 @@ class KnowledgePackage {
         )) {
           final model = r.text('model', max: 200);
           final bytes = r.blob('vec', max: PackageLimits.vectorBytes);
-          final list = vectors[model] ??= [];
-          if (list.isEmpty && vectors.length > PackageLimits.vectorModels) {
+          if (!vectors.containsKey(model) &&
+              vectors.length == PackageLimits.vectorModels) {
             throw const FormatException('vectors: too many models');
+          }
+          final list = vectors[model] ??= [];
+          // Each value becomes a Dart double: the total is capped, not only
+          // each vector.
+          floats += bytes.length ~/ 4;
+          if (floats > PackageLimits.vectorFloats) {
+            throw const FormatException('vectors: too many values');
           }
           if (bytes.isEmpty || bytes.length % 4 != 0) {
             throw const FormatException('vectors: not float32 values');
@@ -638,13 +674,16 @@ T _parsed<T>(String what, T Function() f) {
 /// vectors), yet low enough that a crafted file cannot make the app build
 /// millions of objects or keep a huge text.
 abstract final class PackageLimits {
-  static const fileBytes = 256 << 20;
+  static const fileBytes = 64 << 20;
   static const metaRows = 200, metaValue = 64 << 10;
   static const sources = 5000, sourceField = 4000;
   static const passages = 50000, passageText = 50000, heading = 1000;
   static const passageTexts = 400000;
   static const alerts = 500, alertText = 4000, alertWords = 16000;
   static const vectorModels = 8, vectorBytes = 4 * 8192;
+
+  /// All vector values together: jp.bousai.core has 2 × 123 × 768.
+  static const vectorFloats = 4000000;
 
   /// Passage ids fit in 32 bits: the app keeps them in maps and lists.
   static const maxId = 0x7fffffff;

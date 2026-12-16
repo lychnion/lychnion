@@ -27,12 +27,17 @@ const _trustedSchema = 1017;
 /// there) as an ordinary table. Tables named in [optionalTables] may be
 /// missing, but when present must be ordinary tables with those columns.
 ///
+/// [quickCheck] off: for a large file read a tile at a time, where
+/// quick_check would read every page on opening, and a damaged page only
+/// fails the read that meets it.
+///
 /// The caller closes the database.
 Database openPackageSqlite(
   String path, {
   required int maxBytes,
   required Map<String, Set<String>> tables,
   Map<String, Set<String>> optionalTables = const {},
+  bool quickCheck = true,
 }) {
   final size = File(path).lengthSync();
   if (size > maxBytes) {
@@ -52,9 +57,11 @@ Database openPackageSqlite(
     db.execute('PRAGMA query_only = ON');
     db.execute('PRAGMA cell_size_check = ON');
     db.execute('PRAGMA mmap_size = 0');
-    final check = db.select('PRAGMA quick_check(1)');
-    if (check.length != 1 || check.first.values.first != 'ok') {
-      throw FormatException('$path: SQLite quick_check failed');
+    if (quickCheck) {
+      final check = db.select('PRAGMA quick_check(1)');
+      if (check.length != 1 || check.first.values.first != 'ok') {
+        throw FormatException('$path: SQLite quick_check failed');
+      }
     }
     for (final MapEntry(key: name, value: columns) in tables.entries) {
       _checkTable(db, path, name, columns, required: true);
@@ -115,6 +122,24 @@ void _checkTable(
   }
 }
 
+/// `SELECT` of the [wanted] columns of [table] that the file has, in that
+/// order: never `SELECT *`, which would also read columns the app does
+/// not check (a huge blob in an unused column).
+String selectColumns(Database db, String table, List<String> wanted) {
+  // [table] and [wanted] are constant names from the app, never from the file.
+  final have = {
+    for (final c in db.select('SELECT name FROM pragma_table_xinfo(?)', [
+      table,
+    ]))
+      c['name'] as String,
+  };
+  final cols = [
+    for (final c in wanted)
+      if (have.contains(c)) '"$c"',
+  ];
+  return 'SELECT ${cols.join(', ')} FROM "$table"';
+}
+
 /// Throws a [FormatException] if [table] has more than [max] rows: a
 /// crafted file could otherwise make the app build millions of objects.
 void checkRowCount(Database db, String table, int max) {
@@ -137,8 +162,12 @@ extension SafeRow on Row {
     return v;
   }
 
+  /// Null when the value is null or the column is not in the row (an
+  /// older file without it).
   String? textOrNull(String column, {required int max}) =>
-      this[column] == null ? null : text(column, max: max);
+      !containsKey(column) || this[column] == null
+      ? null
+      : text(column, max: max);
 
   /// A whole number in [min] .. [max].
   int integer(String column, {required int min, required int max}) {

@@ -311,6 +311,57 @@ void main() {
       }
     });
 
+    test('vectors: too many models, or too many values in all', () {
+      String guide(int passages, int models, int dims) {
+        final path = smallGuide(
+          passages: passages,
+          extra: [
+            'CREATE TABLE vectors(model TEXT, passage_id INTEGER, vec BLOB)',
+          ],
+        );
+        final db = sqlite3.open(path)..execute('BEGIN');
+        final ins = db.prepare('INSERT INTO vectors VALUES (?, ?, ?)');
+        final vec = Float32List(dims)..fillRange(0, dims, 0.5);
+        for (var m = 0; m < models; m++) {
+          for (var i = 1; i <= passages; i++) {
+            ins.execute(['m$m', i, vec.buffer.asUint8List()]);
+          }
+        }
+        ins.close();
+        db
+          ..execute('COMMIT')
+          ..close();
+        return path;
+      }
+
+      expect(KnowledgePackage.open(guide(1, 8, 4)).vectors, hasLength(8));
+      expect(() => KnowledgePackage.open(guide(1, 9, 4)), throwsFormat);
+      final dims = PackageLimits.vectorBytes ~/ 4;
+      final passages = PackageLimits.vectorFloats ~/ dims + 1;
+      expect(
+        () => KnowledgePackage.open(guide(passages, 1, dims)),
+        throwsFormat,
+      );
+    });
+
+    test('older and unusual guides still open', () {
+      // original without original_heading, a null match_all, and a huge
+      // blob in a column the app does not read.
+      final path = smallGuide(
+        extra: [
+          'ALTER TABLE passages ADD COLUMN original TEXT',
+          "UPDATE passages SET original = 'o'",
+          'ALTER TABLE passages ADD COLUMN note BLOB',
+          'UPDATE passages SET note = zeroblob(${PackageLimits.passageText * 4})',
+          "INSERT INTO alerts VALUES ('a', 's', 't', NULL)",
+        ],
+      );
+      final k = KnowledgePackage.open(path);
+      expect(k.passages.single.original, 'o');
+      expect(k.passages.single.originalHeading, isNull);
+      expect(k.alerts.single.matchAll['ja'], isEmpty);
+    });
+
     test('the real guides still open', () {
       final core = KnowledgePackage.open(corePath);
       expect(core.passages, isNotEmpty);
@@ -507,6 +558,27 @@ void main() {
       expect(g.nearestNode(far[0])!.node, 1);
       expect(g.nearestNode(far[1])!.node, 3);
       expect(g.walkFrom(far[0]).metersTo(far[4]), isNotNull);
+    });
+
+    test('too many nodes in one cell', () {
+      final crowd = [
+        for (var i = 0; i <= RouteGraph.maxNodesPerCell; i++)
+          LatLng(
+            34.7001 + (i % 50) * 0.000015,
+            135.3001 + (i ~/ 50) * 0.000005,
+          ),
+      ];
+      expect(() => RouteGraph.parse(encode(crowd, const [])), throwsFormat);
+      expect(
+        RouteGraph.parse(encode(crowd.sublist(1), const [])).nodeCount,
+        RouteGraph.maxNodesPerCell,
+      );
+    });
+
+    test('a header over the node limit is refused at once', () {
+      final b = v4();
+      header(b).setUint32(8, RouteGraph.maxNodes + 1, Endian.little);
+      expect(() => RouteGraph.parse(b), throwsFormat);
     });
 
     test('a file larger than the limit is not read', () async {

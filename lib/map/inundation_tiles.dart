@@ -25,11 +25,15 @@ class InundationTiles extends TileProvider {
       tables: const {
         'tiles': {'zoom_level', 'tile_column', 'tile_row', 'tile_data'},
       },
+      // Read a tile at a time: quick_check would read the whole file on
+      // the map's thread; a damaged page only fails the tile that meets it.
+      quickCheck: false,
     ),
   );
 
   /// Limits (lychnion/lychnion#115). Nishinomiya's file is 1.5 MB, with
-  /// 256 × 256 PNG tiles of at most 10 kB.
+  /// 256 × 256 PNG tiles of at most 10 kB. The file is not read into
+  /// memory, so its own limit is only a sanity bound.
   static const maxBytes = 512 << 20, maxTileBytes = 512 << 10;
   static const maxTileSide = 512;
 
