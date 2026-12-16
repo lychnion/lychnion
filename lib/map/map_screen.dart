@@ -224,6 +224,9 @@ class _MapScreenState extends State<MapScreen> {
 
   /// Phones: the list of hazards, as a bottom sheet.
   Future<void> _pickHazard() async {
+    // The sheet may outlive this screen (a new position opens another
+    // area): it reads its own context and this map state.
+    final state = s;
     final h = await showModalBottomSheet<Hazard>(
       context: context,
       showDragHandle: true,
@@ -237,21 +240,21 @@ class _MapScreenState extends State<MapScreen> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
                 child: Text(
-                  l.mapWhichHazard,
+                  c.l10n.mapWhichHazard,
                   style: Theme.of(c).textTheme.titleLarge,
                 ),
               ),
               for (final h in Hazard.values)
                 ListTile(
                   contentPadding: const EdgeInsets.symmetric(horizontal: 24),
-                  title: Text(hazardName(l, h)),
-                  trailing: s.hazard == h
+                  title: Text(hazardName(c.l10n, h)),
+                  trailing: state.hazard == h
                       ? Icon(
                           Icons.check_rounded,
                           color: Theme.of(c).colorScheme.primary,
                         )
                       : null,
-                  selected: s.hazard == h,
+                  selected: state.hazard == h,
                   onTap: () => Navigator.pop(c, h),
                 ),
               const SizedBox(height: 8),
@@ -260,22 +263,26 @@ class _MapScreenState extends State<MapScreen> {
         ),
       ),
     );
-    if (h != null) s.selectHazard(h);
+    if (h != null) state.selectHazard(h);
   }
 
   /// The installed map areas, as a bottom sheet: "by position" or one by
   /// hand.
   Future<void> _pickArea() async {
-    final lang = context.lang;
-    // Kept: a new position may replace this screen while the sheet is
-    // open, and the choice must still reach the app.
+    // Kept, and the sheet reads only its own context: a new position may
+    // replace this screen while the sheet is open, and the choice must
+    // still reach the app.
     final onPick = widget.onPickArea;
+    final areas = widget.areas;
+    final pinnedId = widget.areaPinned ? widget.areaId : null;
     // A record: null is a choice too ("by position").
     final picked = await showModalBottomSheet<(String?,)>(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
       builder: (c) {
+        final l = c.l10n;
+        final lang = c.lang;
         Widget? check(bool on) => on
             ? Icon(Icons.check_rounded, color: Theme.of(c).colorScheme.primary)
             : null;
@@ -296,17 +303,17 @@ class _MapScreenState extends State<MapScreen> {
                   contentPadding: const EdgeInsets.symmetric(horizontal: 24),
                   leading: const Icon(Icons.my_location_rounded),
                   title: Text(l.mapAreaByPosition),
-                  trailing: check(!widget.areaPinned),
-                  selected: !widget.areaPinned,
+                  trailing: check(pinnedId == null),
+                  selected: pinnedId == null,
                   onTap: () => Navigator.pop(c, (null,)),
                 ),
-                for (final a in widget.areas)
+                for (final a in areas)
                   ListTile(
                     contentPadding: const EdgeInsets.symmetric(horizontal: 24),
                     leading: const Icon(Icons.map_outlined),
                     title: Text(a.title(lang)),
-                    trailing: check(widget.areaPinned && a.id == widget.areaId),
-                    selected: widget.areaPinned && a.id == widget.areaId,
+                    trailing: check(a.id == pinnedId),
+                    selected: a.id == pinnedId,
                     onTap: () => Navigator.pop(c, (a.id,)),
                   ),
                 const SizedBox(height: 8),

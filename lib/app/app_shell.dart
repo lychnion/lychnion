@@ -189,6 +189,8 @@ class _AppShellState extends State<AppShell> with _IncomingLinks {
               facts: _facts,
             )..addListener(_onMapChanged)),
     );
+    // The hazard the user chose (or "any") carries over to the new area.
+    if (old != null) _map?.hazard = old.hazard;
     old?.dispose();
     unawaited(_map?.load());
   }
