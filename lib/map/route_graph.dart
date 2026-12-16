@@ -21,10 +21,20 @@ class RouteGraph {
     this._floodVersion = 0,
   ]) {
     // Nodes come sorted by 0.001° cell: remember where each cell starts.
-    for (var i = 0; i < _lat.length; i++) {
-      final c = _cellOf(_lat[i], _lon[i]);
-      _cellStart.putIfAbsent(c, () => i);
-      _cellEnd[c] = i + 1;
+    if (!_indexCells(null)) {
+      // A cell's nodes are not one run: a search near it would walk all
+      // the nodes in between, for every position (lychnion/lychnion#115).
+      // Index them in cell order instead.
+      final order = List<int>.generate(_lat.length, (i) => i)
+        ..sort((a, b) {
+          final c = _cellOf(
+            _lat[a],
+            _lon[a],
+          ).compareTo(_cellOf(_lat[b], _lon[b]));
+          return c != 0 ? c : a.compareTo(b);
+        });
+      _order = Int32List.fromList(order);
+      _indexCells(_order);
     }
   }
 
@@ -42,6 +52,37 @@ class RouteGraph {
   final Uint8List? _flood;
   final _cellStart = <int, int>{};
   final _cellEnd = <int, int>{};
+
+  /// Nodes in cell order, when the file's own order is not; positions in
+  /// [_cellStart] and [_cellEnd] are then into this list.
+  Int32List? _order;
+
+  /// Fills [_cellStart] and [_cellEnd] from the nodes in [order] (null:
+  /// file order). False, with both left empty, if a cell's nodes are not
+  /// one run. Throws a [FormatException] past [maxCells] cells or
+  /// [maxNodesPerCell] nodes in one cell: every search near such a cell
+  /// would walk all its nodes.
+  bool _indexCells(Int32List? order) {
+    for (var j = 0; j < _lat.length; j++) {
+      final i = order?[j] ?? j;
+      final c = _cellOf(_lat[i], _lon[i]);
+      final end = _cellEnd[c];
+      if (end != null && end != j) {
+        _cellStart.clear();
+        _cellEnd.clear();
+        return false;
+      }
+      final start = _cellStart.putIfAbsent(c, () => j);
+      if (j + 1 - start > maxNodesPerCell) {
+        throw const FormatException('route graph: too many nodes in a cell');
+      }
+      if (end == null && _cellStart.length > maxCells) {
+        throw const FormatException('route graph: too many cells');
+      }
+      _cellEnd[c] = j + 1;
+    }
+    return true;
+  }
 
   int get nodeCount => _lat.length;
 
@@ -91,17 +132,50 @@ class RouteGraph {
     return h == null || h == noHeight ? null : h / 10;
   }
 
-  /// Parses a routes.bin file (see lychnion-data/tool/build_routes.py for the format).
+  /// Limits for routes.bin (lychnion/lychnion#115): the whole file is
+  /// read into memory and indexed by 0.001° cell. Central Tokyo's graph is
+  /// 7.5 MB with 262,401 nodes, 645,830 edges, 13,151 cells and at most
+  /// 301 nodes in a cell. [maxBytes] binds first for node and edge counts
+  /// (about 2 million nodes at Tokyo's density); [maxNodes] and [maxEdges]
+  /// only stop a header from promising more before the size is checked.
+  /// [maxCells] (15 times Tokyo's) bounds the cell index: an area much
+  /// larger than a city needs this raised or splitting into several maps.
+  static const maxBytes = 64 << 20;
+  static const maxNodes = 4000000, maxEdges = 16000000;
+  static const maxCells = 200000, maxNodesPerCell = 5000;
+
+  /// Parses a routes.bin file (see lychnion-data/tool/build_routes.py for
+  /// the format). Any publisher the user added can ship one, so every count,
+  /// index and value is checked before use (lychnion/lychnion#115): a
+  /// truncated or crafted file is a [FormatException], never a crash or a
+  /// huge allocation, and a graph that parses never indexes out of range
+  /// when walked.
   factory RouteGraph.parse(Uint8List bytes) {
-    final b = ByteData.sublistView(bytes);
+    const notGraph = FormatException('not a Lychnion route graph');
     if (bytes.length < 16 ||
-        String.fromCharCodes(bytes.sublist(0, 4)) != 'FKRG' ||
-        !const [1, 2, 3, 4].contains(b.getUint32(4, Endian.little))) {
-      throw const FormatException('not a Lychnion route graph');
+        String.fromCharCodes(bytes.sublist(0, 4)) != 'FKRG') {
+      throw notGraph;
     }
+    if (bytes.length > maxBytes) {
+      throw FormatException('route graph larger than $maxBytes bytes');
+    }
+    final b = ByteData.sublistView(bytes);
     final version = b.getUint32(4, Endian.little);
+    if (!const [1, 2, 3, 4].contains(version)) throw notGraph;
     final n = b.getUint32(8, Endian.little);
     final e = b.getUint32(12, Endian.little);
+    if (n > maxNodes || e > maxEdges) {
+      throw const FormatException('route graph: too many nodes or edges');
+    }
+    // The file must hold every array its header promises: checked before
+    // anything is allocated (counts are up to 2^32 each).
+    int pad(int at) => at + (-at % 4);
+    var need = 16 + 4 * n + 4 * n + 4 * (n + 1) + 4 * e + 2 * e;
+    if (version >= 2) need = pad(need) + 2 * n;
+    if (version >= 3) need = pad(need) + n;
+    if (need > bytes.length) {
+      throw const FormatException('route graph cut short');
+    }
     var at = 16;
     // Copy into aligned lists (works whatever the buffer's alignment).
     Int32List i32(int count) {
@@ -121,15 +195,34 @@ class RouteGraph {
     }
 
     final lat = i32(n), lon = i32(n);
+    for (var i = 0; i < n; i++) {
+      if (lat[i].abs() > 90000000 || lon[i].abs() > 180000000) {
+        throw const FormatException('route graph: node not on the earth');
+      }
+    }
     final offsets = u32(n + 1), targets = u32(e);
+    // Each node's edges are offsets[i] .. offsets[i+1]-1, so the offsets
+    // must start at 0, never go down and end at the edge count.
+    if (offsets[0] != 0 || offsets[n] != e) {
+      throw const FormatException('broken route graph');
+    }
+    for (var i = 0; i < n; i++) {
+      if (offsets[i] > offsets[i + 1]) {
+        throw const FormatException('broken route graph');
+      }
+    }
+    for (var k = 0; k < e; k++) {
+      if (targets[k] >= n) {
+        throw const FormatException('route graph: edge to no node');
+      }
+    }
     final len = Uint16List(e);
     for (var k = 0; k < e; k++, at += 2) {
       len[k] = b.getUint16(at, Endian.little);
     }
-    if (offsets[n] != e) throw const FormatException('broken route graph');
     Int16List? height;
     if (version >= 2) {
-      at += -at % 4;
+      at = pad(at);
       height = Int16List(n);
       for (var k = 0; k < n; k++, at += 2) {
         height[k] = b.getInt16(at, Endian.little);
@@ -137,9 +230,14 @@ class RouteGraph {
     }
     Uint8List? flood;
     if (version >= 3) {
-      at += -at % 4;
+      at = pad(at);
       flood = Uint8List.fromList(bytes.sublist(at, at + n));
       at += n;
+      for (final v in flood) {
+        if (!_validFlood(v, version)) {
+          throw FormatException('route graph: inundation value $v');
+        }
+      }
     }
     return RouteGraph._(
       lat,
@@ -153,8 +251,28 @@ class RouteGraph {
     );
   }
 
-  static Future<RouteGraph> load(String path) async =>
-      RouteGraph.parse(await File(path).readAsBytes());
+  /// Whether [v] is an inundation value a version [version] file can hold
+  /// (lychnion-data/tool/build_routes.py, its `flood` array and the depth
+  /// label parser): version 3 classes 0..8, version 4 either 0 or 1, or
+  /// 16 * hi + lo with lo < hi, lo <= 8, hi <= 9 (an A40 depth range always
+  /// has a lower bound below its upper one). Others would index past
+  /// [depthBounds].
+  static bool _validFlood(int v, int version) {
+    if (version < 4) return v <= 8;
+    if (v < 16) return v <= 1;
+    final lo = v & 15, hi = v >> 4;
+    return lo <= 8 && hi <= 9 && lo < hi;
+  }
+
+  /// Reads a routes.bin file; one larger than [maxBytes] is refused before
+  /// it is read.
+  static Future<RouteGraph> load(String path) async {
+    final f = File(path);
+    if (await f.length() > maxBytes) {
+      throw FormatException('route graph larger than $maxBytes bytes');
+    }
+    return RouteGraph.parse(await f.readAsBytes());
+  }
 
   static int _cellOf(int latE6, int lonE6) =>
       (latE6 ~/ 1000) * 1000000 + (lonE6 ~/ 1000);
@@ -172,8 +290,23 @@ class RouteGraph {
   /// Nodes within [meters] of [p].
   Iterable<int> nodesNear(LatLng p, double meters) sync* {
     final dLat = (meters / 111000 * 1000).ceil() + 1;
-    final dLon =
-        (meters / (111000 * cos(p.latitude * pi / 180)) * 1000).ceil() + 1;
+    final lonCells = meters / (111000 * cos(p.latitude * pi / 180)) * 1000;
+    // Near a pole the cells to look at around [p] grow without bound
+    // (lychnion/lychnion#115: a crafted center or site at 90°): look at
+    // every node instead once a quarter of the nodes is fewer than the
+    // cells (a cell costs a map lookup; at least 4,096 cells, so small
+    // graphs still use them). Checked as a double, before a huge value
+    // becomes an int.
+    if (!lonCells.isFinite ||
+        lonCells < 0 ||
+        (2.0 * dLat + 1) * (2.0 * lonCells + 3) >
+            max(nodeCount ~/ 4, 1 << 12)) {
+      for (var i = 0; i < nodeCount; i++) {
+        if (_metersTo(i, p) <= meters) yield i;
+      }
+      return;
+    }
+    final dLon = lonCells.ceil() + 1;
     final cLat = (p.latitude * 1e6).round() ~/ 1000;
     final cLon = (p.longitude * 1e6).round() ~/ 1000;
     for (var y = cLat - dLat; y <= cLat + dLat; y++) {
@@ -181,7 +314,9 @@ class RouteGraph {
         final c = y * 1000000 + x;
         final s = _cellStart[c];
         if (s == null) continue;
-        for (var i = s; i < _cellEnd[c]!; i++) {
+        final order = _order;
+        for (var j = s; j < _cellEnd[c]!; j++) {
+          final i = order == null ? j : order[j];
           if (_metersTo(i, p) <= meters) yield i;
         }
       }

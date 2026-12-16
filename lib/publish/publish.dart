@@ -96,8 +96,9 @@ String? _guideProblem(String path) {
     return null;
   } on SqliteException catch (e) {
     return short(e.message); // "no such table: sources"
-  } on FormatException {
-    return 'broken JSON in a table';
+  } on FormatException catch (e) {
+    // The reader's checks (lychnion/lychnion#115) say what is wrong.
+    return short(e.message);
   } on TypeError {
     return 'a missing value, or a passage or alert without its source';
   } on Object catch (e) {

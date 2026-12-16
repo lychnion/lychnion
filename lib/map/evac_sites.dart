@@ -5,6 +5,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 import '../download/download_store.dart';
+import '../util/safe_sqlite.dart';
 import 'route_graph.dart';
 
 /// Hazard types as the GSI data defines them. Names shown to people come
@@ -103,22 +104,22 @@ class SiteDistance {
 
 /// Evacuation sites for one map area, built by lychnion-data/tool/build_map.py.
 class EvacSites {
-  EvacSites._(this.meta, this.sites);
+  EvacSites._(this.meta, this.sites, this.center, this._bbox);
 
   final Map<String, String> meta;
   final List<EvacSite> sites;
 
-  LatLng get center {
-    final c = jsonDecode(meta['center']!) as List;
-    return LatLng((c[0] as num).toDouble(), (c[1] as num).toDouble());
-  }
+  /// Where the map opens without a position (meta `center`).
+  final LatLng center;
+
+  /// West, south, east, north (meta `bbox`), or null.
+  final List<double>? _bbox;
 
   /// Whether [p] lies in this map area (its bounding box, plus [margin]
   /// degrees, about 5 km). Files without a box cover everywhere.
   bool covers(LatLng p, {double margin = 0.05}) {
-    final raw = meta['bbox'];
-    if (raw == null) return true;
-    final b = [for (final v in jsonDecode(raw) as List) (v as num).toDouble()];
+    final b = _bbox;
+    if (b == null) return true;
     return p.longitude >= b[0] - margin &&
         p.latitude >= b[1] - margin &&
         p.longitude <= b[2] + margin &&
@@ -134,30 +135,101 @@ class EvacSites {
     return open(await store.copyBundled('maps', name));
   }
 
+  /// Limits for a sites file (lychnion/lychnion#115): Japan has about
+  /// 120,000 designated sites in all; Nishinomiya's file has 2,614 with
+  /// names of at most 34 characters.
+  static const maxBytes = 32 << 20;
+  static const maxSites = 300000, maxField = 1000, maxMetaRows = 200;
+  static const maxMetaValue = 64 << 10;
+
+  /// Reads a sites file, or throws a [FormatException] for a file that is
+  /// not one, is damaged or holds more than the limits above: any
+  /// publisher the user added can ship one (lychnion/lychnion#115).
   static EvacSites open(String path) {
-    final db = sqlite3.open(path, mode: OpenMode.readOnly);
+    final db = openPackageSqlite(
+      path,
+      maxBytes: maxBytes,
+      tables: const {
+        'meta': {'key', 'value'},
+        'sites': {'kind', 'name', 'lat', 'lon', 'hazards'},
+      },
+    );
     try {
+      checkRowCount(db, 'meta', maxMetaRows);
+      checkRowCount(db, 'sites', maxSites);
       final meta = {
         for (final r in db.select('SELECT key, value FROM meta'))
-          r['key'] as String: r['value'] as String,
+          r.text('key', max: 100): r.text('value', max: maxMetaValue),
       };
+      final center = _numbers(meta['center'], 'center', 2);
+      if (center == null) throw const FormatException('meta: no center');
+      _checkLatLon(center[0], center[1], 'center');
+      final bbox = _numbers(meta['bbox'], 'bbox', 4);
+      if (bbox != null) {
+        _checkLatLon(bbox[1], bbox[0], 'bbox');
+        _checkLatLon(bbox[3], bbox[2], 'bbox');
+        if (bbox[0] > bbox[2] || bbox[1] > bbox[3]) {
+          throw const FormatException('meta: bbox corners swapped');
+        }
+      }
+      final rows = db.select(
+        selectColumns(db, 'sites', const [
+          'uid',
+          'kind',
+          'name',
+          'address',
+          'lat',
+          'lon',
+          'hazards',
+        ]),
+      );
       final sites = [
-        for (final r in db.select('SELECT * FROM sites'))
+        for (final r in rows)
           EvacSite(
-            r['name'] as String,
-            r['address'] as String? ?? '',
-            LatLng((r['lat'] as num).toDouble(), (r['lon'] as num).toDouble()),
-            r['kind'] == 'emergency',
+            r.text('name', max: maxField),
+            r.textOrNull('address', max: maxField) ?? '',
+            LatLng(
+              r.real('lat', min: -90, max: 90),
+              r.real('lon', min: -180, max: 180),
+            ),
+            r.text('kind', max: 40) == 'emergency',
             {
-              for (final k in (r['hazards'] as String).split(','))
+              for (final k in r.text('hazards', max: maxField).split(','))
                 ?Hazard.fromKey(k),
             },
-            uid: r['uid'] as String? ?? '',
+            uid: r.textOrNull('uid', max: 100) ?? '',
           ),
       ];
-      return EvacSites._(meta, sites);
+      return EvacSites._(meta, sites, LatLng(center[0], center[1]), bbox);
+    } on SqliteException catch (e) {
+      // A damaged page that quick_check did not look at.
+      throw FormatException('$path: ${e.message}');
     } finally {
       db.close();
+    }
+  }
+
+  /// [count] finite numbers from a JSON list in meta, or null when [json]
+  /// is null.
+  static List<double>? _numbers(String? json, String what, int count) {
+    if (json == null) return null;
+    final Object? v;
+    try {
+      v = jsonDecode(json);
+    } on FormatException {
+      throw FormatException('meta: $what is not JSON');
+    }
+    if (v is! List ||
+        v.length != count ||
+        !v.every((x) => x is num && x.isFinite)) {
+      throw FormatException('meta: $what is not $count numbers');
+    }
+    return [for (final x in v) (x as num).toDouble()];
+  }
+
+  static void _checkLatLon(double lat, double lon, String what) {
+    if (lat.abs() > 90 || lon.abs() > 180) {
+      throw FormatException('meta: $what is not on the earth');
     }
   }
 

@@ -2,7 +2,7 @@
 # Regenerate after every change to threat-model.md.
 schema: threat-model-sidecar/v2
 project: lychnion
-prose_version: threat-model.md@sha256:a572cea6a3f4841b938d0dea4ffb571207016c08ca4dc94f88f3f6d7d1083c0c
+prose_version: threat-model.md@sha256:052a4424d87c358fc98fb6b8597e172e90c45637a399e709db06220b1bc887b5
 model_status: accepted
 triage_policy: strict
 confidence:
@@ -399,7 +399,7 @@ entry_points:
     attacker_controllable: true
     control_kinds:
     - serialized-state
-    caller_must_enforce: none; parser defects go to sqlite3
+    caller_must_enforce: none; the app checks the file first (read-only, no extensions, triggers or views, quick_check, ordinary tables with the expected columns, row counts and lengths, lychnion/lychnion#115); parser defects beyond that go to sqlite3
     provenance:
       kind: maintainer
       date: 2026-11
@@ -676,7 +676,7 @@ contract_dimensions:
 - component: answers
   dimension: serialization-reconstruction
   status: disclaimed
-  conditions: SQLite and GGUF parse in native code
+  conditions: SQLite and GGUF parse in native code; guide files are checked first (lychnion/lychnion#115)
   provenance:
     kind: maintainer
     date: 2026-11
@@ -2273,8 +2273,7 @@ properties_disclaimed:
   components:
   - answers
   - downloads
-  conditions: Safety of llama.cpp, sqlite3 and map renderers on crafted files. Files from Lychnion or
-    a trusted publisher; defects go upstream
+  conditions: Safety of llama.cpp, sqlite3 and map renderers on crafted files. Files from Lychnion or a trusted publisher; defects go upstream. The app's own readers check guides, sites files and inundation tiles (SQLite opened read-only and alone, without WAL or journal files, with extensions, triggers, views and CHECK constraints off, quick_check, schema without generated columns or long defaults, counts and lengths; only small PNG tiles drawn) and walking graphs (counts, indexes, coordinates, inundation values, nodes per cell) before use, so a crafted file is refused, not loaded (lychnion/lychnion#115). PMTiles and contour files are not checked yet; sqlite3, the image decoder, the map renderer and llama.cpp are not hardened by the app
   tier: security-critical
   false_friend: false
   provenance:
