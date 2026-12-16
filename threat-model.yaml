@@ -2,7 +2,7 @@
 # Regenerate after every change to threat-model.md.
 schema: threat-model-sidecar/v2
 project: lychnion
-prose_version: threat-model.md@sha256:052a4424d87c358fc98fb6b8597e172e90c45637a399e709db06220b1bc887b5
+prose_version: threat-model.md@sha256:2dcbf25bdf29631aa9e6d4257679401753c09659dcc28ee20b1a03d6993d2007
 model_status: accepted
 triage_policy: strict
 confidence:
@@ -1226,8 +1226,9 @@ outputs:
   invariants: []
   downstream_must_not_assume:
   - id: fixed-safety-line-not-assumed
-    statement: That the app checked the quote against the official page; lychnion-data checks it at build
-      time
+    statement: That the app checked the quote against the official page. lychnion-data's build checks
+      only that each Japanese sentence is in the source copy it was built from, not the order, the English
+      text or the trigger words
     provenance: *id004
 - component: answers
   channel: source-link
