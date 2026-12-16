@@ -214,6 +214,70 @@ command) must be merged first.
    Update the comment in `packages/lychnion_format/lib/src/publishers.dart`
    that says where the root's private key is.
 
+## Replacing the root
+
+The root can be replaced by a new key with a `replace` key statement
+(lychnion/lychnion#144): the current root signs it, and the new key
+countersigns it. Phones follow the chain from the built-in key through
+the statements every catalog carries, so no app update is needed. Do it
+for a planned rotation, or when the root may be exposed (a passphrase
+seen, a stick out of sight for a while) but the maintainer is still its
+only holder. A thief who holds the root too can race the replacement:
+two successors of one key prove a theft, and phones then distrust both
+chains ("Root stolen" below).
+
+It takes two root sessions on the offline Mac, as in "Using the root",
+with the old stick and two new sticks: the everyday key's new grant has
+to name the new root, which only exists after the first.
+
+1. Before the first session, make a **new passphrase** for the new root,
+   store it in 1Password as a new item, and split it into three new
+   paper parts, as in step 1 of "Moving the root offline". Never reuse
+   the old passphrase or its parts.
+2. First session, network off: make the new root straight into its
+   backup on the first new stick (the seed only passes through the pipe;
+   `keygen` prints the public key):
+   `dart run tool/records.dart keygen | dart run tool/records.dart backup --key - --out /Volumes/<new stick>/lychnion-root.lychnion-key`.
+   Copy it to the second new stick with `backup --key <first new stick>`
+   and the same passphrase, and check both with `public --key`.
+3. Still in the first session, step 1 of the replacement, with the new
+   root: `replace-request --key /Volumes/<new stick>/lychnion-root.lychnion-key`.
+   Note the new key it prints (on paper). The request stays in the clean
+   account's clone (`build/replace-request.json`).
+4. In the everyday account: `grant-request` for the everyday key with
+   `--root <the new key>`, and put it in `/Users/Shared`, as for any
+   grant.
+5. Second session, step 2, with the old root:
+   `replace --key /Volumes/<old stick>/lychnion-root.lychnion-key --from build/replace-request.json --expect-key <the new key>`.
+   It signs only as a current root that has named no successor, refuses
+   a new key that is already one of Lychnion's keys, and refuses more
+   replacements than phones take (200). The old root's grants and
+   revocations lapse with it: then `grant` the everyday key again with
+   the new root's stick. Keys the old root revoked need no new
+   revocation: their grants lapsed too, so they are no longer trusted
+   (and `revoke-key` refuses a key the new root did not grant); just
+   never grant them again. Don't leave the grant out: until it is in,
+   nothing the everyday key signs counts. `check-keys` reports the old root's
+   statements as no longer counting.
+6. Out of the session as in "Using the root": one pull request with
+   `keys/lychnion.json`, then publish a catalog right away (data signed
+   by the everyday key does not count between the replacement and the
+   new grant).
+7. **Destroy the old root** once a release carrying the replacement
+   passes `verify --release` and a current build of the app takes data
+   signed by the newly granted everyday key: destroy both old sticks
+   physically (neither deleting nor reformatting reliably erases flash),
+   and destroy the old paper parts and the old passphrase's 1Password
+   item. Until then keep
+   them as before. Whoever later gets the old root with its passphrase
+   could still revoke it or name a second successor, and either makes
+   phones stop trusting the whole chain.
+8. Update the comment in `packages/lychnion_format/lib/src/publishers.dart`
+   that says where the root's private key is. A later app update may
+   build in the new root; until then the built-in key stays the old one.
+
+The commands are in the lychnion-data README, "Replacing the root".
+
 ## When a key is lost or stolen
 
 | What happened | What to do |
@@ -225,7 +289,8 @@ command) must be merged first.
 | One stick lost | The other stick still works: copy its backup to a new stick. The lost one is useless without the passphrase. If the passphrase might be known to anyone, make the root again under a new passphrase (`backup --key <old backup>`, as in the row above). |
 | Both sticks lost or destroyed | The root is gone: no new grants or revocations. The everyday key keeps signing until it is lost too. The way out is an app update with a new built-in root. |
 | One paper part lost or stolen | Make new parts: in a history-free shell as in step 1, `shamir create 2of3 -S <the 32 characters>`, and destroy the old parts you still have. A stolen part plus one other restores the passphrase, so if one might be stolen, make the root again under a new passphrase instead (`backup --key <old backup>`, then new parts of the new passphrase). |
-| Root stolen together with its passphrase | The thief can grant a key of their own every scope and sign anything, also after the app limits the built-in key to `keys`. The root can be replaced with key statements only while the maintainer still holds it, and a thief can race that (a theft proof makes phones distrust both chains). The way out is an app update with a new built-in root. A `replace` command in tool/records.dart is not built yet. |
+| Root possibly exposed, still held (a passphrase seen, a stick out of sight for a while) | Replace the root right away ("Replacing the root"), with a new passphrase, before anyone who might have it uses it. |
+| Root stolen together with its passphrase | The thief can grant a key of their own every scope and sign anything, also after the app limits the built-in key to `keys`. While the maintainer still holds the root, replace it at once ("Replacing the root"); a thief can race that, and a theft proof makes phones distrust both chains. If the thief signed first, or that happens, the way out is an app update with a new built-in root. |
 | The Mac compromised | Treat everything used on it as stolen: the everyday key, and, if the clean account or a root session may have been reached, the root with its passphrase ("Root stolen"). |
 | The maintainer's GitHub account compromised | It cannot sign key statements (they need the root), but it can merge code into lychnion-data that the next root session runs. Lock the account, and read every change since the last commit you trusted before the next root session. |
 | Android upload key stolen | It signs app builds, which can change the built-in keys. If the app is enrolled in Play App Signing, reset the upload key with Google Play. Testers' APKs signed with it can no longer be trusted either way. |
@@ -261,6 +326,6 @@ together in one place:
   Replace sticks every few years: they wear out.
 - Read this page and fix what has changed.
 
-The grant, revocation and backup commands are also tested end to end in
-lychnion-data's CI with throwaway keys (`tool/test_keys.sh`,
+The grant, revocation, replacement and backup commands are also tested
+end to end in lychnion-data's CI with throwaway keys (`tool/test_keys.sh`,
 `tool/test_passphrase_tty.py`).
