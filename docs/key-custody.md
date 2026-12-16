@@ -253,9 +253,11 @@ to name the new root, which only exists after the first.
    a new key that is already one of Lychnion's keys, and refuses more
    replacements than phones take (200). The old root's grants and
    revocations lapse with it: then `grant` the everyday key again with
-   the new root's stick, and revoke again any granted key that is still
-   to be revoked. Don't leave the grant out: until it is in, nothing the
-   everyday key signs counts. `check-keys` reports the old root's
+   the new root's stick. Keys the old root revoked need no new
+   revocation: their grants lapsed too, so they are no longer trusted
+   (and `revoke-key` refuses a key the new root did not grant); just
+   never grant them again. Don't leave the grant out: until it is in,
+   nothing the everyday key signs counts. `check-keys` reports the old root's
    statements as no longer counting.
 6. Out of the session as in "Using the root": one pull request with
    `keys/lychnion.json`, then publish a catalog right away (data signed
