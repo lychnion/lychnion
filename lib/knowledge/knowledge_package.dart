@@ -620,12 +620,13 @@ class KnowledgePackage {
           if (list.length >= passages.length) {
             throw FormatException('vectors: more for $model than passages');
           }
-          // Copied value by value: a blob need not be 4-byte aligned.
+          // Copied value by value: a blob need not be 4-byte aligned. Kept
+          // as float32, 4 bytes a value, not as boxed doubles.
           final data = ByteData.sublistView(bytes);
-          final v = List<double>.generate(
-            bytes.length ~/ 4,
-            (i) => data.getFloat32(i * 4, Endian.little),
-          );
+          final v = Float32List(bytes.length ~/ 4);
+          for (var i = 0; i < v.length; i++) {
+            v[i] = data.getFloat32(i * 4, Endian.little);
+          }
           if (!v.every((x) => x.isFinite)) {
             throw FormatException('vectors of $model: not a number');
           }
@@ -682,8 +683,10 @@ abstract final class PackageLimits {
   static const alerts = 500, alertText = 4000, alertWords = 16000;
   static const vectorModels = 8, vectorBytes = 4 * 8192;
 
-  /// All vector values together: jp.bousai.core has 2 × 123 × 768.
-  static const vectorFloats = 4000000;
+  /// All vector values together, kept as float32 (64 MB at most, the
+  /// file limit): jp.bousai.core has 2 × 123 × 768. Enough for 10,000
+  /// passages with two models of 768 values.
+  static const vectorFloats = 16000000;
 
   /// Passage ids fit in 32 bits: the app keeps them in maps and lists.
   static const maxId = 0x7fffffff;

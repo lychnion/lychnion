@@ -7,6 +7,8 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:flutter/painting.dart' show MemoryImage;
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:lychnion/knowledge/knowledge_package.dart';
@@ -403,6 +405,17 @@ void main() {
       }
     });
 
+    test('older files without uid or address open', () {
+      final s = EvacSites.open(
+        copyWith(sitesPath, [
+          'ALTER TABLE sites DROP COLUMN uid',
+          'ALTER TABLE sites DROP COLUMN address',
+        ]),
+      );
+      expect(s.sites.first.uid, '');
+      expect(s.sites.first.address, '');
+    });
+
     test('a truncated file', () {
       final bytes = File(sitesPath).readAsBytesSync();
       final path = newPath();
@@ -439,6 +452,61 @@ void main() {
       final big = Uint8List(InundationTiles.maxTileBytes + 1)
         ..setAll(0, png(256, 256));
       expect(InundationTiles.isSmallPng(big), isFalse);
+    });
+
+    String tilesFile(List<(int, int, int, Uint8List)> rows) {
+      final path = newPath('mbtiles');
+      final db = sqlite3.open(path)
+        ..execute(
+          'CREATE TABLE tiles (zoom_level INTEGER, tile_column INTEGER, '
+          'tile_row INTEGER, tile_data BLOB)',
+        );
+      for (final (z, x, y, d) in rows) {
+        db.execute('INSERT INTO tiles VALUES (?, ?, ?, ?)', [z, x, y, d]);
+      }
+      db.close();
+      return path;
+    }
+
+    Uint8List bytesAt(InundationTiles t, int z, int x, int y) => (t.getImage(
+      TileCoordinates(x, y, z),
+      TileLayer(),
+    ) as MemoryImage).bytes;
+
+    test('a repeated key gives one tile; an oversized one is skipped', () {
+      final big = Uint8List(InundationTiles.maxTileBytes + 1)
+        ..setAll(0, png(256, 256));
+      final t = InundationTiles.open(
+        tilesFile([
+          (10, 1, 1022, big),
+          (10, 1, 1022, png(256, 256)),
+          (10, 1, 1022, png(256, 256)),
+        ]),
+      );
+      addTearDown(t.dispose);
+      expect(bytesAt(t, 10, 1, 1), png(256, 256));
+    });
+
+    test('a damaged file draws nothing instead of crashing', () {
+      final rows = [for (var i = 0; i < 400; i++) (12, i, 100, png(256, 256))];
+      final path = tilesFile(rows);
+      final bytes = File(path).readAsBytesSync();
+      // Garbage over every page but the first (the schema).
+      final rnd = Random(7);
+      for (var i = 4096; i < bytes.length; i++) {
+        bytes[i] = rnd.nextInt(256);
+      }
+      File(path).writeAsBytesSync(bytes);
+      final InundationTiles t;
+      try {
+        t = InundationTiles.open(path);
+      } on FormatException {
+        return; // refused on opening: fine too
+      }
+      addTearDown(t.dispose);
+      for (var i = 0; i < 400; i += 37) {
+        expect(() => bytesAt(t, 12, i, (1 << 12) - 1 - 100), returnsNormally);
+      }
     });
 
     test('tiles as a view are refused', () {
@@ -573,6 +641,35 @@ void main() {
         RouteGraph.parse(encode(crowd.sublist(1), const [])).nodeCount,
         RouteGraph.maxNodesPerCell,
       );
+    });
+
+    test('a crowded cell out of order is found after sorting', () {
+      final crowd = [
+        for (var i = 0; i <= RouteGraph.maxNodesPerCell; i++)
+          LatLng(
+            34.7001 + (i % 50) * 0.000015,
+            135.3001 + (i ~/ 50) * 0.000005,
+          ),
+      ];
+      // One node of another cell in the middle: the crowd is two runs.
+      final split = [
+        ...crowd.sublist(0, 10),
+        const LatLng(34.71, 135.31),
+        ...crowd.sublist(10),
+      ];
+      expect(() => RouteGraph.parse(encode(split, const [])), throwsFormat);
+    });
+
+    test('too many cells', () {
+      // One node per cell, in a square of cells.
+      const side = 448; // 448² = 200,704 > maxCells
+      expect(side * side, greaterThan(RouteGraph.maxCells));
+      final spread = [
+        for (var y = 0; y < side; y++)
+          for (var x = 0; x < side; x++)
+            LatLng(34.0005 + y * 0.001, 135.0005 + x * 0.001),
+      ];
+      expect(() => RouteGraph.parse(encode(spread, const [])), throwsFormat);
     });
 
     test('a header over the node limit is refused at once', () {

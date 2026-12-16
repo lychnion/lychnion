@@ -135,7 +135,11 @@ class RouteGraph {
   /// Limits for routes.bin (lychnion/lychnion#115): the whole file is
   /// read into memory and indexed by 0.001° cell. Central Tokyo's graph is
   /// 7.5 MB with 262,401 nodes, 645,830 edges, 13,151 cells and at most
-  /// 301 nodes in a cell.
+  /// 301 nodes in a cell. [maxBytes] binds first for node and edge counts
+  /// (about 2 million nodes at Tokyo's density); [maxNodes] and [maxEdges]
+  /// only stop a header from promising more before the size is checked.
+  /// [maxCells] (15 times Tokyo's) bounds the cell index: an area much
+  /// larger than a city needs this raised or splitting into several maps.
   static const maxBytes = 64 << 20;
   static const maxNodes = 4000000, maxEdges = 16000000;
   static const maxCells = 200000, maxNodesPerCell = 5000;

@@ -127,15 +127,17 @@ void _checkTable(
 /// not check (a huge blob in an unused column).
 String selectColumns(Database db, String table, List<String> wanted) {
   // [table] and [wanted] are constant names from the app, never from the file.
+  assert(wanted.isNotEmpty && !wanted.any((c) => c.contains('"')));
+  // SQLite column names are not case-sensitive.
   final have = {
     for (final c in db.select('SELECT name FROM pragma_table_xinfo(?)', [
       table,
     ]))
-      c['name'] as String,
+      (c['name'] as String).toLowerCase(),
   };
   final cols = [
     for (final c in wanted)
-      if (have.contains(c)) '"$c"',
+      if (have.contains(c.toLowerCase())) '"$c"',
   ];
   return 'SELECT ${cols.join(', ')} FROM "$table"';
 }

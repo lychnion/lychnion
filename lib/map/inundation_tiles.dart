@@ -46,10 +46,13 @@ class InundationTiles extends TileProvider {
     if (c.z < 0 || c.z > 30) return MemoryImage(_empty);
     try {
       final rows = _db.select(
+        // One row, and never a blob larger than a tile may be: a crafted
+        // file can repeat a key or hold a huge value.
         'SELECT tile_data FROM tiles '
-        'WHERE zoom_level = ? AND tile_column = ? AND tile_row = ?',
+        'WHERE zoom_level = ? AND tile_column = ? AND tile_row = ? '
+        'AND length(tile_data) <= ? LIMIT 1',
         // MBTiles counts rows from the south.
-        [c.z, c.x, (1 << c.z) - 1 - c.y],
+        [c.z, c.x, (1 << c.z) - 1 - c.y, maxTileBytes],
       );
       final data = rows.isEmpty ? null : rows.first['tile_data'];
       return MemoryImage(data is Uint8List && isSmallPng(data) ? data : _empty);
