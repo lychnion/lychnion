@@ -327,7 +327,12 @@ Future<PackageRecord> publish(
     }, await publisher.keyPair());
     // The files as hashed (a file may have grown since it was measured).
     if (recordFileProblem(record) != null) {
-      throw PublishError('size', req.id);
+      final big = record.files.firstWhere(
+        (f) =>
+            f.size >
+            recordFileKind(record.kind, null, record.id, f.name)!.maxBytes,
+      );
+      throw PublishError('size', big.name);
     }
     final item = CatalogItem.fromRecord(record);
 

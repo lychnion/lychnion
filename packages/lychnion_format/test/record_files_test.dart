@@ -169,6 +169,9 @@ void main() {
     expect(k('model', 'embed', 'x', 'a.gguf'), RecordFileKind.embedModel);
     expect(k('model', 'embed', 'x', 'a.litertlm'), isNull);
     expect(k('model', 'chat', 'x', 'a.bin'), isNull);
+    // With case, as the loaders compare.
+    expect(k('model', 'chat', 'x', 'a.GGUF'), isNull);
+    expect(k('map', null, 'm', 'm.PMTiles'), isNull);
     expect(k('model', null, 'x', 'a.gguf'), isNull);
     expect(k('model', 'vision', 'x', 'a.gguf'), isNull);
     expect(k('font', null, 'x', 'x.ttf'), isNull);

@@ -14,9 +14,11 @@ const _gib = 1024 * _mib;
 /// above today's files (lychnion-data, 2026-12: the largest guide is
 /// 1.5 MB, base map 26 MB, contour lines 5.1 MB, sites 0.4 MB, walking
 /// graph 11.5 MB, inundation tiles 1.5 MB, answer model 4.6 GB, search
-/// model 310 MB). The app's readers use the same caps when they open a
-/// file (PackageLimits.fileBytes, EvacSites.maxBytes, RouteGraph.maxBytes,
-/// InundationTiles.maxBytes).
+/// model 310 MB). The guide, sites, walking-graph and inundation readers
+/// use the same caps when they open a file (PackageLimits.fileBytes,
+/// EvacSites.maxBytes, RouteGraph.maxBytes, InundationTiles.maxBytes);
+/// base maps, contour lines and models are bounded by the signed size and
+/// hash of the installed file.
 abstract final class FileCaps {
   static const guide = 64 * _mib;
   static const basemap = 2 * _gib;
