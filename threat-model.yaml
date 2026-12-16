@@ -2,7 +2,7 @@
 # Regenerate after every change to threat-model.md.
 schema: threat-model-sidecar/v2
 project: lychnion
-prose_version: threat-model.md@sha256:ef1c2364b5fdc2343c49ae7f9212f30652eff700f848b181d9fc0a093da29107
+prose_version: threat-model.md@sha256:3e4402a277a8c30987d860b101bcdfe6208a12ca884f1e4dadfb3d41fae4cfdc
 model_status: accepted
 triage_policy: strict
 confidence:
@@ -2285,7 +2285,7 @@ properties_disclaimed:
   components:
   - answers
   - downloads
-  conditions: Safety of llama.cpp, sqlite3 and map renderers on crafted files. Files from Lychnion or a trusted publisher; defects go upstream. The app's own readers check guides, sites files and inundation tiles (SQLite opened read-only and alone, without WAL or journal files, with extensions, triggers, views and CHECK constraints off, quick_check, schema without generated columns or long defaults, counts and lengths; only small PNG tiles drawn) and walking graphs (counts, indexes, coordinates, inundation values, nodes per cell) before use, so a crafted file is refused, not loaded (lychnion/lychnion#115). The map and contour files (PMTiles) are checked too (header, sections inside the file, vector tiles only, none or gzip compression only, directory entries and leaf depth, size caps, gunzip stopped at a cap for directories, metadata and tiles, and each tile's structure and counts before the renderer decodes it); a broken file shows an error instead of the map, and a broken tile is drawn empty. sqlite3, the image decoder, the map renderer beyond those checks and llama.cpp are not hardened by the app
+  conditions: Safety of llama.cpp, sqlite3 and map renderers on crafted files. Files from Lychnion or a trusted publisher; defects go upstream. The app's own readers check guides, sites files and inundation tiles (SQLite opened read-only and alone, without WAL or journal files, with extensions, triggers, views and CHECK constraints off, quick_check, schema without generated columns or long defaults, counts and lengths; only small PNG tiles drawn) and walking graphs (counts, indexes, coordinates, inundation values, nodes per cell) before use, so a crafted file is refused, not loaded (lychnion/lychnion#115). The map and contour files (PMTiles) are checked too (header, sections inside the file, vector tiles only, none or gzip compression only, directory entries and leaf depth, size caps, gunzip stopped at a cap for directories, metadata and tiles, and each tile's structure and counts before the renderer decodes it); a broken file shows an error instead of the map, and a broken tile is drawn empty; a tile at the caps still takes about 50 MB to decode, and the checks run on the map's UI thread. sqlite3, the image decoder, the map renderer beyond those checks and llama.cpp are not hardened by the app
   tier: security-critical
   false_friend: false
   provenance:

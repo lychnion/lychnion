@@ -14,31 +14,40 @@ import 'dart:typed_data';
 abstract final class MvtLimits {
   // Measured on the real files of release 2026.12.0 (central Tokyo, the
   // densest area, 257 tiles, and its contours, 215 tiles): see
-  // test/pmtiles_hardening_test.dart. The caps are 8 to 20 times those
-  // numbers. At the caps, decoding one tile takes about 100 MB.
+  // test/pmtiles_hardening_test.dart. The count caps are 4 to 6 times
+  // those numbers, so that a screen of crafted tiles (about 20, several
+  // decoded at once) stays within a phone's memory: at the caps one tile
+  // takes about 50 MB to decode.
 
   /// Layers in one tile (real: at most 8).
   static const maxLayers = 64;
 
   /// Features in one tile, all layers together (real: at most 10,762).
-  static const maxFeatures = 100000;
+  static const maxFeatures = 50000;
 
   /// Geometry integers in one tile (real: at most 243,616).
-  static const maxGeometryInts = 2 << 20;
+  static const maxGeometryInts = 1 << 20;
 
   /// Tag integers (key and value indexes) in one tile (real: at most
   /// 70,042).
-  static const maxTagInts = 1 << 20;
+  static const maxTagInts = 1 << 18;
 
   /// Keys plus values in one tile, all layers together (real: at most
   /// 5,932).
-  static const maxKeysAndValues = 100000;
+  static const maxKeysAndValues = 32768;
 
-  /// Bytes in one layer name, key or string value (real: at most 238).
-  static const maxStringBytes = 64 << 10;
+  /// Bytes in one layer name, key or string value (real: at most 238),
+  /// and in all of them in one tile (real: at most 82,329). Labels are
+  /// laid out on the UI thread.
+  static const maxStringBytes = 4096;
+  static const maxStringBytesPerTile = 1 << 20;
 
   /// Largest layer extent (real: 4096 for the map, 16384 for contours).
   static const maxExtent = 1 << 16;
+
+  /// Coordinates may lie outside the tile (a buffer), at most this many
+  /// extents from it (real: at most 0.5).
+  static const maxOutside = 8;
 }
 
 /// What a checked tile holds; the tests use it to measure real tiles.
@@ -49,7 +58,11 @@ class MvtStats {
   int tagInts = 0;
   int keysAndValues = 0;
   int maxStringBytes = 0;
+  int stringBytes = 0;
   int maxExtent = 0;
+
+  /// How far the farthest coordinate is outside the tile, in extents.
+  double outside = 0;
 }
 
 /// Checks the tile [b] as described in [MvtLimits]; throws a
@@ -74,6 +87,9 @@ void _layer(_Pb r, MvtStats s) {
   // Key and value indexes are checked once the layer's keys and values are
   // all known: the encoder may write them after the features.
   var maxKey = -1, maxValue = -1;
+  // The coordinates farthest from the tile, checked against the extent at
+  // the end.
+  var lo = 0, hi = 0;
   while (!r.atEnd) {
     final (field, wire) = r.key();
     switch ((field, wire)) {
@@ -88,9 +104,11 @@ void _layer(_Pb r, MvtStats s) {
         _string(r, s);
       case (2, 2):
         if (++s.features > MvtLimits.maxFeatures) _bad('too many features');
-        final (k, v) = _feature(r.sub(), s);
+        final (k, v, l, h) = _feature(r.sub(), s);
         if (k > maxKey) maxKey = k;
         if (v > maxValue) maxValue = v;
+        if (l < lo) lo = l;
+        if (h > hi) hi = h;
       case (3, 2):
         keys++;
         if (++s.keysAndValues > MvtLimits.maxKeysAndValues) {
@@ -113,12 +131,17 @@ void _layer(_Pb r, MvtStats s) {
   if (extent < 1 || extent > MvtLimits.maxExtent) _bad('extent $extent');
   if (extent > s.maxExtent) s.maxExtent = extent;
   if (maxKey >= keys || maxValue >= values) _bad('a tag names a missing key');
+  final outside = (-lo > hi - extent ? -lo : hi - extent) / extent;
+  if (outside > MvtLimits.maxOutside) _bad('coordinates far outside the tile');
+  if (outside > s.outside) s.outside = outside;
 }
 
 void _string(_Pb r, MvtStats s) {
   final n = r.sub().length;
   if (n > MvtLimits.maxStringBytes) _bad('a string of $n bytes');
   if (n > s.maxStringBytes) s.maxStringBytes = n;
+  s.stringBytes += n;
+  if (s.stringBytes > MvtLimits.maxStringBytesPerTile) _bad('too much text');
 }
 
 void _value(_Pb r, MvtStats s) {
@@ -143,8 +166,9 @@ void _value(_Pb r, MvtStats s) {
   if (!has) _bad('an empty value');
 }
 
-/// Checks a feature; returns its largest key and value indexes (-1: none).
-(int, int) _feature(_Pb r, MvtStats s) {
+/// Checks a feature; returns its largest key and value indexes (-1: none)
+/// and its smallest and largest coordinates.
+(int, int, int, int) _feature(_Pb r, MvtStats s) {
   var hasId = false, type = 0;
   _Pb? tags, geometry;
   var hasType = false;
@@ -192,16 +216,17 @@ void _value(_Pb r, MvtStats s) {
     }
   }
   s.geometryInts += g.length;
+  final c = _Cursor();
   switch (type) {
     case 1:
-      _points(g);
+      _points(g, c);
     case 2:
-      _lines(g);
+      _lines(g, c);
     case 3:
-      _polygons(g);
+      _polygons(g, c);
     // 0: unknown, not drawn.
   }
-  return (maxKey, maxValue);
+  return (maxKey, maxValue, c.lo, c.hi);
 }
 
 // Geometry commands (https://github.com/mapbox/vector-tile-spec/tree/master/2.1#43-geometry-encoding),
@@ -210,20 +235,43 @@ const _moveTo = 1, _lineTo = 2, _closePath = 7;
 
 int _zigZag(int v) => ((v >> 1) ^ -(v & 1)).toSigned(32);
 
-/// One MoveTo with at least one point, and nothing after it.
-void _points(List<int> g) {
-  if (g.isEmpty) _bad('a point without coordinates');
-  final c = g[0];
-  if (c & 7 != _moveTo || c >> 3 < 1) _bad('a point without MoveTo');
-  if (g.length != 1 + 2 * (c >> 3)) _bad('point coordinates do not match');
+/// The smallest and largest coordinate seen.
+class _Cursor {
+  int lo = 0, hi = 0;
+
+  void see(int x, int y) {
+    if (x < lo) lo = x;
+    if (y < lo) lo = y;
+    if (x > hi) hi = x;
+    if (y > hi) hi = y;
+  }
 }
 
-/// One or more lines: MoveTo(1) x y, LineTo(n ≥ 1) and 2n values.
-void _lines(List<int> g) {
+/// One MoveTo with at least one point, and nothing after it. The renderer
+/// reads each point on its own, not relative to the one before.
+void _points(List<int> g, _Cursor c) {
+  if (g.isEmpty) _bad('a point without coordinates');
+  final m = g[0];
+  if (m & 7 != _moveTo || m >> 3 < 1) _bad('a point without MoveTo');
+  if (g.length != 1 + 2 * (m >> 3)) _bad('point coordinates do not match');
+  for (var j = 1; j < g.length; j += 2) {
+    c.see(_zigZag(g[j]), _zigZag(g[j + 1]));
+  }
+}
+
+/// One or more lines: MoveTo(1) x y, LineTo(n ≥ 1) and 2n values. The
+/// cursor is not reset between lines, as in the renderer.
+void _lines(List<int> g, _Cursor c) {
   if (g.isEmpty) _bad('a line without coordinates');
-  var i = 0;
+  var i = 0, cx = 0, cy = 0;
   while (i < g.length) {
-    i = _ring(g, i, 'line');
+    final end = _ring(g, i, 'line');
+    for (final j in [i + 1, for (var k = i + 4; k < end; k += 2) k]) {
+      cx += _zigZag(g[j]);
+      cy += _zigZag(g[j + 1]);
+      c.see(cx, cy);
+    }
+    i = end;
   }
 }
 
@@ -242,12 +290,11 @@ int _ring(List<int> g, int i, String what) {
 }
 
 /// One or more rings, each MoveTo(1) x y LineTo(n ≥ 1) 2n ClosePath(1).
-/// The renderer stops at a ring of zero area and needs the first ring it
-/// keeps to be an outer one (positive area).
-void _polygons(List<int> g) {
+/// The renderer stops at a ring of zero area: the rest is never read.
+void _polygons(List<int> g, _Cursor c) {
   if (g.isEmpty) _bad('a polygon without rings');
   // The cursor is not reset between rings, as in the renderer.
-  var cx = 0, cy = 0, i = 0, first = true;
+  var cx = 0, cy = 0, i = 0;
   while (i < g.length) {
     final start = i;
     final end = _ring(g, i, 'polygon ring');
@@ -256,6 +303,7 @@ void _polygons(List<int> g) {
     }
     cx += _zigZag(g[start + 1]);
     cy += _zigZag(g[start + 2]);
+    c.see(cx, cy);
     final x0 = cx, y0 = cy;
     var a = 0;
     for (var j = start + 4; j < end; j += 2) {
@@ -264,13 +312,10 @@ void _polygons(List<int> g) {
       a += (cx * y) - (x * cy);
       cx = x;
       cy = y;
+      c.see(cx, cy);
     }
     a += (cx * y0) - (x0 * cy);
-    // A ring of zero area ends the polygon for the renderer; the rest is
-    // never read.
     if (a == 0) return;
-    if (first && a.isNegative) _bad('a polygon that starts with a hole');
-    first = false;
     i = end + 1;
   }
 }

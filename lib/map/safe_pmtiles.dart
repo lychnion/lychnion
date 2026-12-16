@@ -26,15 +26,17 @@ abstract final class PmTilesLimits {
   /// The header and the root directory are in the first 16 KiB (spec).
   static const headAndRootBytes = 16384;
 
-  /// A root or leaf directory, unpacked (real: at most 1,555 bytes).
-  static const maxDirectoryBytes = 4 << 20;
+  /// A root or leaf directory, unpacked (real: at most 1,555 bytes; a
+  /// go-pmtiles leaf of a large area holds some thousand entries).
+  static const maxDirectoryBytes = 2 << 20;
 
   /// A leaf directory as stored (real: no leaf directories; a large area
   /// would have leaves of some kilobytes).
   static const maxLeafBytes = 1 << 20;
 
-  /// Entries in one directory (real: at most 257).
-  static const maxEntries = 200000;
+  /// Entries in one directory (real: at most 257). Kept in typed lists,
+  /// so a directory at the cap takes 2.4 MB.
+  static const maxEntries = 100000;
 
   /// Leaf levels below the root (real: none; writers use at most one).
   static const maxLeafDepth = 3;
@@ -47,8 +49,8 @@ abstract final class PmTilesLimits {
 
   /// A tile as stored and unpacked (real: at most 237,378 and 475,259
   /// bytes). [checkMvt] then caps what the tile holds.
-  static const maxTileBytes = 4 << 20;
-  static const maxTileDataBytes = 8 << 20;
+  static const maxTileBytes = 2 << 20;
+  static const maxTileDataBytes = 4 << 20;
 
   /// Highest zoom level (real: 15).
   static const maxZoom = 22;
@@ -104,7 +106,11 @@ class PmTilesHeader {
     // Every section must be inside the file, after the header. A u64 over
     // 2^63 reads as negative.
     void section(String name, int offset, int len, int max) {
-      if (offset < length || len < 0 || offset > fileSize) {
+      // An empty section may have any offset inside the file.
+      if ((offset < length && len != 0) ||
+          offset < 0 ||
+          len < 0 ||
+          offset > fileSize) {
         bad('$name offset $offset is outside the file');
       }
       if (len > fileSize - offset) bad('$name runs past the end of the file');
@@ -222,7 +228,8 @@ class _CappedSink implements Sink<List<int>> {
 class _Directory {
   _Directory(this.ids, this.runs, this.lengths, this.offsets);
 
-  final List<int> ids, runs, lengths, offsets;
+  final Int64List ids, offsets;
+  final Uint32List runs, lengths;
 
   /// Index of the last entry with an id not above [id], or -1.
   int find(int id) {
@@ -251,7 +258,7 @@ class SafePmTiles {
 
   /// Recently used leaf directories, by offset.
   final _leaves = <int, Future<_Directory>>{};
-  static const _leafCacheSize = 16;
+  static const _leafCacheSize = 8;
 
   /// Opens and checks the file at [path]: header, root directory and
   /// metadata. Throws a [FormatException] for a file that is not a
@@ -364,7 +371,7 @@ class SafePmTiles {
         (_) {},
         onError: (Object _) {
           // Not the failed future itself, which would be an unhandled error.
-          unawaited(_leaves.remove(offset));
+          if (identical(_leaves[offset], f)) unawaited(_leaves.remove(offset));
         },
       ),
     );
@@ -471,10 +478,8 @@ _Directory _parseDirectory(Uint8List b, PmTilesHeader h, String what) {
     bad('$n entries');
   }
   final lastId = lastTileId(h.maxZoom);
-  final ids = List<int>.filled(n, 0);
-  final runs = List<int>.filled(n, 0);
-  final lengths = List<int>.filled(n, 0);
-  final offsets = List<int>.filled(n, 0);
+  final ids = Int64List(n), offsets = Int64List(n);
+  final runs = Uint32List(n), lengths = Uint32List(n);
   var id = 0;
   for (var i = 0; i < n; i++) {
     final d = r.next();

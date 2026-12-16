@@ -320,6 +320,9 @@ void main() {
           if (v == 0 && (at == 0x20 || at == 0x30 || at == 0x40)) continue;
           // A short leaf section is still inside the file.
           if (v == 5 && at == 0x30) continue;
+          // The leaf section is empty: its offset may be anything in the
+          // file.
+          if (at == 0x28 && (v == 0 || v == 5)) continue;
           await expectLater(
             SafePmTiles.open(write(patch(good, (d) => u64(d, at, v)))),
             throwsFormat,
@@ -327,6 +330,13 @@ void main() {
           );
         }
       }
+    });
+
+    test('an empty section may have offset 0', () async {
+      final p = await SafePmTiles.open(
+        write(patch(pmtiles(), (d) => u64(d, 0x28, 0))),
+      );
+      expect(await p.tile(0, 0, 0), goodTile());
     });
 
     test('a root directory past the first 16 KiB is refused', () async {
@@ -489,6 +499,39 @@ void main() {
         0,
         0,
       );
+    });
+
+    test('more leaves than the cache holds read right, also at once', () async {
+      // Tiles 0–11, each in its own leaf.
+      const n = 12;
+      final leaves = <int>[];
+      final rootEntries = <E>[];
+      final tiles = <int, List<int>>{};
+      for (var id = 0; id < n; id++) {
+        final l = gz(directory([(id, 1, id * t.length, t.length)]));
+        rootEntries.add((id, 0, leaves.length, l.length));
+        leaves.addAll(l);
+        tiles[id] = goodTile();
+      }
+      final file = pmtiles(
+        tiles: tiles,
+        root: gz(directory(rootEntries)),
+        leaves: leaves,
+      );
+      final p = await SafePmTiles.open(write(file));
+      final zxy = [
+        for (var z = 0; z <= 2; z++)
+          for (var x = 0; x < 1 << z; x++)
+            for (var y = 0; y < 1 << z; y++)
+              if (tileId(z, x, y) < n) (z, x, y),
+      ];
+      expect(zxy, hasLength(n));
+      for (var round = 0; round < 2; round++) {
+        final all = await Future.wait([
+          for (final (z, x, y) in [...zxy, ...zxy.reversed]) p.tile(z, x, y),
+        ]);
+        expect(all, everyElement(goodTile()));
+      }
     });
 
     /// A file whose tile 0 is [pointers] leaves deep, then in a last leaf.
@@ -671,15 +714,25 @@ void main() {
           one(feature(3, squareGeom.sublist(0, 9))),
         ),
         (
-          'polygon with a hole first',
+          'line far outside the tile',
+          one(
+            feature(2, [
+              cmd(1, 1), zz(0), zz(0), //
+              cmd(2, 2), zz(1 << 30), zz(0), zz(1 << 30), zz(0),
+            ]),
+          ),
+        ),
+        (
+          'polygon far outside the tile',
           one(
             feature(3, [
-              cmd(1, 1), zz(0), zz(0), //
-              cmd(2, 3), zz(0), zz(100), zz(100), zz(0), zz(0), zz(-100),
+              cmd(1, 1), zz(-(9 * 4096)), zz(0), //
+              cmd(2, 2), zz(100), zz(0), zz(0), zz(100),
               cmd(7, 1),
             ]),
           ),
         ),
+        ('point far outside', one(feature(1, [cmd(1, 1), zz(9 * 4097), 0]))),
       ]) {
         expect(
           () => checkMvt(Uint8List.fromList(tile)),
@@ -687,6 +740,44 @@ void main() {
           reason: why,
         );
       }
+    });
+
+    test('a polygon that starts with a hole decodes', () {
+      // Wound the other way; the renderer copes, so it is not refused.
+      final b = Uint8List.fromList(
+        tileOf([
+          layer([
+            feature(3, [
+              cmd(1, 1), zz(0), zz(0), //
+              cmd(2, 3), zz(0), zz(100), zz(100), zz(0), zz(0), zz(-100),
+              cmd(7, 1),
+            ]),
+          ]),
+        ]),
+      );
+      checkMvt(b);
+      decodeAll(b);
+    });
+
+    test('a buffer around the tile is allowed', () {
+      checkMvt(
+        Uint8List.fromList(
+          tileOf([
+            layer([
+              feature(1, [cmd(1, 1), zz(-4096 * 7), zz(4096 * 8)]),
+            ]),
+          ]),
+        ),
+      );
+    });
+
+    test('too much text in one tile is refused', () {
+      final s = List.filled(MvtLimits.maxStringBytes, 0x61);
+      final n = MvtLimits.maxStringBytesPerTile ~/ s.length + 1;
+      final b = tileOf([
+        layer([], keys: [for (var i = 0; i < n; i++) s]),
+      ]);
+      expect(() => checkMvt(Uint8List.fromList(b)), throwsFormat);
     });
 
     test('a polygon ring of zero area ends the polygon', () {
@@ -839,8 +930,13 @@ void main() {
     Future<void> survey(String path) async {
       final p = await SafePmTiles.open(path);
       final tiles = MvtStats();
+      var slowest = 0;
+      Uint8List? largest;
       final m = await p.survey((t) {
+        final sw = Stopwatch()..start();
         final s = checkMvt(t);
+        slowest = max(slowest, sw.elapsedMicroseconds);
+        if (t.length > (largest?.length ?? 0)) largest = t;
         // Every tile that passes must decode without errors.
         decodeAll(t);
         tiles.layers = max(tiles.layers, s.layers);
@@ -850,8 +946,19 @@ void main() {
         tiles.keysAndValues = max(tiles.keysAndValues, s.keysAndValues);
         tiles.maxStringBytes = max(tiles.maxStringBytes, s.maxStringBytes);
         tiles.maxExtent = max(tiles.maxExtent, s.maxExtent);
+        tiles.stringBytes = max(tiles.stringBytes, s.stringBytes);
+        tiles.outside = max(tiles.outside, s.outside);
       });
       expect(m['tiles'], greaterThan(0));
+      // What the provider does on the UI isolate for the largest tile.
+      final packed = Uint8List.fromList(gzip.encode(largest!));
+      final sw = Stopwatch()..start();
+      checkMvt(unpack(packed, 2, PmTilesLimits.maxTileDataBytes, 'largest'));
+      // ignore: avoid_print
+      print(
+        '  slowest check ${slowest ~/ 1000} ms; gunzip and check of the '
+        'largest tile ${sw.elapsedMilliseconds} ms',
+      );
       // ignore: avoid_print
       print(
         '$path: ${File(path).lengthSync()} bytes, zoom '
@@ -860,7 +967,9 @@ void main() {
         '  per tile at most: ${tiles.layers} layers, ${tiles.features} '
         'features, ${tiles.geometryInts} geometry ints, ${tiles.tagInts} tag '
         'ints, ${tiles.keysAndValues} keys and values, strings of '
-        '${tiles.maxStringBytes} bytes, extent ${tiles.maxExtent}',
+        '${tiles.maxStringBytes} bytes (${tiles.stringBytes} in a tile), '
+        'extent ${tiles.maxExtent}, coordinates up to ${tiles.outside} '
+        'extents outside',
       );
     }
 
