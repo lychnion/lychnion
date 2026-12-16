@@ -12,6 +12,7 @@ import '../app/lang.dart';
 import '../l10n/app_localizations.dart';
 import 'evac_sites.dart';
 import 'inundation_tiles.dart';
+import 'map_area.dart';
 import 'map_labels.dart';
 import 'map_state.dart';
 import 'route_graph.dart';
@@ -45,7 +46,24 @@ class MapScreen extends StatefulWidget {
     this.editor,
     this.showContours = true,
     this.onShowContours,
+    this.areas = const [],
+    this.areaId,
+    this.areaPinned = false,
+    this.onPickArea,
   });
+
+  /// Installed map areas; with two or more, a button lets the user choose
+  /// one by hand (lychnion/lychnion#149).
+  final List<MapArea> areas;
+
+  /// The area shown.
+  final String? areaId;
+
+  /// Whether [areaId] was chosen by hand, not from the position.
+  final bool areaPinned;
+
+  /// Chooses an area by hand, or null: from the position again.
+  final ValueChanged<String?>? onPickArea;
 
   final MapState state;
 
@@ -243,6 +261,59 @@ class _MapScreenState extends State<MapScreen> {
       ),
     );
     if (h != null) s.selectHazard(h);
+  }
+
+  /// The installed map areas, as a bottom sheet: "by position" or one by
+  /// hand.
+  Future<void> _pickArea() async {
+    final lang = context.lang;
+    // A record: null is a choice too ("by position").
+    final picked = await showModalBottomSheet<(String?,)>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (c) {
+        Widget? check(bool on) => on
+            ? Icon(Icons.check_rounded, color: Theme.of(c).colorScheme.primary)
+            : null;
+        return SafeArea(
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+                  child: Text(
+                    l.mapWhichArea,
+                    style: Theme.of(c).textTheme.titleLarge,
+                  ),
+                ),
+                ListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 24),
+                  leading: const Icon(Icons.my_location_rounded),
+                  title: Text(l.mapAreaByPosition),
+                  trailing: check(!widget.areaPinned),
+                  selected: !widget.areaPinned,
+                  onTap: () => Navigator.pop(c, (null,)),
+                ),
+                for (final a in widget.areas)
+                  ListTile(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 24),
+                    leading: const Icon(Icons.map_outlined),
+                    title: Text(a.title(lang)),
+                    trailing: check(widget.areaPinned && a.id == widget.areaId),
+                    selected: widget.areaPinned && a.id == widget.areaId,
+                    onTap: () => Navigator.pop(c, (a.id,)),
+                  ),
+                const SizedBox(height: 8),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    if (picked != null) widget.onPickArea?.call(picked.$1);
   }
 
   String get _locationStatus {
@@ -666,6 +737,12 @@ class _MapScreenState extends State<MapScreen> {
                             ),
                           ),
                         ),
+                      ),
+                    if (widget.areas.length > 1 && widget.onPickArea != null)
+                      IconButton(
+                        tooltip: l.mapChooseArea,
+                        onPressed: _pickArea,
+                        icon: const Icon(Icons.layers_outlined),
                       ),
                     IconButton(
                       tooltip: l.mapAboutData,

@@ -909,30 +909,47 @@ class DownloadStore {
   static bool useInstalledBundled(Installed? i) =>
       i != null && i.builtInPublisher && i.fileEnding('.sqlite') != null;
 
-  /// Tiles and sites of the first installed map area, or null. Newer map
-  /// versions also have a walking graph and tsunami inundation tiles.
-  ({String pmtiles, String sites, String? routes, String? inundation})?
-  mapPaths() {
-    for (final i in allInstalled(ItemKind.map)) {
-      // `<id>.contours.pmtiles` is an extra layer, never the base map.
-      final t = i.files.keys
-          .where(
-            (f) => f.endsWith('.pmtiles') && !f.endsWith('.contours.pmtiles'),
-          )
-          .firstOrNull;
-      final s = i.fileEnding('.sites.sqlite');
-      if (t != null && s != null) {
-        final r = i.fileEnding('.routes.bin');
-        final f = i.fileEnding('.inundation.mbtiles');
-        return (
-          pmtiles: path(i, t),
-          sites: path(i, s),
-          routes: r == null ? null : path(i, r),
-          inundation: f == null ? null : path(i, f),
-        );
-      }
+  /// Tiles and sites of the installed map area whose id sorts first, or
+  /// null. The app chooses among [installedMaps] by position instead
+  /// (chooseMapArea, lychnion/lychnion#149).
+  MapPaths? mapPaths() => installedMaps().firstOrNull?.paths;
+
+  /// Installed map areas that have a base map and a sites file, sorted by
+  /// id, with when each was installed (its marker's time). Contours-only
+  /// items are left out. Newer map versions also have a walking graph and
+  /// tsunami inundation tiles.
+  List<({Installed item, MapPaths paths, DateTime installedAt})>
+  installedMaps() => [
+    for (final i in allInstalled(ItemKind.map))
+      if (_mapPathsOf(i) case final p?)
+        (item: i, paths: p, installedAt: _installedAt(i)),
+  ];
+
+  DateTime _installedAt(Installed i) {
+    try {
+      return _marker(i.kind, i.id).lastModifiedSync();
+    } on FileSystemException {
+      return DateTime.fromMillisecondsSinceEpoch(0);
     }
-    return null;
+  }
+
+  MapPaths? _mapPathsOf(Installed i) {
+    // `<id>.contours.pmtiles` is an extra layer, never the base map.
+    final t = i.files.keys
+        .where(
+          (f) => f.endsWith('.pmtiles') && !f.endsWith('.contours.pmtiles'),
+        )
+        .firstOrNull;
+    final s = i.fileEnding('.sites.sqlite');
+    if (t == null || s == null) return null;
+    final r = i.fileEnding('.routes.bin');
+    final f = i.fileEnding('.inundation.mbtiles');
+    return (
+      pmtiles: path(i, t),
+      sites: path(i, s),
+      routes: r == null ? null : path(i, r),
+      inundation: f == null ? null : path(i, f),
+    );
   }
 
   /// SQLite needs a real file: copies `assets/[folder]/[name]` out once
@@ -946,6 +963,14 @@ class DownloadStore {
     return file.path;
   }
 }
+
+/// The files of one installed map area.
+typedef MapPaths = ({
+  String pmtiles,
+  String sites,
+  String? routes,
+  String? inundation,
+});
 
 /// What [DownloadStore.upgradeOldMarker] did.
 enum OldMarker {

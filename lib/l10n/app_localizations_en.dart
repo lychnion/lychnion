@@ -409,6 +409,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mapChooseHazard => 'Choose the hazard';
 
   @override
+  String get mapChooseArea => 'Choose the map area';
+
+  @override
+  String get mapWhichArea => 'Which map area?';
+
+  @override
+  String get mapAreaByPosition => 'Where I am';
+
+  @override
   String get mapAttributionSites =>
       'Evacuation sites: from GSI Japan designated emergency evacuation site and shelter data, edited by Lychnion';
 

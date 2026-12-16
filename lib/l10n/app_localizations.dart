@@ -681,6 +681,24 @@ abstract class AppLocalizations {
   /// **'Choose the hazard'**
   String get mapChooseHazard;
 
+  /// No description provided for @mapChooseArea.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the map area'**
+  String get mapChooseArea;
+
+  /// No description provided for @mapWhichArea.
+  ///
+  /// In en, this message translates to:
+  /// **'Which map area?'**
+  String get mapWhichArea;
+
+  /// No description provided for @mapAreaByPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'Where I am'**
+  String get mapAreaByPosition;
+
   /// No description provided for @mapAttributionSites.
   ///
   /// In en, this message translates to:
