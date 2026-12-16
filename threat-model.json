@@ -390,7 +390,7 @@
       "parameter": "PMTiles bytes of a map or contours file",
       "attacker_controllable": "yes",
       "component": "downloads",
-      "caller_must_enforce": "none; the app checks the file first (header, sections inside the file, vector tiles with none or gzip compression, directory and leaf caps, capped gunzip, each tile's structure and counts before the renderer decodes it, lychnion/lychnion#115); parser defects beyond that go to the map renderer",
+      "caller_must_enforce": "none; the app checks the file first (header, sections inside the file, vector tiles with none or gzip compression, directory and leaf caps, leaf depth and loops, capped gunzip, each tile's structure and counts before the renderer decodes it, lychnion/lychnion#115); parser defects beyond that go to the map renderer",
       "provenance": "documented",
       "source": "maintainer ruling, 2026-12"
     },

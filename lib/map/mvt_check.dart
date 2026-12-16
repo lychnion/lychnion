@@ -183,7 +183,9 @@ void _value(_Pb r, MvtStats s) {
       case (3, 0) when !hasType:
         hasType = true;
         type = r.varint();
-        if (type > 3) _bad('geometry type $type');
+        // A varint over 32 bits reads as negative here, but the decoder
+        // keeps only its low 32 bits: only 0 to 3 pass.
+        if (type < 0 || type > 3) _bad('geometry type $type');
       case (4, 2) when geometry == null:
         geometry = r.sub();
       default:
@@ -248,7 +250,8 @@ class _Cursor {
 }
 
 /// One MoveTo with at least one point, and nothing after it. The renderer
-/// reads each point on its own, not relative to the one before.
+/// reads each point on its own, not relative to the one before (the spec
+/// says deltas), so that is what is checked.
 void _points(List<int> g, _Cursor c) {
   if (g.isEmpty) _bad('a point without coordinates');
   final m = g[0];
@@ -266,7 +269,9 @@ void _lines(List<int> g, _Cursor c) {
   var i = 0, cx = 0, cy = 0;
   while (i < g.length) {
     final end = _ring(g, i, 'line');
-    for (final j in [i + 1, for (var k = i + 4; k < end; k += 2) k]) {
+    for (var j = i + 1; j < end; j += 2) {
+      // Skip the LineTo command between the first point and the rest.
+      if (j == i + 3) j++;
       cx += _zigZag(g[j]);
       cy += _zigZag(g[j + 1]);
       c.see(cx, cy);

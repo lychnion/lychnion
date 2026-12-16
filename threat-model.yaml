@@ -2,7 +2,7 @@
 # Regenerate after every change to threat-model.md.
 schema: threat-model-sidecar/v2
 project: lychnion
-prose_version: threat-model.md@sha256:3e4402a277a8c30987d860b101bcdfe6208a12ca884f1e4dadfb3d41fae4cfdc
+prose_version: threat-model.md@sha256:fc9e1d14e7071ec8ab2b1612fd78bd28637dadfb44b96421d98d0de798720323
 model_status: accepted
 triage_policy: strict
 confidence:
@@ -410,7 +410,7 @@ entry_points:
     attacker_controllable: true
     control_kinds:
     - serialized-state
-    caller_must_enforce: none; the app checks the file first (header, sections inside the file, vector tiles with none or gzip compression, directory and leaf caps, capped gunzip, each tile's structure and counts before the renderer decodes it, lychnion/lychnion#115); parser defects beyond that go to the map renderer
+    caller_must_enforce: none; the app checks the file first (header, sections inside the file, vector tiles with none or gzip compression, directory and leaf caps, leaf depth and loops, capped gunzip, each tile's structure and counts before the renderer decodes it, lychnion/lychnion#115); parser defects beyond that go to the map renderer
     provenance:
       kind: maintainer
       date: 2026-12

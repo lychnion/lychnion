@@ -332,11 +332,17 @@ void main() {
       }
     });
 
-    test('an empty section may have offset 0', () async {
-      final p = await SafePmTiles.open(
-        write(patch(pmtiles(), (d) => u64(d, 0x28, 0))),
-      );
-      expect(await p.tile(0, 0, 0), goodTile());
+    test('an empty section may have any offset in the file', () async {
+      final good = pmtiles();
+      for (final at in [0, good.length]) {
+        final p = await SafePmTiles.open(
+          write(patch(good, (d) => u64(d, 0x28, at))),
+        );
+        expect(await p.tile(0, 0, 0), goodTile());
+      }
+      await expectRefused(patch(good, (d) => u64(d, 0x28, good.length + 1)));
+      // An entry into an empty section is still refused.
+      await expectRefused(pmtiles(root: gz(directory([(0, 0, 0, 10)]))));
     });
 
     test('a root directory past the first 16 KiB is refused', () async {
@@ -446,6 +452,7 @@ void main() {
         ('cut off', directory([(0, 1, 0, len)]).sublist(0, 3)),
         ('varint over 53 bits', [1, ...varint(1 << 54), 1, 1, 1]),
         ('run over 32 bits', [1, 0, ...varint(1 << 33), 1, 1]),
+        ('length 2^32 - 1', directory([(0, 1, 0, 0xffffffff)])),
         ('endless varint', [1, ...List.filled(12, 0x80)]),
       ]) {
         await expectLater(
@@ -733,6 +740,42 @@ void main() {
           ),
         ),
         ('point far outside', one(feature(1, [cmd(1, 1), zz(9 * 4097), 0]))),
+        (
+          'second line far outside, by small steps',
+          one(
+            feature(2, [
+              cmd(1, 1), zz(8 * 4096), 0, cmd(2, 1), zz(100), 0, //
+              cmd(1, 1), zz(4096), 0, cmd(2, 1), zz(100), 0,
+            ]),
+          ),
+        ),
+        (
+          'long layer name',
+          tileOf([layer([], name: 'a' * (MvtLimits.maxStringBytes + 1))]),
+        ),
+        // A 10-byte varint with bit 63 set: negative here, while the decoder
+        // keeps its low 32 bits (1, 2 or 3) and would read the short
+        // geometry unchecked.
+        for (final t in [1, 2, 3])
+          (
+            'geometry type $t over 64 bits',
+            one([
+              ...field(3, 0),
+              ...[
+                0x80 | t,
+                0x80,
+                0x80,
+                0x80,
+                0x80,
+                0x80,
+                0x80,
+                0x80,
+                0x80,
+                0x01,
+              ],
+              ...packed(4, [1]),
+            ]),
+          ),
       ]) {
         expect(
           () => checkMvt(Uint8List.fromList(tile)),
@@ -757,6 +800,20 @@ void main() {
       );
       checkMvt(b);
       decodeAll(b);
+    });
+
+    test('coordinates up to 8 extents outside the tile are allowed', () {
+      Uint8List at(int x) => Uint8List.fromList(
+        tileOf([
+          layer([
+            feature(1, [cmd(1, 1), zz(x), 0]),
+          ]),
+        ]),
+      );
+      checkMvt(at(4096 + 8 * 4096));
+      checkMvt(at(-8 * 4096));
+      expect(() => checkMvt(at(4096 + 8 * 4096 + 1)), throwsFormat);
+      expect(() => checkMvt(at(-8 * 4096 - 1)), throwsFormat);
     });
 
     test('a buffer around the tile is allowed', () {
