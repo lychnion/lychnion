@@ -7,7 +7,7 @@
 # Only the three pure-Dart packages go into the build; the program runs
 # alone on a minimal base (no shell, no Dart SDK).
 # Pinned by digest; Dependabot (docker) proposes updates.
-FROM dart:3.14.1@sha256:03af67a8d531455f8389a37a5cc58db468406d85e4cbb14d320aa4dabb030c70 AS build
+FROM dart:3.14.2@sha256:5785392039a40391f13e9c437676e9801b2457e9345d62d262e00b4ac6c4b591 AS build
 WORKDIR /src
 COPY packages/lychnion_format packages/lychnion_format
 COPY packages/lychnion_fetch packages/lychnion_fetch
