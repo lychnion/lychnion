@@ -5,13 +5,13 @@
 # and removed afterwards, also when the build fails.
 #
 #   tool/build_release.sh            # APK  → build/app/outputs/flutter-apk/
-#   tool/build_release.sh appbundle  # AAB  → build/app/outputs/bundle/release/
+#   tool/build_release.sh appbundle  # AAB  → dist/lychnion-<version>.aab
 #   tool/build_release.sh apk --dart-define=DEV_MENU=true
 #
-# Check the signature afterwards:
+# An app bundle is checked against tool/upload_cert_sha256.txt and copied to
+# dist/. For an APK, check the signature afterwards:
 #   $ANDROID_HOME/build-tools/<version>/apksigner verify --print-certs <apk>
-# The certificate SHA-256 must match the "certificate SHA-256" field of
-# the 1Password item.
+# The certificate SHA-256 must match tool/upload_cert_sha256.txt.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -30,4 +30,18 @@ export LYCHNION_UPLOAD_PASSWORD
 
 target="${1:-apk}"
 shift || true
+if [ "$target" = appbundle ]; then
+  version="$(awk '/^version:/ {print $2; exit}' pubspec.yaml)"
+  bundle="dist/lychnion-${version}.aab"
+  # Never leave an older bundle under this name if the build fails.
+  rm -f "$bundle"
+fi
 flutter build "$target" --release "$@"
+
+if [ "$target" = appbundle ]; then
+  built=build/app/outputs/bundle/release/app-release.aab
+  tool/play_upload.sh --check "$built"
+  mkdir -p dist
+  cp "$built" "$bundle"
+  echo "Bundle: $bundle"
+fi
