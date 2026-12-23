@@ -210,6 +210,24 @@ printf '%s\n200' "$out"''');
     expect(calls(), isEmpty);
   });
 
+  test('never uploads a version testers already have or passed', () {
+    for (final code in ['7', '8']) {
+      final result = run(
+        ['--publish', '--notes-ja', 'テスト'],
+        releases: [
+          {
+            'status': 'completed',
+            'versionCodes': [code],
+          },
+        ],
+      );
+      expect(result.exitCode, 1);
+      expect(result.stderr, contains('already have version code $code'));
+      expect(calls().where((c) => c.contains('/bundles')), isEmpty);
+      expect(calls().where((c) => c.startsWith('PUT ')), isEmpty);
+    }
+  });
+
   test('a cut-off or odd answer never changes the track', () {
     for (final exit in ['18', '0']) {
       final result = run(

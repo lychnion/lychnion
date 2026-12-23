@@ -130,6 +130,9 @@ trap 'call DELETE "$api/edits/$edit" >/dev/null 2>&1 || true' EXIT
 
 current="$(call GET "$api/edits/$edit/tracks/$track")"
 jq -e 'type == "object"' <<<"$current" >/dev/null || fail "Unexpected answer for the $track track."
+live="$(jq '[.releases[]? | select(.status != "draft") | .versionCodes[]? | tonumber] | max // 0' <<<"$current")"
+[ "${version##*+}" -gt "$live" ] ||
+  fail "Testers already have version code $live; pubspec.yaml says ${version##*+}. Raise +BUILD and build again."
 
 finish() { # track JSON: save it and commit the edit
   jq -e '.releases | length > 0' <<<"$1" >/dev/null || fail "No release to save; nothing was changed."
@@ -152,8 +155,6 @@ if [ "$mode" = publish-draft ]; then
   codes="$(jq -r '(.[0].versionCodes // []) | join(", ")' <<<"$draft")"
   [ "$codes" = "${version##*+}" ] ||
     fail "The draft $name has version code $codes, pubspec.yaml says ${version##*+}; publish it in Play Console if you mean it."
-  live="$(jq '[.releases[]? | select(.status != "draft") | .versionCodes[]? | tonumber] | max // 0' <<<"$current")"
-  [ "$codes" -gt "$live" ] || fail "Testers already have version code $live; the draft has $codes."
   # The draft replaces the release testers have now. Name, bundle and notes
   # stay as they were saved.
   release="$(jq -n --arg track "$track" --argjson draft "$draft" \
