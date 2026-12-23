@@ -15,6 +15,19 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+target="${1:-apk}"
+shift || true
+built=build/app/outputs/bundle/release/app-release.aab
+if [ "$target" = appbundle ]; then
+  # What goes to Google Play is always the plain release build with the
+  # version in pubspec.yaml, so the name in dist/ says what is inside.
+  [ $# -eq 0 ] || { echo "appbundle takes no Flutter options; use apk for test builds." >&2; exit 2; }
+  version="$(awk '/^version:/ {print $2; exit}' pubspec.yaml)"
+  bundle="dist/lychnion-${version}.aab"
+  # Never leave an older bundle under these names if the build fails.
+  rm -f "$bundle" "$built"
+fi
+
 item="op://Private/lychnion-android-upload-key"
 work="$(mktemp -d "${TMPDIR:-/tmp}/lychnion-sign.XXXXXX")"
 cleanup() {
@@ -28,18 +41,9 @@ export LYCHNION_UPLOAD_KEYSTORE="$work/upload.p12"
 LYCHNION_UPLOAD_PASSWORD="$(op read "$item/credential")"
 export LYCHNION_UPLOAD_PASSWORD
 
-target="${1:-apk}"
-shift || true
-if [ "$target" = appbundle ]; then
-  version="$(awk '/^version:/ {print $2; exit}' pubspec.yaml)"
-  bundle="dist/lychnion-${version}.aab"
-  # Never leave an older bundle under this name if the build fails.
-  rm -f "$bundle"
-fi
 flutter build "$target" --release "$@"
 
 if [ "$target" = appbundle ]; then
-  built=build/app/outputs/bundle/release/app-release.aab
   tool/play_upload.sh --check "$built"
   mkdir -p dist
   cp "$built" "$bundle"

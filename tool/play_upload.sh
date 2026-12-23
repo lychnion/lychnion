@@ -8,7 +8,9 @@
 # Without --publish the release is saved as a draft that testers don't see.
 # Publish it later with --publish-draft or in Play Console; the same bundle
 # can't be uploaded twice, because its version code is used. With --publish
-# it goes out to internal testers at once. --check only looks at the bundle:
+# it goes out to internal testers at once and removes a draft waiting there.
+# --publish-draft only takes the draft with the version in pubspec.yaml.
+# --check only looks at the bundle:
 # no sign-in, no network. The bundle defaults to dist/lychnion-<version>.aab
 # from tool/build_release.sh appbundle.
 #
@@ -23,7 +25,7 @@ track=internal
 api="https://androidpublisher.googleapis.com/androidpublisher/v3/applications/$package"
 upload_api="https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/$package"
 
-usage() { sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//' >&2; exit "${1:-2}"; }
+usage() { sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//' >&2; exit "${1:-2}"; }
 fail() { echo "$*" >&2; exit 1; }
 
 mode=upload publish=false upload_args=false notes_ja="" notes_en="" aab=""
@@ -36,8 +38,8 @@ while [ $# -gt 0 ]; do
     --publish) publish=true upload_args=true ;;
     --publish-draft) set_mode publish-draft ;;
     --check) set_mode check ;;
-    --notes-ja) [ $# -ge 2 ] || usage; notes_ja="$2" upload_args=true; shift ;;
-    --notes-en) [ $# -ge 2 ] || usage; notes_en="$2" upload_args=true; shift ;;
+    --notes-ja) [ $# -ge 2 ] && [ "${2:0:2}" != -- ] || usage; notes_ja="$2" upload_args=true; shift ;;
+    --notes-en) [ $# -ge 2 ] && [ "${2:0:2}" != -- ] || usage; notes_en="$2" upload_args=true; shift ;;
     -h|--help) usage 0 ;;
     -*) echo "Unknown option: $1" >&2; usage ;;
     "") echo "The bundle path is empty." >&2; usage ;;
@@ -62,16 +64,17 @@ cd "$(dirname "$0")/.."
 
 need() { command -v "$1" >/dev/null || fail "$1 is needed on PATH."; }
 
+version="$(awk '/^version:/ {print $2; exit}' pubspec.yaml)"
+[[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+\+[0-9]+$ ]] ||
+  fail "pubspec.yaml needs a version like 1.2.3+N (N is the version code), not \"$version\"."
 if [ "$mode" != publish-draft ]; then
   need keytool
-  version="$(awk '/^version:/ {print $2; exit}' pubspec.yaml)"
-  [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+\+[0-9]+$ ]] ||
-    fail "pubspec.yaml needs a version like 1.2.3+N (N is the version code), not \"$version\"."
   aab="${aab:-dist/lychnion-${version}.aab}"
   [ -f "$aab" ] || fail "No bundle at $aab; run tool/build_release.sh appbundle first."
 
   upload_sha256="$(cat tool/upload_cert_sha256.txt)"
-  signer="$(keytool -printcert -jarfile "$aab" 2>/dev/null | awk '/SHA256:/ {print $2; exit}' || true)"
+  cert="$(keytool -printcert -jarfile "$aab" 2>&1)" || fail "keytool could not read $aab: $cert"
+  signer="$(awk '/SHA256:/ {print $2; exit}' <<<"$cert")"
   [ -n "$upload_sha256" ] && [ "$signer" = "$upload_sha256" ] ||
     fail "$aab is not signed with Lychnion's upload key (signer SHA-256: ${signer:-none})."
 fi
@@ -95,14 +98,15 @@ service_account="${LYCHNION_PLAY_SERVICE_ACCOUNT:-}"
 
 call() { # method url [curl args…]; prints the response, fails with Google's message
   # The token goes to curl through a file descriptor, not the command line (ps).
-  local method="$1" url="$2" out status
+  local method="$1" url="$2" out status curl_exit=0
   shift 2
   out="$(curl -sS -X "$method" -H @<(printf 'Authorization: Bearer %s\n' "$token") \
-    -w '\n%{http_code}' "$@" "$url")" || true
+    -w '\n%{http_code}' "$@" "$url")" || curl_exit=$?
   status="${out##*$'\n'}"
   out="${out%$'\n'*}"
-  if [ "${status:0:1}" != 2 ]; then
-    echo "Google API: $method $url → HTTP ${status:-none}" >&2
+  # A cut-off answer can still say 200, so curl's own result counts too.
+  if [ "$curl_exit" != 0 ] || [ "${status:0:1}" != 2 ]; then
+    echo "Google API: $method $url → HTTP ${status:-none}, curl exit $curl_exit" >&2
     jq -r '.error.message // .' <<<"$out" >&2 2>/dev/null || echo "$out" >&2
     return 1
   fi
@@ -125,10 +129,15 @@ edit="$(call POST "$api/edits" "${json[@]}" -d '{}' | jq -r '.id // empty')"
 trap 'call DELETE "$api/edits/$edit" >/dev/null 2>&1 || true' EXIT
 
 current="$(call GET "$api/edits/$edit/tracks/$track")"
+jq -e 'type == "object"' <<<"$current" >/dev/null || fail "Unexpected answer for the $track track."
 
 finish() { # track JSON: save it and commit the edit
+  jq -e '.releases | length > 0' <<<"$1" >/dev/null || fail "No release to save; nothing was changed."
   call PUT "$api/edits/$edit/tracks/$track" "${json[@]}" -d "$1" >/dev/null
-  call POST "$api/edits/$edit:commit" -H "Content-Length: 0" >/dev/null
+  # Without this option a commit cancels a Google review that is under way.
+  call POST "$api/edits/$edit:commit?changesInReviewBehavior=ERROR_IF_IN_REVIEW" \
+    -H "Content-Length: 0" >/dev/null ||
+    fail "The commit failed. Look at the $track track in Play Console before trying again."
   trap - EXIT
 }
 
@@ -141,10 +150,15 @@ if [ "$mode" = publish-draft ]; then
   esac
   name="$(jq -r '.[0].name // "without a name"' <<<"$draft")"
   codes="$(jq -r '(.[0].versionCodes // []) | join(", ")' <<<"$draft")"
+  [ "$codes" = "${version##*+}" ] ||
+    fail "The draft $name has version code $codes, pubspec.yaml says ${version##*+}; publish it in Play Console if you mean it."
+  live="$(jq '[.releases[]? | select(.status != "draft") | .versionCodes[]? | tonumber] | max // 0' <<<"$current")"
+  [ "$codes" -gt "$live" ] || fail "Testers already have version code $live; the draft has $codes."
   # The draft replaces the release testers have now. Name, bundle and notes
   # stay as they were saved.
-  finish "$(jq -n --arg track "$track" --argjson draft "$draft" \
+  release="$(jq -n --arg track "$track" --argjson draft "$draft" \
     '{track: $track, releases: [$draft[0] | .status = "completed"]}')"
+  finish "$release"
   echo "Published the draft $name (version code $codes) to $track testing."
   exit 0
 fi
@@ -159,7 +173,7 @@ status=draft
 if $publish; then status=completed; fi
 # A draft goes next to the release testers have now, which has to be sent
 # along to stay on the track; an older draft is replaced.
-finish "$(jq -n --arg track "$track" --arg code "$version_code" --arg name "$version" \
+release="$(jq -n --arg track "$track" --arg code "$version_code" --arg name "$version" \
   --arg status "$status" --arg ja "$notes_ja" --arg en "$notes_en" --argjson current "$current" '
   {track: $track, releases: (
     (if $status == "draft" then [$current.releases[]? | select(.status != "draft")] else [] end) + [{
@@ -167,6 +181,7 @@ finish "$(jq -n --arg track "$track" --arg code "$version_code" --arg name "$ver
       releaseNotes: ([{language: "ja-JP", text: $ja}]
         + (if $en == "" then [] else [{language: "en-US", text: $en}] end))
     }])}')"
+finish "$release"
 
 if $publish; then
   echo "Published $version to $track testing."

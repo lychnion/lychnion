@@ -53,7 +53,10 @@ tool/play_upload.sh --notes-ja "…" --notes-en "…"   # upload as a draft
 tool/play_upload.sh --publish-draft         # send the draft to testers
 ```
 
-`--publish` with the notes uploads and publishes in one step. Write the
+`--publish` with the notes uploads and publishes in one step; a draft
+still waiting on the track is removed. `--publish-draft` only takes the
+draft with the version in `pubspec.yaml`. If Google is reviewing changes
+to the app, the script stops instead of cancelling that review. Write the
 notes for the people who use the app: what changed for them, in everyday
 words, at most 500 characters per language.
 
@@ -78,7 +81,8 @@ in `pubspec.yaml` before the next upload.
    example in your shell profile, and sign in with `gcloud auth login`.
 
 While Play still shows the app as a draft, it may accept only draft
-releases from the script; publish those in Play Console.
+releases from the script; publish those in Play Console. (Not tried yet:
+correct this after the first upload.)
 
 ## iOS and macOS
 

@@ -14,9 +14,9 @@ const _live = {
   'versionCodes': ['6'],
 };
 const _draft = {
-  'name': '0.1.0+5',
+  'name': '0.1.0+7',
   'status': 'draft',
-  'versionCodes': ['5'],
+  'versionCodes': ['7'],
 };
 
 void main() {
@@ -40,21 +40,28 @@ void main() {
     File('${dir.path}/pubspec.yaml').writeAsStringSync('version: 0.1.0+7\n');
     File('${dir.path}/dist/lychnion-0.1.0+7.aab').writeAsStringSync('aab');
     stub('keytool', r'echo "  SHA256: $STUB_SIGNER"');
-    stub('gcloud', 'echo user-token');
-    // Logs "METHOD URL" and, for the track, the JSON that was sent.
+    stub('gcloud', r'echo gcloud >> "$STUB_DIR/calls"; echo user-token');
+    // Logs "METHOD URL", the token of each call, the uploaded file and, for
+    // the track, the JSON that was sent.
     stub('curl', r'''
-method="" data="" url=""
+method="" data="" url="" auth=""
 while [ $# -gt 0 ]; do
   case "$1" in
     -X) method="$2"; shift ;;
     -d) data="$2"; shift ;;
-    -H|-w|--data-binary) shift ;;
+    -H) case "$2" in @*) auth="$(cat "${2#@}")" ;; esac; shift ;;
+    --data-binary) printf '%s' "$2" > "$STUB_DIR/uploaded"; shift ;;
+    -w) shift ;;
     -*) ;;
     *) url="$1" ;;
   esac
   shift
 done
 echo "$method $url" >> "$STUB_DIR/calls"
+echo "$auth ${url##*/}" >> "$STUB_DIR/tokens"
+if [ -n "${STUB_CUT:-}" ] && [[ "$method $url" == *"$STUB_CUT"* ]]; then
+  printf '{"track":"internal","rel\n200'; exit "${STUB_CUT_EXIT:-18}"
+fi
 if [ -n "${STUB_FAIL:-}" ] && [[ "$method $url" == *"$STUB_FAIL"* ]]; then
   printf '{"error":{"message":"refused"}}\n403'; exit 0
 fi
@@ -105,6 +112,14 @@ printf '%s\n200' "$out"''');
       releases: [_live, _draft],
     );
     expect(result.exitCode, 0, reason: '${result.stderr}');
+    final uploaded = File('${dir.path}/uploaded').readAsStringSync();
+    expect(uploaded, '@dist/lychnion-0.1.0+7.aab');
+    // Only the request for the service account's token uses the user's own.
+    final tokens = File('${dir.path}/tokens').readAsLinesSync();
+    expect(tokens.first, startsWith('Authorization: Bearer user-token '));
+    for (final line in tokens.skip(1)) {
+      expect(line, startsWith('Authorization: Bearer sa-token '));
+    }
     final releases = sentReleases();
     expect(releases, hasLength(2));
     expect(releases.first, _live);
@@ -117,7 +132,10 @@ printf '%s\n200' "$out"''');
         {'language': 'en-US', 'text': 'Test'},
       ],
     });
-    expect(calls().last, endsWith('/edits/e1:commit'));
+    expect(
+      calls().last,
+      endsWith('/edits/e1:commit?changesInReviewBehavior=ERROR_IF_IN_REVIEW'),
+    );
   });
 
   test('--publish replaces the release testers have', () {
@@ -136,12 +154,24 @@ printf '%s\n200' "$out"''');
     ]);
   });
 
-  test('--publish-draft refuses no draft or several', () {
-    for (final releases in [
-      [_live],
-      [_draft, _draft],
+  test('--publish-draft refuses anything but the one expected draft', () {
+    const newer = {
+      'status': 'completed',
+      'versionCodes': ['8'],
+    };
+    const other = {
+      'status': 'draft',
+      'versionCodes': ['5'],
+    };
+    for (final (releases, message) in [
+      ([_live], 'There is no draft'),
+      ([_draft, _draft], 'more than one draft'),
+      ([_live, other], 'has version code 5'),
+      ([newer, _draft], 'already have version code 8'),
     ]) {
-      expect(run(['--publish-draft'], releases: releases).exitCode, 1);
+      final result = run(['--publish-draft'], releases: releases);
+      expect(result.exitCode, 1);
+      expect(result.stderr, contains(message));
     }
     expect(calls().where((c) => c.contains(':commit')), isEmpty);
   });
@@ -153,25 +183,53 @@ printf '%s\n200' "$out"''');
   });
 
   test('refuses bad input before any network call', () {
-    final cases = <List<String>>[
-      [],
-      ['--notes-ja', ''],
-      ['--notes-ja', 'あ' * 501],
-      ['--publish-draft', '--notes-ja', ''],
-      ['--publish-draft', '--publish'],
-      ['--publish-draft', ''],
-      ['--publish-draft', '--check'],
-      ['--check', '--publish'],
-      ['--notes-ja', 'テスト', 'missing.aab'],
-      ['--unknown'],
-    ];
-    for (final args in cases) {
-      expect(run(args).exitCode, isNot(0), reason: '$args');
+    void refuses(
+      List<String> args,
+      String message, [
+      Map<String, String> env = const {},
+    ]) {
+      final result = run(args, env: env);
+      expect(result.exitCode, isNot(0), reason: '$args');
+      expect(result.stderr, contains(message), reason: '$args');
     }
+
     const notes = ['--notes-ja', 'テスト'];
-    expect(run(notes, env: {'STUB_SIGNER': 'AA:BB'}).exitCode, 1);
-    expect(run(notes, env: {'LYCHNION_PLAY_SERVICE_ACCOUNT': ''}).exitCode, 1);
+    refuses([], 'Japanese are required');
+    refuses(['--notes-ja', ''], 'Japanese are required');
+    refuses(['--notes-ja', 'あ' * 501], 'limited to 500');
+    refuses(['--notes-ja', '--publish'], 'Upload the app bundle');
+    refuses(['--publish-draft', '--notes-ja', ''], 'takes nothing else');
+    refuses(['--publish-draft', '--publish'], 'takes nothing else');
+    refuses(['--publish-draft', ''], 'path is empty');
+    refuses(['--publish-draft', '--check'], 'only one of');
+    refuses(['--check', '--publish'], 'only a bundle path');
+    refuses([...notes, 'missing.aab'], 'No bundle at');
+    refuses(['--unknown'], 'Unknown option');
+    refuses(notes, 'not signed with', {'STUB_SIGNER': 'AA:BB'});
+    refuses(notes, 'Set LYCHNION_PLAY', {'LYCHNION_PLAY_SERVICE_ACCOUNT': ''});
     expect(calls(), isEmpty);
+  });
+
+  test('a cut-off or odd answer never changes the track', () {
+    for (final exit in ['18', '0']) {
+      final result = run(
+        ['--notes-ja', 'テスト'],
+        env: {'STUB_CUT': 'GET ', 'STUB_CUT_EXIT': exit},
+      );
+      expect(result.exitCode, isNot(0));
+      expect(calls().where((c) => c.startsWith('PUT ')), isEmpty);
+      expect(calls().where((c) => c.contains(':commit')), isEmpty);
+    }
+  });
+
+  test('stops when there is no service account token', () {
+    final result = run(
+      ['--notes-ja', 'テスト'],
+      env: {'STUB_FAIL': ':generateAccessToken'},
+    );
+    expect(result.exitCode, 1);
+    expect(result.stderr, contains('Could not get a token'));
+    expect(calls().where((c) => c.contains('androidpublisher')), isEmpty);
   });
 
   test('drops the edit when a step fails', () {
