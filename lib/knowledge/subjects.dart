@@ -1,3 +1,4 @@
+import 'knowledge_package.dart';
 import 'retriever.dart';
 
 /// Animals whose advice must never be swapped: tick advice is wrong for a
@@ -43,6 +44,48 @@ List<H> sameAnimal<H extends Hit>(List<String> questionTexts, List<H> hits) {
       if (animalsIn(
         '${h.passage.source.title} ${h.passage.heading} ${h.passage.text}',
       ).intersection(asked).isNotEmpty)
+        h,
+  ];
+}
+
+/// Hazards whose advice must not be mixed: thunder in the mountains got the
+/// volcano page's "go down or hide behind rocks".
+const _hazards = <String, List<String>>{
+  'eruption': ['噴火', '火山', 'erupt', 'volcan'],
+  'earthquake': ['地震', '揺れ', 'quake', 'shaking', 'tremor'],
+  'tsunami': ['津波', 'tsunami'],
+  'lightning': ['雷', '積乱雲', 'thunder', 'lightning', 'cumulonimbus'],
+  'snow': ['雪', 'snow', 'avalanche', 'blizzard'],
+};
+
+/// The hazards a text names.
+Set<String> hazardsIn(String text) {
+  final lower = text.toLowerCase();
+  return {
+    for (final e in _hazards.entries)
+      if (e.value.any(lower.contains)) e.key,
+  };
+}
+
+/// Leaves out sources about another hazard (by their title) than the ones
+/// the question or its safety [lines] name. Sources whose title names no
+/// hazard (preparing, first aid, hiking) stay. Only with a safety line:
+/// then the question is known to be about that danger.
+List<H> sameHazard<H extends Hit>(
+  List<String> questionTexts,
+  List<Alert> lines,
+  List<H> hits,
+) {
+  if (lines.isEmpty) return hits;
+  final asked = {
+    for (final q in questionTexts) ...hazardsIn(q),
+    for (final l in lines) ...hazardsIn('${l.source.title} ${l.text}'),
+  };
+  if (asked.isEmpty) return hits;
+  return [
+    for (final h in hits)
+      if (hazardsIn(h.passage.source.title) case final about
+          when about.isEmpty || about.intersection(asked).isNotEmpty)
         h,
   ];
 }

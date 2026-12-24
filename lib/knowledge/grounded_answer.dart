@@ -276,12 +276,13 @@ class GroundedAnswerer {
     answer.alerts = alerts;
     retriever.userRegion = userRegion;
     hybrid?.userRegion = userRegion;
-    answer.hits = sameAnimal(
-      [q, search],
-      hybrid != null
-          ? await hybrid!.search(search, limit: topK, original: q, lang: lang)
-          : retriever.search(search, limit: topK),
-    );
+    final found = hybrid != null
+        ? await hybrid!.search(search, limit: topK, original: q, lang: lang)
+        : retriever.search(search, limit: topK);
+    answer.hits = _linesFirst(alerts, sameAnimal([q, search], found), [
+      q,
+      search,
+    ]);
     onUpdate();
     if (answer.hits.isEmpty) {
       // Nothing relevant in the package: do not let the model guess.
@@ -299,6 +300,35 @@ class GroundedAnswerer {
       }
     }
     await _generate(answer, lang, say, onUpdate);
+  }
+
+  /// The passages the safety lines come from first, then the other [hits]
+  /// without those about another hazard ([sameHazard]), at most [topK]. The
+  /// lines match on the hazard's own words; the search also weighs the rest
+  /// of the question: "Thunder in the mountains: what should I do?" found
+  /// the volcano page's "What should I do when…" and not the lightning page,
+  /// and the answer below the thunder lines was about eruptions. With no
+  /// [hits] there is still no answer.
+  List<Hit> _linesFirst(
+    List<Alert> lines,
+    List<Hit> hits,
+    List<String> questionTexts,
+  ) {
+    if (lines.isEmpty || hits.isEmpty) return hits;
+    final found = {for (final h in hits) h.passage.id: h};
+    final first = <int, Hit>{
+      for (final line in lines)
+        if (package.passageOf(line) case final p?)
+          p.id: found[p.id] ?? Hit(p, 0),
+    };
+    return [
+      ...first.values,
+      ...sameHazard(
+        questionTexts,
+        lines,
+        hits,
+      ).where((h) => !first.containsKey(h.passage.id)),
+    ].take(topK).toList();
   }
 
   Future<void> _generate(

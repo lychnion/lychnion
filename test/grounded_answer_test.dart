@@ -1,6 +1,8 @@
 import 'package:lychnion/knowledge/grounded_answer.dart';
+import 'package:lychnion/knowledge/hybrid_retriever.dart';
 import 'package:lychnion/knowledge/knowledge_package.dart';
 import 'package:lychnion/knowledge/retriever.dart';
+import 'package:lychnion/llm/local_embedder.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/fake_llm.dart';
@@ -91,4 +93,104 @@ void main() {
       expect(llm.prompts, hasLength(1), reason: 'only the translation');
     });
   });
+
+  // The app's own example question got the volcano page's advice below the
+  // thunder lines: the search found that page and not the lightning one.
+  group('the pages of the safety lines', () {
+    final merged = KnowledgePackage.merge([
+      pkg,
+      KnowledgePackage.open('assets/packages/jp.outdoor.hiking.sqlite'),
+    ]);
+
+    /// Asks [q] with a search that finds [found] only, in that order.
+    Future<GroundedAnswer> ask(String q, List<Passage> found) async {
+      double sim(Passage p) {
+        final i = found.indexWhere((f) => f.id == p.id);
+        return i < 0 ? 0 : 0.9 - i / 100;
+      }
+
+      final hybrid = HybridRetriever(merged, _FakeEmbedder(), minCosine: 0.7)
+        ..useVectors([
+          for (final p in merged.passages) [sim(p)],
+        ]);
+      final a = GroundedAnswer(q);
+      await GroundedAnswerer(
+        FakeLlm(),
+        merged,
+        hybrid: hybrid,
+      ).answer(a, () {});
+      return a;
+    }
+
+    Passage of(String source) =>
+        merged.passages.firstWhere((p) => p.source.id == source);
+    List<String> sources(GroundedAnswer a) => [
+      for (final h in a.hits) h.passage.source.id,
+    ];
+
+    test('every bundled safety line is found in its source', () {
+      for (final file in ['jp.bousai.core', 'jp.outdoor.hiking']) {
+        final p = KnowledgePackage.open('assets/packages/$file.sqlite');
+        for (final line in p.alerts) {
+          expect(p.passageOf(line)?.source.id, line.source.id, reason: line.id);
+        }
+      }
+    });
+
+    test('come first, without pages about another hazard', () async {
+      final a = await ask('Thunder in the mountains: what should I do?', [
+        of('jma-funka-sokuho'),
+        of('kantei-jishin'),
+        of('gov-online-yama'),
+      ]);
+      expect(sources(a), [
+        'jma-kaminari-higai',
+        'jma-sekiranun-hinan',
+        'gov-online-yama',
+      ]);
+    });
+
+    test('are not given twice, and stay within the limit', () async {
+      final yama = merged.passages.where(
+        (p) => p.source.id == 'gov-online-yama',
+      );
+      final a = await ask('Thunder in the mountains: what should I do?', [
+        ...yama.take(3),
+        of('jma-kaminari-higai'),
+      ]);
+      expect(sources(a), [
+        'jma-kaminari-higai',
+        'jma-sekiranun-hinan',
+        'gov-online-yama',
+        'gov-online-yama',
+      ]);
+    });
+
+    test('do not make an answer when the search finds nothing', () async {
+      final a = await ask('Is lightning in this film real?', []);
+      expect(a.alerts, isNotEmpty);
+      expect(a.hits, isEmpty);
+      expect(a.text, AnswerTexts.of('en').noSource);
+    });
+
+    test('are not used for questions without a safety line', () async {
+      final a = await ask('What should I do after an eruption alert?', [
+        of('jma-funka-sokuho'),
+        of('kantei-jishin'),
+      ]);
+      expect(sources(a), ['jma-funka-sokuho', 'kantei-jishin']);
+    });
+  });
+}
+
+/// Every question has the vector [1]: a passage's vector is its similarity.
+class _FakeEmbedder implements LocalEmbedder {
+  @override
+  String modelName = 'fake.gguf';
+
+  @override
+  Future<List<double>> query(String text) async => [1];
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

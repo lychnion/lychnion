@@ -16,11 +16,14 @@ the same for any answer engine.
 Writes one JSON line per answer (the app's own fields plus "qid"), after a first "meta" line.
 """
 import argparse
+import contextlib
 import datetime
+import glob
 import json
 import os
 import platform
 import re
+import sqlite3
 import subprocess
 import sys
 import threading
@@ -44,6 +47,21 @@ def questions():
             if "|" in q:
                 sys.exit(f"question {t['topic']}-{lang} contains '|', which ASK uses to split")
             out.append((f"{t['topic']}-{lang}", lang, q))
+    return out
+
+
+def suggestions():
+    """[(qid, lang, text)]: the example questions the app offers, from the bundled packages."""
+    out = []
+    for path in sorted(glob.glob(os.path.join(REPO, "assets/packages/*.sqlite"))):
+        with contextlib.closing(sqlite3.connect(f"file:{path}?mode=ro", uri=True)) as db:
+            row = db.execute("SELECT value FROM meta WHERE key = 'suggestions'").fetchone()
+        for lang, items in (json.loads(row[0]) if row and row[0] else {}).items():
+            for i, item in enumerate(items, 1):
+                if "|" in item["text"]:
+                    sys.exit(f"example question {item['text']!r} contains '|', which ASK uses to split")
+                name = os.path.basename(path).removesuffix(".sqlite")
+                out.append((f"example.{name}.{i}-{lang}", lang, item["text"]))
     return out
 
 
@@ -133,6 +151,8 @@ def main():
     ap.add_argument("--app-id", default="com.lychnion.app.eval")
     ap.add_argument("--out", help="default: tool/eval/results/<date>/<label>.jsonl")
     ap.add_argument("--only", help="comma-separated topic names (for a quick check)")
+    ap.add_argument("--suggestions", action="store_true",
+                    help="ask the example questions of the bundled packages instead (not graded by score.py)")
     ap.add_argument("--timeout", type=int, default=3600, help="seconds for all answers")
     ap.add_argument("--force", action="store_true", help="overwrite an existing results file")
     a = ap.parse_args()
@@ -140,7 +160,7 @@ def main():
     model = model_file(a.model, "answer model")
     if a.embed != "none":
         a.embed = model_file(a.embed, "search model", " (--embed none: keyword search only)")
-    qs = questions()
+    qs = suggestions() if a.suggestions else questions()
     if a.only:
         keep = set(a.only.split(","))
         qs = [q for q in qs if q[0].rsplit("-", 1)[0] in keep]

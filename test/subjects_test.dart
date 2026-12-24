@@ -46,4 +46,57 @@ void main() {
     final all = r.search('津波が来たらどこへ逃げる？');
     expect(sameAnimal(['津波が来たらどこへ逃げる？'], all), all);
   });
+
+  group('other hazards', () {
+    final all = [for (final p in r.package.passages) Hit(p, 1)];
+    Set<String> sources(String q) => {
+      for (final h in sameHazard(
+        [q],
+        r.package.alerts.where((a) => a.matches(q)).toList(),
+        all,
+      ))
+        h.passage.source.id,
+    };
+
+    test('thunder: no volcano, earthquake or tsunami pages', () {
+      for (final q in ['山で雷が鳴ってきたら？', 'Thunder in the mountains?']) {
+        final kept = sources(q);
+        expect(
+          kept,
+          containsAll([
+            'jma-kaminari-higai',
+            'gov-online-yama',
+            'kantei-sonae',
+          ]),
+        );
+        for (final other in [
+          'jma-funka-sokuho',
+          'jma-kazan-level',
+          'kantei-funka',
+          'kantei-jishin',
+          'kantei-tsunami',
+        ]) {
+          expect(kept, isNot(contains(other)), reason: q);
+        }
+      }
+    });
+
+    test('a hazard the question names as well stays', () {
+      expect(
+        sources('Thunder after a volcanic eruption?'),
+        containsAll(['jma-kaminari-higai', 'jma-funka-sokuho']),
+      );
+      // The tsunami line is about shaking too.
+      expect(
+        sources('Strong shaking near the sea: what should I do?'),
+        containsAll(['kantei-jishin', 'kantei-tsunami']),
+      );
+    });
+
+    test('without a safety line, or with one about no hazard: all stay', () {
+      final every = {for (final h in all) h.passage.source.id};
+      expect(sources('噴火速報が出たら？'), every);
+      expect(sources('山でクマに出会ったら？'), every);
+    });
+  });
 }
