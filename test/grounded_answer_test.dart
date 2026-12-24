@@ -246,6 +246,25 @@ void main() {
       expect(a.text, AnswerTexts.of('en').noSource);
     });
 
+    test(
+      'without a line, places the animal check empties stay empty',
+      () async {
+        final bear = [
+          for (final p in merged.passages)
+            if (p.source.id == 'gov-online-kuma') p,
+        ];
+        final a = await ask('What do bears eat?', [
+          ...bear.take(3),
+          of('kantei-sonae'),
+          ...bear.skip(3),
+        ]);
+        expect(a.alerts, isEmpty);
+        expect(a.hits.map((h) => h.passage.id), [
+          for (final p in bear.take(3)) p.id,
+        ]);
+      },
+    );
+
     test('are not used for questions without a safety line', () async {
       final a = await ask('What should I do after an eruption alert?', [
         of('jma-funka-sokuho'),

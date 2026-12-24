@@ -71,7 +71,13 @@ final _hazards = <String, (List<String> ja, RegExp en)>{
       r'\b(earthquake|quake|aftershock|shak(e|es|en|ing)\b|shook\b|tremor)',
     ),
   ),
-  'tsunami': (['津波', 'つなみ'], RegExp(r'\b(tsunami|tidal wave)')),
+  'tsunami': (
+    ['津波', 'つなみ', '潮が引', '潮が急', '海が引', '引き波'],
+    RegExp(
+      r'\b(tsunami|tidal wave|'
+      r'(sea|water|tide|ocean)\b.{0,30}\b(pull|draw|reced|retreat))',
+    ),
+  ),
   'lightning': (['雷', '積乱雲'], RegExp(r'\b(thunder|lightning|cumulonimbus)')),
   'snow': (
     ['雪', 'なだれ'],

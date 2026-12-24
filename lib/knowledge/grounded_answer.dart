@@ -291,23 +291,31 @@ class GroundedAnswerer {
     final fits = sameAnimal(asked);
     bool keep(Passage p) => fits(p) || leading.contains(p.id);
     final other = otherDanger(asked, alerts);
-    answer.hits = hybrid != null
+    // Without a line the animal check comes after the search, and the
+    // places it empties stay empty: with a fourth snake passage in place of
+    // one about something else, the model found "no answer" to a snake bite.
+    final early = alerts.isEmpty ? null : keep;
+    final found = hybrid != null
         ? await hybrid!.search(
             search,
             limit: topK,
             original: q,
             lang: lang,
             leading: leading,
-            keep: keep,
+            keep: early,
             other: other,
           )
         : retriever.search(
             search,
             limit: topK,
             leading: leading,
-            keep: keep,
+            keep: early,
             other: other,
           );
+    answer.hits = [
+      for (final h in found)
+        if (keep(h.passage)) h,
+    ];
     onUpdate();
     if (answer.hits.isEmpty) {
       // Nothing relevant in the package: do not let the model guess.

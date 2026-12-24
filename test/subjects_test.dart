@@ -105,6 +105,8 @@ void main() {
       expect(hazardsIn('The ground shook'), {'earthquake'});
       expect(hazardsIn('We are snowed in'), {'snow'});
       expect(hazardsIn('なだれに巻き込まれた'), {'snow'});
+      expect(hazardsIn('海岸で潮が急に引いていった'), {'tsunami'});
+      expect(hazardsIn('The water is suddenly pulling far back'), {'tsunami'});
       expect(hazardsIn('A flash of lightning'), {'lightning'});
       expect(hazardsIn('Snowdonia hiking guide'), isEmpty);
     });
