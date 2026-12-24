@@ -88,7 +88,7 @@ class ThreadStore extends ChangeNotifier {
                     e['base_unchecked'] as bool? ?? e['answered_by'] != null
                 ..baseUnsigned = e['base_unsigned'] == true
                 ..baseRefused = e['base_refused'] == true
-                ..userRegion = e['region'] as String? ?? 'JP'
+                ..userRegion = e['region'] as String?
                 // Saved before this was kept: from the guides.
                 ..fromGuides = e['not_from_guides'] != true,
           ])..archived = t['archived'] == true,
@@ -137,7 +137,10 @@ class ThreadStore extends ChangeNotifier {
                       if (e.answeredBy != null && e.baseUnsigned)
                         'base_unsigned': true,
                       if (e.baseRefused) 'base_refused': true,
-                      if (e.userRegion != 'JP') 'region': e.userRegion,
+                      // Only the country, and only for an answer that needs
+                      // it: its amount of water was for a local source.
+                      if (e.waterTotal != null)
+                        'region': e.userRegion!.split('-').first,
                       if (!e.fromGuides) 'not_from_guides': true,
                     },
                 ],

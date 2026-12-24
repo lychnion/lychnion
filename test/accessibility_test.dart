@@ -80,7 +80,7 @@ void main() {
       ),
     ),
     'report': () => Scaffold(
-      body: ReportSheet(answer: answer(), shownText: '津波は何度も来ます。'),
+      body: ReportSheet(answer: answer(), textOf: (_) => '津波は何度も来ます。'),
     ),
     'help list': () => HelpScreen(book: book),
     'help topic': () => HelpScreen(book: book, topic: 'help-05-base'),

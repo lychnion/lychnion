@@ -136,13 +136,14 @@ typedef BaseReply = ({GroundedAnswer? answer, bool refused});
 
 /// [answerFromBase] as the Ask page calls it: [settings] knows whether
 /// the base signs (from its QR code or an earlier answer) and remembers
-/// when it does.
+/// when it does. [userRegion]: where this phone is.
 Future<BaseReply> askBase(
   BaseClient base,
   String question, {
   required String? pinnedKey,
   required AppSettings? settings,
   bool keyTrusted = true,
+  Future<String> Function()? userRegion,
   void Function(Object error)? onError,
 }) async {
   var refused = false;
@@ -158,5 +159,8 @@ Future<BaseReply> askBase(
       onError?.call(e);
     },
   );
+  // The phone's own region, never the base's word: it tells which sources
+  // are from abroad.
+  answer?.userRegion = await userRegion?.call();
   return (answer: answer, refused: refused);
 }

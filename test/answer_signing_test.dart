@@ -378,6 +378,17 @@ void main() {
         },
       );
 
+      test('the answer gets the region of this phone', () async {
+        final r = await askBase(
+          direct(),
+          '津波は一回だけですか？',
+          pinnedKey: signer.publicKeyText,
+          settings: await settings(),
+          userRegion: () async => 'US-CA',
+        );
+        expect(r.answer!.userRegion, 'US-CA');
+      });
+
       test('the pinned key is the one checked', () async {
         final s = await settings();
         final r = await askBase(

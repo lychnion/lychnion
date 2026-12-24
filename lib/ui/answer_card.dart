@@ -82,7 +82,12 @@ class AnswerCard extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final s = answer.stats;
-    final thinking = !done && answer.text.isEmpty;
+    final water = answer.waterTotal;
+    final text = _shownText;
+    // Next to an amount, words show by whole sentences: until the first
+    // one there is nothing to read yet.
+    final thinking =
+        !done && (answer.text.isEmpty || water != null && text.isEmpty);
     final sources = done && grounded ? _sourceNumbers() : const <int>[];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -172,33 +177,31 @@ class AnswerCard extends StatelessWidget {
                 const SizedBox(height: 12),
                 // Known as soon as the passages are found, before the
                 // AI's first word.
-                if (answer.waterTotal case final w?)
+                if (water != null)
                   CopyByLine(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        WaterTotalLine(w),
+                        WaterTotalLine(water),
                         const SizedBox(height: 12),
-                        if (!thinking)
-                          if (_shownText case final t when t.isNotEmpty)
-                            Semantics(
-                              container: true,
-                              child: Text(t, style: theme.textTheme.bodyLarge),
-                            ),
+                        if (text.isNotEmpty)
+                          Semantics(
+                            container: true,
+                            child: Text(text, style: theme.textTheme.bodyLarge),
+                          ),
                       ],
                     ),
                   ),
                 if (thinking)
                   AnswerWaiting(answer: answer)
-                else if (_shownText case final t
-                    when t.isNotEmpty && answer.waterTotal == null)
+                else if (text.isNotEmpty && water == null)
                   // SelectionArea, not SelectableText: screen readers read
                   // plain text, not a read-only text field. Its own node,
                   // so it is not merged with the sources button below.
                   Semantics(
                     container: true,
                     child: SelectionArea(
-                      child: Text(t, style: theme.textTheme.bodyLarge),
+                      child: Text(text, style: theme.textTheme.bodyLarge),
                     ),
                   ),
                 if (grounded && done) ..._notes(theme, l),
@@ -211,7 +214,7 @@ class AnswerCard extends StatelessWidget {
                     labelOf: _labelOf,
                     onTap: () => _showSources(context, sources),
                   ),
-                if (done && _reportText.isNotEmpty)
+                if (done && _reportText(false).isNotEmpty)
                   TextButton.icon(
                     style: TextButton.styleFrom(
                       padding: EdgeInsets.zero,
@@ -248,7 +251,8 @@ class AnswerCard extends StatelessWidget {
 
   /// What a report holds. Empty for the app's own notes, which are not AI
   /// answers.
-  String get _reportText => answer.fromGuides ? reportTextOf(answer) : '';
+  String _reportText(bool withQuestion) =>
+      answer.fromGuides ? reportTextOf(answer, withQuestion: withQuestion) : '';
 
   /// Passages to list under "Sources": the cited ones, or all found ones
   /// when the answer only had related material.
@@ -258,7 +262,7 @@ class AnswerCard extends StatelessWidget {
     }
     // The passage the app's calculation takes its figure from, too.
     final calculated = answer.waterTotal?.passage;
-    if (answer.saysNoSource) return [?calculated];
+    if (answer.saysNoSource && calculated == null) return const [];
     return [
       for (final n in {...answer.citedNumbers, ?calculated}.toList()..sort())
         if (n >= 1 && n <= answer.hits.length) n,
@@ -268,9 +272,14 @@ class AnswerCard extends StatelessWidget {
   /// Short notes when the answer is not fully backed by the sources.
   List<Widget> _notes(ThemeData theme, AppLocalizations l) => [
     // Only the app's calculation is shown: nothing of the AI's to note.
-    if (answer.waterTotal != null && _shownText.isEmpty)
-      ...[]
-    else if (answer.relatedOnly)
+    if (answer.waterTotal != null) ...[
+      if (_shownText.isNotEmpty) ...[
+        if (showsGap(answer))
+          _note(theme, l.answerPartlyCovered, Icons.warning_amber),
+        if (!answer.isGrounded)
+          _note(theme, l.answerUnchecked, Icons.warning_amber),
+      ],
+    ] else if (answer.relatedOnly)
       _note(theme, l.answerRelatedOnly, Icons.info_outline)
     else if (answer.saysNoSource || answer.hits.isEmpty)
       _note(theme, l.answerNotCovered, Icons.info_outline)

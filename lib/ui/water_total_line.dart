@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/lang.dart';
 import '../knowledge/grounded_answer.dart';
+import '../knowledge/water_text.dart';
 import '../knowledge/water_total.dart';
 import '../l10n/app_localizations.dart';
 import 'answer_text.dart';
@@ -32,11 +33,45 @@ AppLocalizations textsFor(GroundedAnswer a) {
 
 /// The AI's text of [a] as shown everywhere: without citation marks and
 /// repeated safety lines ([shownAnswer]). Next to an amount the app
-/// calculated, also without the AI's own other totals, and without "no
-/// answer in the sources", as the app's line is one.
-/// [done] is false while words still arrive.
-String shownTextOf(GroundedAnswer a, {bool done = true}) =>
-    _shown(a, a.text, done: done);
+/// calculated, also without the AI's own wrong ones ([withoutWrongAmounts]).
+/// [done] is false while words still arrive. Kept until the text changes.
+String shownTextOf(GroundedAnswer a, {bool done = true}) {
+  final w = a.waterTotal;
+  if (w == null) return shownAnswer(a.text, a.alerts);
+  final before = _shown[a];
+  if (before != null &&
+      before.text == a.text &&
+      before.done == done &&
+      identical(before.water, w)) {
+    return before.shown;
+  }
+  final shown = _withoutWrong(a, w, a.text, done: done);
+  _shown[a] = (text: a.text, done: done, water: w, shown: shown);
+  return shown;
+}
+
+final _shown =
+    Expando<({String text, bool done, WaterTotal water, String shown})>();
+
+String _withoutWrong(
+  GroundedAnswer a,
+  WaterTotal w,
+  String text, {
+  bool done = true,
+}) => withoutWrongAmounts(
+  shownAnswer(text, a.alerts),
+  w,
+  // The sources listed under the answer: the user can look there.
+  passages: [
+    for (final n in {...a.citedNumbers, w.passage})
+      if (n >= 1 && n <= a.hits.length) ...{
+        a.hits[n - 1].passage.textIn(a.lang),
+        a.hits[n - 1].passage.text,
+      },
+  ],
+  noSource: AnswerTexts.allNoSource,
+  done: done,
+);
 
 /// Whether to note that the guides cover only a part: by the text as shown,
 /// when the app's calculation gives what the AI said was missing.
@@ -44,33 +79,21 @@ bool showsGap(GroundedAnswer a) =>
     a.admitsGap &&
     (a.waterTotal == null || GroundedAnswer.gapIn(shownTextOf(a)));
 
-/// What a report of [a] holds: the app's calculation, if any, and the AI's
-/// text, both as shown, without a technical error.
-String reportTextOf(GroundedAnswer a) {
-  final text = _shown(a, a.text.split(answerErrorMark).first).trim();
+/// What a report of [a] holds: the AI's text as shown, without a technical
+/// error. With [withQuestion], also the app's calculation above it: it
+/// repeats the people and days of the question. When it is all there is,
+/// only its label goes along.
+String reportTextOf(GroundedAnswer a, {required bool withQuestion}) {
+  final full = a.text.split(answerErrorMark).first;
   final w = a.waterTotal;
-  if (w == null) return text;
+  if (w == null) return shownAnswer(full, a.alerts).trim();
+  final text = _withoutWrong(a, w, full);
   final l = textsFor(a);
   return [
-    l.waterTotalLabel,
-    l.waterSum(w),
+    if (withQuestion || text.isEmpty) l.waterTotalLabel,
+    if (withQuestion) l.waterSum(w),
     if (text.isNotEmpty) text,
   ].join('\n');
-}
-
-String _shown(GroundedAnswer a, String full, {bool done = true}) {
-  final text = shownAnswer(full, a.alerts);
-  final w = a.waterTotal;
-  if (w == null) return text;
-  if (a.saysNoSource) return '';
-  return w.withoutOtherTotals(
-    text,
-    a.question,
-    a.hits,
-    lang: a.lang,
-    userRegion: a.userRegion,
-    done: done,
-  );
 }
 
 /// The app's own calculation, set apart from the AI's text below it.

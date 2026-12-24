@@ -331,6 +331,11 @@ class _AskPageState extends _AskPageBase
         pinnedKey: _baseKeyUsed,
         keyTrusted: keyTrusted,
         settings: widget.settings,
+        userRegion: () => UserRegion.current(
+          widget.settings,
+          widget.map,
+          mockLocation: DevFlags.mockLocation,
+        ),
         onError: (e) => _log({
           'event': e is BadAnswerSignature
               ? 'base_answer_bad_signature'
@@ -341,12 +346,6 @@ class _AskPageState extends _AskPageBase
       baseRefused = refused;
       if (remote != null) {
         try {
-          remote.userRegion = await UserRegion.current(
-            widget.settings,
-            widget.map,
-            mockLocation: DevFlags.mockLocation,
-          );
-          if (!mounted) return;
           setState(() {
             final i = thread.entries.indexOf(placeholder);
             // The conversation may have been cleared meanwhile.

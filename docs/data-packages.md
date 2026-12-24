@@ -33,20 +33,31 @@ people × days. Without a number of days it gives the amount per day.
 
 - **The figure** is read from the passages found for the question, never
   built into the app. Write it as 1人1日3リットル or "3 litres per person
-  per day", on a line that says it is for drinking. A range ("2 to 3
-  litres"), water for daily use, or two guides with different figures give
-  no sum. Sources from another country than the user's are not used.
-- **People and days** are read from the question. The app shows no sum
-  when they are not clear: no number of people, adults and children,
-  "4 or 5 people", months, more than 1,000 people or 31 days, or water for
-  something else than drinking at home or in a shelter.
-- **The AI** gets the sum as a fact to repeat. A sentence of its answer
-  with litres that are neither in the question, a local passage nor the
-  sum is not shown; nor is one with another number of bottles, or one
-  that says the sources give no amount.
-- **Nothing is stored or sent for it.** The sum is worked out where an
-  answer is shown, so it also appears in saved conversations and in
-  answers from a base.
+  per day", on a line that says it is for drinking. Only a plain amount of
+  2 to 5 litres counts. A range, a limit ("up to", 以上), a negation, a
+  line or heading about children or soldiers, water for daily use, or two
+  different figures give no sum. Sources from another country than the
+  user's are not used.
+- **People and days** are read by an allow-list
+  (`lib/knowledge/water_question.dart`): the app must know every word of
+  the question. It knows one number of people, one number of days or
+  weeks, words for water, asking, storing and the household, and little
+  more. Any other word ("and grandma", "3 groups of", ミルク) means no sum,
+  because it could change the amount. So do more than 200 characters, more
+  than 1,000 people and more than 31 days. Some plain questions get no sum
+  because of this; that is intended.
+- **The AI** gets the sum as a fact to repeat. Next to the sum, the app
+  leaves out a sentence of the AI's (`lib/knowledge/water_text.dart`) when
+  it gives litres, millilitres, gallons or bottles that are wrong for these
+  people and days and are not in a source listed under the answer. It also
+  leaves out a sentence that says the sources give no amount, unless that
+  sentence gives advice. An AI text over 4,000 characters is shown whole.
+- **What is stored and sent.** The sum is worked out where an answer is
+  shown, so it also appears in saved conversations and in answers from a
+  base, and is not part of what a base sends to the app. With an answer
+  that has a sum, a saved conversation keeps the user's country (`JP`), to
+  know which sources are from abroad. Conversations saved without it show
+  no sum. A report includes the sum only when the question is sent too.
 
 ## Signing and trust
 

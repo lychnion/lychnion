@@ -146,17 +146,37 @@ class GroundedAnswer {
   String text = '';
   AnswerStats? stats;
 
-  /// Where the user is, as for the search: sources from abroad are not
-  /// used for [waterTotal].
-  String userRegion = 'JP';
+  /// Where the user was when it was answered (ISO 3166), to tell a source
+  /// from abroad; null when not known, as for conversations saved before
+  /// this was kept: then there is no [waterTotal].
+  String? userRegion;
 
   /// The amount of water the question asks for, multiplied by the app from
   /// a guide's figure (never by the model); null for most questions.
   /// Worked out from the question and the passages, so saved answers and
-  /// those from a base have it too.
-  WaterTotal? get waterTotal => fromGuides
-      ? WaterTotal.of(question, hits, lang: lang, userRegion: userRegion)
-      : null;
+  /// those from a base have it too. Kept until the passages change: the
+  /// card asks for it at every build.
+  WaterTotal? get waterTotal {
+    final region = userRegion;
+    if (!fromGuides || region == null) return null;
+    final now = (hits, hits.length, region);
+    if (_waterFrom case final before?
+        when identical(before.$1, now.$1) &&
+            before.$2 == now.$2 &&
+            before.$3 == now.$3) {
+      return _water;
+    }
+    _waterFrom = now;
+    return _water = WaterTotal.of(
+      question,
+      hits,
+      lang: lang,
+      userRegion: region,
+    );
+  }
+
+  WaterTotal? _water;
+  (List<Hit>, int, String)? _waterFrom;
 
   /// Passage numbers (1-based, as given to the model) that the answer cites:
   /// [1], [1][2], and also [1, 2] or [1、2] (seen on the Pixel 5a).

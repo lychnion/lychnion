@@ -63,6 +63,11 @@ Phones do not answer each other's questions: phones are too slow for that.
 - For a question about an amount of drinking water, the page shows the
   sum the base's app calculated, above the answer, like the app does
   ([Amounts of drinking water](data-packages.md#amounts-of-drinking-water)).
+  Its source is listed, and the note about sources not checked counts it.
+  A phone with the app works out the sum itself, from the passages the
+  base sent and the phone's own region. It has not checked those passages,
+  so the sum stands under the same line as the rest of the answer: the
+  base's name, and the caveat when the app could not check the base.
 - Opening the page by itself when a phone joins the Wi-Fi is planned
   ([#3](https://github.com/lychnion/lychnion/issues/3)).
 

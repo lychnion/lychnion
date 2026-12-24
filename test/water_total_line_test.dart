@@ -7,6 +7,7 @@ import 'package:lychnion/app/text_delegates.dart';
 import 'package:lychnion/app/theme.dart';
 import 'package:lychnion/base/base_protocol.dart';
 import 'package:lychnion/base/base_web.dart';
+import 'package:lychnion/download/publisher_label.dart' show PublisherCheck;
 import 'package:lychnion/knowledge/grounded_answer.dart';
 import 'package:lychnion/knowledge/knowledge_package.dart';
 import 'package:lychnion/knowledge/retriever.dart';
@@ -29,6 +30,7 @@ void main() {
 
   GroundedAnswer ja([String text = '1人1日3リットルが目安です [1]。合計は12リットルです [1]。']) =>
       GroundedAnswer('4人で3日分の水はどれくらい？', lang: 'ja')
+        ..userRegion = 'JP'
         ..hits = [Hit(guide, 1)]
         ..text = text;
   GroundedAnswer en([
@@ -38,6 +40,7 @@ void main() {
           'How much water for four people for three days?',
           lang: 'en',
         )
+        ..userRegion = 'JP'
         ..hits = [Hit(guide, 1)]
         ..text = text;
 
@@ -114,12 +117,31 @@ void main() {
       await t.pumpWidget(const SizedBox());
     });
 
+    testWidgets('$lang: still waiting until a sentence is complete', (t) async {
+      final text = a().text;
+      final first = text.indexOf(RegExp(r'[。.]')) + 1;
+      await pump(t, a(text.substring(0, 6)), done: false);
+      expect(find.text(sum), findsOneWidget);
+      expect(find.byType(AnswerWaiting), findsOneWidget);
+      await pump(t, a('${text.substring(0, first)} 12'), done: false);
+      expect(find.byType(AnswerWaiting), findsNothing);
+      expect(find.text(kept), findsOneWidget);
+      expect(find.textContaining('12'), findsNothing);
+      await t.pumpWidget(const SizedBox());
+    });
+
     test('$lang: in a report, above the AI\'s text', () {
-      expect(reportTextOf(a()), '$label\n$sum\n$kept');
+      expect(reportTextOf(a(), withQuestion: true), '$label\n$sum\n$kept');
       expect(
-        reportTextOf(a()..text = '$kept$answerErrorMark/private/x]'),
+        reportTextOf(
+          a()..text = '$kept$answerErrorMark/private/x]',
+          withQuestion: true,
+        ),
         '$label\n$sum\n$kept',
       );
+      // The people and days are from the question: only sent with it.
+      expect(reportTextOf(a(), withQuestion: false), kept);
+      expect(reportTextOf(a('12 L.'), withQuestion: false), label);
     });
 
     test('$lang: on a base\'s web page', () {
@@ -164,29 +186,87 @@ void main() {
     expect(w['sources'], hasLength(1));
   });
 
+  test('advice after "no answer" stays', () {
+    expect(shownTextOf(ja('資料に答えがありません。水を備えましょう。')), '水を備えましょう。');
+  });
+
+  test('the web page notes when the sum is from an unchecked source', () {
+    final a = ja('備えましょう。'); // cites nothing
+    expect(webAnswer(a)['some_unchecked'], isFalse);
+    final p = guide.source;
+    final own = Source(
+      p.id,
+      p.title,
+      p.publisher,
+      p.url,
+      p.licence,
+      p.attribution,
+      label: const SourceLabel(PublisherCheck.notChecked, name: 'club'),
+    );
+    a.hits = [Hit(Passage(1, own, '', guide.text), 1)];
+    expect(a.waterTotal, isNotNull);
+    expect(webAnswer(a)['some_unchecked'], isTrue);
+  });
+
   test('a base sends the same answer as before; the phone does the sum', () {
     final wire = answerToWire(en());
     expect(jsonEncode(wire), isNot(contains('36')));
+    expect(wire.containsKey('region'), isFalse);
     final got = answerFromWire(
       jsonDecode(jsonEncode(wire)) as Map<String, dynamic>,
     );
-    expect(got.waterTotal!.total, '36');
+    expect(got.waterTotal, isNull, reason: 'the phone sets its own region');
+    expect((got..userRegion = 'JP').waterTotal!.total, '36');
   });
 
-  test('a saved answer keeps the sum, and the region it was for', () async {
-    final dir = Directory.systemTemp.createTempSync('threads_water_');
-    addTearDown(() => dir.deleteSync(recursive: true));
-    final s = ThreadStore();
-    await s.load(dir: dir);
-    s.create().entries.addAll([ja(), ja()..userRegion = 'US-CA']);
-    await s.save();
-    final again = ThreadStore();
-    await again.load(dir: dir);
-    expect(
-      [for (final a in again.recent.single.entries) a.waterTotal?.total],
-      ['36', null],
-      reason: 'the Japanese guide is a source from abroad in the US',
+  testWidgets('a base\'s caveat stands with the sum', (t) async {
+    await pump(
+      t,
+      en()
+        ..answeredBy = 'Shelter'
+        ..baseUnchecked = true,
     );
+    final l = AppLocalizations.of(t.element(find.byType(AnswerCard)));
+    expect(find.text(enSum), findsOneWidget);
+    expect(find.text(l.answerBaseUnchecked), findsOneWidget);
+  });
+
+  test(
+    'a saved answer keeps the sum; without a region there is none',
+    () async {
+      final dir = Directory.systemTemp.createTempSync('threads_water_');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final s = ThreadStore();
+      await s.load(dir: dir);
+      s.create().entries.addAll([
+        ja(),
+        ja()..userRegion = 'US-CA', // the Japanese guide is from abroad there
+        ja()..userRegion = null, // saved before the region was kept
+      ]);
+      await s.save();
+      final again = ThreadStore();
+      await again.load(dir: dir);
+      expect(
+        [for (final a in again.recent.single.entries) a.waterTotal?.total],
+        ['36', null, null],
+      );
+      expect(
+        dir
+            .listSync()
+            .whereType<File>()
+            .map((f) => f.readAsStringSync())
+            .join(),
+        isNot(contains('US-CA')),
+      );
+    },
+  );
+
+  test('worked out once, until the passages change', () {
+    final a = ja();
+    expect(identical(a.waterTotal, a.waterTotal), isTrue);
+    expect(identical(shownTextOf(a), shownTextOf(a)), isTrue);
+    a.hits = [];
+    expect(a.waterTotal, isNull);
   });
 
   test('other answers have no such line', () {
@@ -194,7 +274,7 @@ void main() {
       ..hits = [Hit(guide, 1)]
       ..text = '何度も来ます [1]。合計は12リットルです [1]。';
     expect(webAnswer(a).containsKey('calculated'), isFalse);
-    expect(reportTextOf(a), '何度も来ます。合計は12リットルです。');
+    expect(reportTextOf(a, withQuestion: false), '何度も来ます。合計は12リットルです。');
     expect(
       (GroundedAnswer(ja().question)..fromGuides = false).waterTotal,
       isNull,
