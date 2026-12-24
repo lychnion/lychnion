@@ -69,6 +69,8 @@
   form button { font: inherit; border: 0; border-radius: 24px; padding: 0 18px;
                 background: var(--harbor); color: #fff; font-weight: 700; }
   form button:disabled { opacity: .5; }
+  .spoken { position: absolute; width: 1px; height: 1px; overflow: hidden;
+            clip-path: inset(50%); white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -88,6 +90,8 @@
   <p class="card unchecked" id="unchecked">This page is not checked: anyone on this Wi-Fi could change what it shows. For shelters, routes and warnings, follow the staff, the base's screen and official alerts.</p>
   <details class="notice card"><summary id="before"></summary><ul id="notice"></ul></details>
   <div id="thread"></div>
+  <!-- Read aloud by screen readers when it changes: the place in line. -->
+  <p class="spoken" id="spoken" role="status"></p>
 </main>
 <form id="ask">
   <input id="q" autocomplete="off" maxlength="500">
@@ -134,6 +138,48 @@
     $('unchecked').textContent = T.pageUnchecked;
   }
 
+  // Asks every 2 s for this question's place in line and shows it; also
+  // tells the base that this phone still waits. Without a sign of the base
+  // for 2 minutes, or after 12, the question is given up (a browser may
+  // wait for ever). Returns how to end it.
+  function watchPlace(ticket, line, giveUp) {
+    const start = Date.now();
+    let seen = start, busy = false, said = null, saidAt = 0, over = false;
+    const timer = setInterval(async () => {
+      const now = Date.now();
+      if (now - seen > 120000 || now - start > 720000) return giveUp();
+      if (busy) return;
+      busy = true;
+      const one = new AbortController();
+      const limit = setTimeout(() => one.abort(), 5000);
+      try {
+        const r = await fetch('/place?ticket=' + ticket, { signal: one.signal });
+        const { ahead } = await r.json();
+        if (over || !Number.isInteger(ahead)) return;
+        seen = Date.now();
+        const text = T.places[ahead - 1] || T.looking;
+        line.textContent = text;
+        // Aloud at most every 10 s; that its turn has come, at once.
+        if (ahead !== said && (said !== null || ahead > 0) &&
+            (said === null || ahead === 0 || seen - saidAt >= 10000)) {
+          said = ahead; saidAt = seen;
+          $('spoken').textContent = text;
+        }
+      } catch (_) {
+        // Asked again.
+      } finally {
+        clearTimeout(limit);
+        busy = false;
+      }
+    }, 2000);
+    return () => { over = true; clearInterval(timer); };
+  }
+
+  // Random, so nobody else can ask for this place (crypto.randomUUID needs
+  // https, getRandomValues does not).
+  const newTicket = () => Array.from(crypto.getRandomValues(new Uint8Array(16)),
+    (b) => b.toString(16).padStart(2, '0')).join('');
+
   $('ask').addEventListener('submit', async (e) => {
     e.preventDefault();
     const q = $('q').value.trim();
@@ -145,20 +191,28 @@
     const thread = $('thread');
     const qd = el('div', 'q'); qd.append(el('span', null, q)); thread.append(qd);
     const card = el('div', 'card');
-    const wait = el('div', 'muted'); wait.append(el('span', 'light')); wait.append(T.looking);
+    const wait = el('div', 'muted'); wait.append(el('span', 'light')); 
+    const line = el('span', null, T.looking); wait.append(line);
     card.append(wait); thread.append(card);
     card.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    const ticket = newTicket();
+    const gone = new AbortController();
+    const stop = watchPlace(ticket, line, () => gone.abort());
+    $('spoken').textContent = '';
     try {
       const r = await fetch('/ask', {
         method: 'POST',
+        signal: gone.signal,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ question: q, lang }),
+        body: JSON.stringify({ question: q, lang, ticket }),
       });
-      if (!r.ok) throw new Error('HTTP ' + r.status);
+      if (!r.ok) throw Object.assign(new Error('HTTP ' + r.status), { status: r.status });
       const a = (await r.json()).web;
       const L = Object.assign({}, T, a.texts);
+      stop();
       card.lang = a.lang;
       card.replaceChildren();
+      $('spoken').textContent = T.answerReady;
       for (const t of a.alerts) card.append(el('div', 'alert', '⚠ ' + t));
       if (a.calculated) {
         const c = el('div', 'calc', a.calculated.label);
@@ -186,8 +240,13 @@
         if (a.some_unchecked) card.append(el('div', 'note', L.someUnchecked));
       }
     } catch (err) {
-      card.replaceChildren(el('div', null, T.error));
+      const why = err.status === 503 ? T.busy : err.status === 429 ? T.oneQuestion : T.error;
+      card.replaceChildren(el('div', null, why));
+      $('spoken').textContent = why;
+      // To ask again without typing it again.
+      if (!$('q').value) $('q').value = q;
     } finally {
+      stop();
       $('send').disabled = false;
       card.scrollIntoView({ behavior: 'smooth', block: 'end' });
     }

@@ -103,6 +103,10 @@ class GroundedAnswer {
   /// Name of the base computer that answered, if not this device.
   String? answeredBy;
 
+  /// While a base has the question: how many it answers first (0: it is on
+  /// this one), or null when not known. Only shown, never saved.
+  int? aheadInLine;
+
   /// The base that answered was not checked by its QR code: it may not be
   /// the base it says it is (anything on the Wi-Fi can answer).
   bool baseUnchecked = false;

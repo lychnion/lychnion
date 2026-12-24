@@ -23,6 +23,8 @@ import 'settings.dart';
 ///   --dart-define=SCREENSHOT_AFTER_S=20                      save a PNG of the app to Documents
 ///   --dart-define=BASE_SERVER=true                           answer phones on the local network (desktop)
 ///   --dart-define=BASE_NAME=…                                shown on phones
+///   --dart-define=BASE_QUESTIONS_PER_PHONE=100              questions one address may have waiting
+///                                                            (load tests from one computer)
 ///   --dart-define=BASE_URL=http://192.168.1.20:8642          ask this base first (phone)
 ///   --dart-define=FACTS_EDIT=true                            enter facts on the map (on with BASE_SERVER)
 ///   --dart-define=DEMO_FACTS=true                            add made-up current facts (test data)
@@ -62,6 +64,10 @@ abstract final class DevFlags {
       'SHELTER_NAME',
       defaultValue: 'Lychnion base',
     ),
+  );
+  static const baseQuestionsPerPhone = int.fromEnvironment(
+    'BASE_QUESTIONS_PER_PHONE',
+    defaultValue: 1,
   );
   static const baseUrl = String.fromEnvironment(
     'BASE_URL',

@@ -5,6 +5,7 @@ import 'package:lychnion/knowledge/grounded_answer.dart';
 import 'package:lychnion/knowledge/knowledge_package.dart';
 import 'package:lychnion/knowledge/retriever.dart';
 import 'package:lychnion/base/base_web.dart';
+import 'package:lychnion/l10n/app_localizations.dart';
 
 void main() {
   final pkg = KnowledgePackage.open('assets/packages/jp.bousai.core.sqlite');
@@ -62,5 +63,30 @@ void main() {
     expect(page, contains("el('b', null, a.calculated.sum)"));
     expect(page, contains("a.calculated ? 'quote' : null, a.shown"));
     expect(page, contains('.quote { white-space: pre-line; }'));
+  });
+
+  // lychnion/lychnion#5
+  test('the page gets a text for every place in line, in each language', () {
+    for (final locale in AppLocalizations.supportedLocales) {
+      final lang = locale.languageCode;
+      final texts =
+          webInfo(lang: lang, name: 'Test', longestLine: 24)['texts'] as Map;
+      final places = texts['places'] as List;
+      expect(places, hasLength(24));
+      expect(places.toSet(), hasLength(24));
+      expect(places[2], lookupAppLocalizations(locale).answerPlace(3));
+      for (final key in ['busy', 'oneQuestion', 'answerReady']) {
+        expect(texts[key], isNotEmpty, reason: '$lang $key');
+      }
+    }
+  });
+
+  test('every text the page uses is one the base sends', () {
+    final page = File('assets/web/base.html').readAsStringSync();
+    final texts = webInfo(lang: 'en', name: 'Test')['texts'] as Map;
+    for (final m in RegExp(r'\bT\.(\w+)').allMatches(page)) {
+      expect(texts.keys, contains(m[1]));
+    }
+    expect(page, contains('id="spoken" role="status"'));
   });
 }

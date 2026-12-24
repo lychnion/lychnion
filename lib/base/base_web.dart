@@ -27,7 +27,12 @@ AppLocalizations webTexts(String lang) => lookupAppLocalizations(
   ),
 );
 
-Map<String, Object?> webInfo({required String lang, required String name}) {
+/// [longestLine]: the most questions the base takes at once.
+Map<String, Object?> webInfo({
+  required String lang,
+  required String name,
+  int longestLine = 0,
+}) {
   final l = webTexts(lang);
   return {
     'lang': l.localeName,
@@ -59,6 +64,12 @@ Map<String, Object?> webInfo({required String lang, required String name}) {
       ],
       'base': l.answerBaseComputer(name),
       'error': l.webError,
+      'busy': l.answerBaseBusy,
+      'oneQuestion': l.webOneQuestion,
+      'answerReady': l.answerReadyAnnounce,
+      // One text for each place in line (from 1), so the page needs no
+      // plural rules.
+      'places': [for (var n = 1; n <= longestLine; n++) l.answerPlace(n)],
     },
   };
 }

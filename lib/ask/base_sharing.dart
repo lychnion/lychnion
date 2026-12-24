@@ -58,6 +58,7 @@ mixin _BaseSharing on _AskPageBase {
       // models), so phones can update here without internet.
       library: BaseLibrary(await DownloadStore.instance()),
       page: await rootBundle.loadString('assets/web/base.html'),
+      maxQuestionsPerPhone: DevFlags.baseQuestionsPerPhone,
     );
     try {
       await server.start();

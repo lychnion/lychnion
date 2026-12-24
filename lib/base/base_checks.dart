@@ -111,6 +111,7 @@ Future<GroundedAnswer?> answerFromBase(
   bool keyTrusted = true,
   String? signedKey,
   void Function(String pinnedKey)? onSigned,
+  void Function(int ahead)? onPlace,
   void Function(Object error)? onError,
 }) async {
   final GroundedAnswer a;
@@ -119,6 +120,7 @@ Future<GroundedAnswer?> answerFromBase(
       question,
       pinnedKey: pinnedKey,
       requireSignature: pinnedKey != null && signedKey == pinnedKey,
+      onPlace: onPlace,
     );
   } on Object catch (e) {
     onError?.call(e);
@@ -131,8 +133,9 @@ Future<GroundedAnswer?> answerFromBase(
 }
 
 /// What the Ask page gets from the base: its answer, or null; `refused`
-/// when that was for the answer's signature (the phone then says so).
-typedef BaseReply = ({GroundedAnswer? answer, bool refused});
+/// when that was for the answer's signature, `busy` when the base has too
+/// many questions (the phone then says so).
+typedef BaseReply = ({GroundedAnswer? answer, bool refused, bool busy});
 
 /// [answerFromBase] as the Ask page calls it: [settings] knows whether
 /// the base signs (from its QR code or an earlier answer) and remembers
@@ -144,9 +147,10 @@ Future<BaseReply> askBase(
   required AppSettings? settings,
   bool keyTrusted = true,
   required Future<String> Function() userRegion,
+  void Function(int ahead)? onPlace,
   void Function(Object error)? onError,
 }) async {
-  var refused = false;
+  var refused = false, busy = false;
   final answer = await answerFromBase(
     base,
     question,
@@ -154,13 +158,15 @@ Future<BaseReply> askBase(
     keyTrusted: keyTrusted,
     signedKey: settings?.baseSignedKey,
     onSigned: (key) => unawaited(settings?.setBaseSigned(key)),
+    onPlace: onPlace,
     onError: (e) {
       refused = refused || e is BadAnswerSignature;
+      busy = busy || e is BaseBusy;
       onError?.call(e);
     },
   );
   // The phone's own region, never the base's word: it tells which sources
   // are from abroad.
   answer?.userRegion = await userRegion();
-  return (answer: answer, refused: refused);
+  return (answer: answer, refused: refused, busy: busy);
 }

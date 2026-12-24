@@ -325,7 +325,9 @@ class _AskPageState extends _AskPageBase
         _answering = true;
         thread.entries.add(placeholder);
       });
-      final (answer: remote, :refused) = await askBase(
+      final waited = Stopwatch()..start();
+      final teller = PlaceTeller();
+      final (answer: remote, :refused, :busy) = await askBase(
         base,
         question,
         pinnedKey: _baseKeyUsed,
@@ -336,6 +338,15 @@ class _AskPageState extends _AskPageBase
           widget.map,
           mockLocation: DevFlags.mockLocation,
         ),
+        onPlace: (ahead) {
+          if (!mounted) return;
+          if (placeholder.aheadInLine != ahead) {
+            setState(() => placeholder.aheadInLine = ahead);
+          }
+          if (teller.due(ahead, waited.elapsed)) {
+            announce(context, answerPlaceMessage(placeholder));
+          }
+        },
         onError: (e) => _log({
           'event': e is BadAnswerSignature
               ? 'base_answer_bad_signature'
@@ -381,6 +392,8 @@ class _AskPageState extends _AskPageBase
             // Refused, not unreachable: say that, once.
             ..text = baseRefused
                 ? context.l10n.answerBaseRefusedNoModel
+                : busy
+                ? context.l10n.answerBaseBusy
                 : context.l10n.answerBaseUnreachable
             // A note, not an answer: no sources or "not covered" line.
             ..fromGuides = false;
