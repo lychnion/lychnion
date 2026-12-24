@@ -6,6 +6,7 @@ import '../l10n/app_localizations.dart';
 import '../knowledge/knowledge_package.dart' show Source, SourceLabel;
 import '../ui/answer_text.dart';
 import '../ui/source_label_text.dart';
+import '../ui/water_total_line.dart';
 
 /// Data for the page the base computer serves to phones without the
 /// app (assets/web/base.html): its texts in the browser's language,
@@ -72,10 +73,17 @@ Map<String, Object?> webAnswer(
   SourceLabel? Function(Source)? labelOf,
 }) {
   SourceLabel? label(Source s) => labelOf?.call(s) ?? s.label;
+  final water = a.waterTotal, quoted = a.waterPassage;
+  final cited = [
+    if (quoted != null)
+      quoted.source
+    else
+      for (final h in a.citedHits) h.passage.source,
+  ];
   final sources = {
     // By signer too: two publishers' packages may use the same source id.
     for (final al in a.alerts) _key(al.source): al.source,
-    for (final h in a.citedHits) _key(h.passage.source): h.passage.source,
+    for (final s in cited) _key(s): s,
   };
   // Labels in the answer's language, not the browser's: a Japanese
   // question on an English phone gets a Japanese answer card.
@@ -89,16 +97,25 @@ Map<String, Object?> webAnswer(
       'sources': l.answerSources,
       'someUnchecked': l.answerSourcesNotChecked(l.appName),
     },
-    'shown': a.isGrounded || a.saysNoSource
+    // The app's own sum, then the passage its figure is from; no AI text.
+    if (water != null)
+      'calculated': {'label': l.waterTotalLabel, 'sum': l.waterSum(water)},
+    'shown': quoted != null
+        ? [
+            quoted.textIn(a.lang),
+            if (quoted.showsTranslation(a.lang)) ...[
+              l.answerOurTranslation(l.appName),
+              quoted.original,
+            ],
+          ].join('\n\n')
+        : a.isGrounded || a.saysNoSource
         ? shownAnswer(a.text, a.alerts)
         : a.text,
-    'grounded': a.isGrounded,
-    'no_source': a.saysNoSource || a.hits.isEmpty,
-    'partly': a.admitsGap,
+    'grounded': water != null || a.isGrounded,
+    'no_source': water == null && (a.saysNoSource || a.hits.isEmpty),
+    'partly': water == null && a.admitsGap,
     'alerts': [for (final al in a.alerts) al.textIn(a.lang)],
-    'some_unchecked': a.citedHits.any(
-      (h) => label(h.passage.source)?.isUnchecked ?? false,
-    ),
+    'some_unchecked': cited.any((s) => label(s)?.isUnchecked ?? false),
     'sources': [
       for (final s in sources.values)
         {

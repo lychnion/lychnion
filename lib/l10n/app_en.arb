@@ -1135,6 +1135,18 @@
   "answerBaseHint": "With a base, answers take seconds",
   "answerReadyAnnounce": "The answer is ready.",
   "answerSafetyLineSpoken": "Safety warning",
+  "waterTotalLabel": "Drinking water, as a guide (calculated by the app from the source's figure)",
+  "@waterTotalLabel": {
+    "description": "Above a sum the app made itself, not the AI. The figure is only a guide value (目安)."
+  },
+  "waterTotalSum": "{rate} L × {people, plural, =1{1 person} other{{people} people}} × {days, plural, =1{1 day} other{{days} days}} = {total} L",
+  "@waterTotalSum": {"placeholders": {"rate": {"type": "String"}, "people": {"type": "int"}, "days": {"type": "int"}, "total": {"type": "String"}}},
+  "waterTotalPerDay": "{rate} L × {people, plural, =1{1 person} other{{people} people}} = {total} L a day",
+  "@waterTotalPerDay": {"placeholders": {"rate": {"type": "String"}, "people": {"type": "int"}, "total": {"type": "String"}}},
+  "waterTotalSumSpoken": "{rate} litres times {people, plural, =1{1 person} other{{people} people}} times {days, plural, =1{1 day} other{{days} days}} is {total} litres.",
+  "@waterTotalSumSpoken": {"placeholders": {"rate": {"type": "String"}, "people": {"type": "int"}, "days": {"type": "int"}, "total": {"type": "String"}}},
+  "waterTotalPerDaySpoken": "{rate} litres times {people, plural, =1{1 person} other{{people} people}} is {total} litres a day.",
+  "@waterTotalPerDaySpoken": {"placeholders": {"rate": {"type": "String"}, "people": {"type": "int"}, "total": {"type": "String"}}},
   "menuWithUpdates": "Show menu ({count, plural, =1{1 update} other{{count} updates}})",
   "@menuWithUpdates": {"placeholders": {"count": {"type": "int"}}},
   "firstStepsCountSpoken": "{done} of {total} done",

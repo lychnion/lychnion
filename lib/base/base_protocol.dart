@@ -114,8 +114,10 @@ Map<String, Object?> answerToWire(
 
 /// Rebuilds an answer received from a base. Throws [FormatException] on
 /// anything that does not look like this protocol (also a wrong type, a
-/// missing field or too many hits).
-GroundedAnswer answerFromWire(Map<String, dynamic> j) {
+/// missing field or too many hits). [asked]: the question this phone sent.
+/// It counts, not the one in the reply: the app multiplies by its people
+/// and days.
+GroundedAnswer answerFromWire(Map<String, dynamic> j, {String? asked}) {
   if (j['v'] != baseProtocolVersion) {
     throw const FormatException('unsupported base protocol');
   }
@@ -126,7 +128,7 @@ GroundedAnswer answerFromWire(Map<String, dynamic> j) {
     throw const FormatException('base answer: too many hits');
   }
   try {
-    return _answerFromWire(j);
+    return _answerFromWire(j, asked);
   } on FormatException {
     rethrow;
   } on Object {
@@ -135,11 +137,15 @@ GroundedAnswer answerFromWire(Map<String, dynamic> j) {
   }
 }
 
-GroundedAnswer _answerFromWire(Map<String, dynamic> j) {
-  final a = GroundedAnswer(j['question'] as String, lang: j['lang'] as String?)
-    ..searchQuery = j['search_query'] as String?
-    ..judgedRelevant = j['judged_relevant'] as bool?
-    ..text = j['text'] as String;
+GroundedAnswer _answerFromWire(Map<String, dynamic> j, String? asked) {
+  final a =
+      GroundedAnswer(
+          asked ?? j['question'] as String,
+          lang: j['lang'] as String?,
+        )
+        ..searchQuery = j['search_query'] as String?
+        ..judgedRelevant = j['judged_relevant'] as bool?
+        ..text = j['text'] as String;
   a.alerts = [
     for (final al in (j['alerts'] as List).cast<Map<String, dynamic>>())
       Alert(

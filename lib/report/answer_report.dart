@@ -64,8 +64,10 @@ class AnswerReport {
 
 /// The pages [a] was made from, each once.
 List<String> reportSources(GroundedAnswer a) => {
-  for (final h in a.hits)
-    '${h.passage.source.publisher}「${h.passage.source.title}」',
+  for (final p in [
+    if (a.waterPassage case final p?) p else for (final h in a.hits) h.passage,
+  ])
+    '${p.source.publisher}「${p.source.title}」',
 }.toList();
 
 enum ReportResult {

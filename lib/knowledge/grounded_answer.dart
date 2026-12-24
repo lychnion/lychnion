@@ -7,6 +7,8 @@ import 'knowledge_package.dart';
 import 'retriever.dart';
 import 'language.dart';
 import 'subjects.dart';
+import 'water_question.dart';
+import 'water_total.dart';
 
 export 'language.dart' show questionLanguage, pick;
 
@@ -142,6 +144,39 @@ class GroundedAnswer {
   String text = '';
   AnswerStats? stats;
 
+  /// Where the user was when it was answered (ISO 3166), to tell a source
+  /// from abroad; null when not known, as for conversations saved before
+  /// this was kept: then there is no [waterTotal].
+  String? userRegion;
+
+  /// The amount of water the question asks for, multiplied by the app from
+  /// a guide's figure; null for most questions. With it, the answer is this
+  /// sum and [waterPassage], and no text of the AI is shown, whatever
+  /// [text] holds (an older base may have sent one).
+  ///
+  /// Worked out from the question and the passages, so saved answers and
+  /// those from a base have it too. Kept until the passages change: the
+  /// card asks for it at every build.
+  WaterTotal? get waterTotal {
+    final region = userRegion;
+    if (!fromGuides || region == null) return null;
+    final now = (hits, hits.length, region);
+    if (_waterFrom != now) {
+      _waterFrom = now;
+      _water = WaterTotal.of(question, hits, lang: lang, userRegion: region);
+    }
+    return _water;
+  }
+
+  WaterTotal? _water;
+  (List<Hit>, int, String)? _waterFrom;
+
+  /// The passage the figure of [waterTotal] is from.
+  Passage? get waterPassage => switch (waterTotal) {
+    final w? => hits[w.passage - 1].passage,
+    null => null,
+  };
+
   /// Passage numbers (1-based, as given to the model) that the answer cites:
   /// [1], [1][2], and also [1, 2] or [1、2] (seen on the Pixel 5a).
   Set<int> get citedNumbers => {
@@ -193,6 +228,7 @@ class GroundedAnswer {
         },
     ],
     'a': text,
+    'water_total': ?waterTotal?.total,
     'cited': citedNumbers.toList()..sort(),
     'invalid_citations': invalidCitations.toList(),
     'grounded': isGrounded,
@@ -242,6 +278,19 @@ class GroundedAnswerer {
     final q = answer.question;
     final lang = answer.lang;
     final say = AnswerTexts.of(lang);
+    answer.userRegion = userRegion;
+    retriever.userRegion = userRegion;
+    hybrid?.userRegion = userRegion;
+    // An amount of water needs no model, not even to translate the
+    // question for the keyword search.
+    if (lang != 'ja' && hybrid == null && readWaterQuestion(q) != null) {
+      answer.hits = retriever.search(_waterSearch, limit: topK);
+      if (_calculated(answer)) {
+        answer.alerts = package.alerts.where((a) => a.matches(q)).toList();
+        onUpdate();
+        return;
+      }
+    }
     // Vector search is multilingual: an English question finds Japanese
     // passages as it is. Translating first cost 6-10 s on a Pixel 5a and
     // went wrong at times ("avalanche" became 「あらわせ」). Keyword search
@@ -274,8 +323,6 @@ class GroundedAnswerer {
       }
     }
     answer.alerts = alerts;
-    retriever.userRegion = userRegion;
-    hybrid?.userRegion = userRegion;
     final asked = [q, search];
     // The pages the safety lines come from lead, before pages about another
     // danger. The lines match on the hazard's own words; the search also
@@ -319,7 +366,9 @@ class GroundedAnswerer {
         for (final h in found)
           if (keep(h.passage)) h,
     ];
+    final calculated = _calculated(answer);
     onUpdate();
+    if (calculated) return;
     if (answer.hits.isEmpty) {
       // Nothing relevant in the package: do not let the model guess.
       answer.text = say.noSource;
@@ -336,6 +385,33 @@ class GroundedAnswerer {
       }
     }
     await _generate(answer, lang, say, onUpdate);
+  }
+
+  static const _waterSearch = '飲料水の備蓄は1人1日何リットル？';
+
+  /// Whether the app answers by its own sum ([GroundedAnswer.waterTotal]),
+  /// without the model. [GroundedAnswer.text] then holds the sum and the
+  /// passage for apps that do not know this kind of answer: older ones
+  /// asking this base.
+  bool _calculated(GroundedAnswer answer) {
+    final w = answer.waterTotal, p = answer.waterPassage;
+    if (w == null || p == null) return false;
+    final passage = '${p.textIn(answer.lang)} [${w.passage}]';
+    final ja = answer.lang == 'ja', days = w.days;
+    String count(int n, String one) => ja
+        ? '$n${one == 'day' ? '日' : '人'}'
+        : n == 1
+        ? '1 $one'
+        : '$n ${one == 'day' ? 'days' : 'people'}';
+    final sum =
+        '${w.rate} L × ${count(w.people, 'person')}'
+        '${days == null ? '' : ' × ${count(days, 'day')}'} = '
+        '${ja && days == null ? '1日' : ''}${w.total} L'
+        '${!ja && days == null ? ' a day' : ''}';
+    answer.text =
+        '${ja ? '目安（アプリが計算）' : 'As a guide, calculated by the app'}: '
+        '$sum\n\n$passage';
+    return true;
   }
 
   Future<void> _generate(

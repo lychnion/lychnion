@@ -331,6 +331,11 @@ class _AskPageState extends _AskPageBase
         pinnedKey: _baseKeyUsed,
         keyTrusted: keyTrusted,
         settings: widget.settings,
+        userRegion: () => UserRegion.current(
+          widget.settings,
+          widget.map,
+          mockLocation: DevFlags.mockLocation,
+        ),
         onError: (e) => _log({
           'event': e is BadAnswerSignature
               ? 'base_answer_bad_signature'

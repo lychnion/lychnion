@@ -12,14 +12,15 @@ class ReportSheet extends StatefulWidget {
   const ReportSheet({
     super.key,
     required this.answer,
-    required this.shownText,
+    required this.textOf,
     this.send = sendAnswerReport,
   });
 
   final GroundedAnswer answer;
 
-  /// The answer as the user saw it.
-  final String shownText;
+  /// The answer as the user saw it, given whether the question goes along
+  /// (what the app adds from the question then does too).
+  final String Function(bool withQuestion) textOf;
 
   /// For tests; the relay otherwise.
   final Future<ReportResult> Function(AnswerReport) send;
@@ -28,14 +29,14 @@ class ReportSheet extends StatefulWidget {
   static Future<void> open(
     BuildContext context,
     GroundedAnswer answer,
-    String shownText,
+    String Function(bool withQuestion) textOf,
   ) => showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
     builder: (_) => InLanguage(
       lang: answer.lang,
-      child: ReportSheet(answer: answer, shownText: shownText),
+      child: ReportSheet(answer: answer, textOf: textOf),
     ),
   );
 
@@ -67,7 +68,7 @@ class _ReportSheetState extends State<ReportSheet> {
     final result = await widget.send(
       AnswerReport(
         reason: _reason!,
-        answer: widget.shownText,
+        answer: widget.textOf(_withQuestion),
         lang: a.lang,
         fromBase: a.answeredBy != null,
         question: _withQuestion ? a.question : null,
@@ -196,7 +197,7 @@ class _ReportSheetState extends State<ReportSheet> {
                 const SizedBox(height: 8),
               ],
               Text(l.reportAnswerLabel, style: muted),
-              Text(widget.shownText),
+              Text(widget.textOf(_withQuestion)),
               if (sources.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 Text(l.answerSources, style: muted),

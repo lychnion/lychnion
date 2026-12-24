@@ -9,7 +9,7 @@ import '../facts/fact.dart';
 import '../facts/fact_view.dart';
 import '../knowledge/grounded_answer.dart';
 import '../knowledge/knowledge_package.dart'
-    show Alert, Source, SourceLabel, foreignLabel;
+    show Alert, Passage, Source, SourceLabel, foreignLabel;
 import '../l10n/app_localizations.dart';
 import '../map/hazard_detect.dart';
 import '../map/map_labels.dart';
@@ -19,33 +19,29 @@ import '../report/report_sheet.dart';
 import 'answer_text.dart';
 import 'source_label_text.dart';
 import 'source_link.dart';
+import 'water_total_line.dart';
 import '../app/brand.dart';
 import 'breathing_light.dart';
 import 'help_screen.dart';
 
-/// What screen readers say when [a] has finished: "The answer is ready"
-/// and its first safety line (the key message), in the answer's language.
+/// What screen readers say when [a] has finished: "The answer is ready",
+/// its first safety line (the key message) and the amount of water the app
+/// calculated, in the answer's language.
 /// Said by whoever answers (AskPage), when the answer is complete.
 String answerReadyMessage(GroundedAnswer a) {
-  final l = _textsFor(a);
+  final l = textsFor(a);
   return [
     l.answerReadyAnnounce,
     if (a.alerts.isNotEmpty) a.alerts.first.textIn(a.lang),
+    if (a.waterTotal case final w?)
+      '${l.waterTotalLabel} ${l.waterSumSpoken(w)}',
   ].join(' ');
 }
 
 /// What screen readers say when [a] ended without an answer (the base
 /// could not be reached, or the model failed).
 String answerFailedMessage(GroundedAnswer a) =>
-    _textsFor(a).answerFailedAnnounce;
-
-/// App texts in the answer's language (English when the app has none).
-AppLocalizations _textsFor(GroundedAnswer a) {
-  final supported = AppLocalizations.supportedLocales.any(
-    (l) => l.languageCode == a.lang,
-  );
-  return lookupAppLocalizations(Locale(supported ? a.lang : 'en'));
-}
+    textsFor(a).answerFailedAnnounce;
 
 /// One question with its safety lines, answer and the sources it cites.
 /// Its texts follow the question's language, not the app's.
@@ -87,6 +83,7 @@ class AnswerCard extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final s = answer.stats;
+    final water = answer.waterTotal;
     final thinking = !done && answer.text.isEmpty;
     final sources = done && grounded ? _sourceNumbers() : const <int>[];
     return Column(
@@ -175,7 +172,16 @@ class AnswerCard extends StatelessWidget {
                 for (final a in answer.alerts)
                   SafetyLine(alert: a, lang: answer.lang),
                 const SizedBox(height: 12),
-                if (thinking)
+                if (water != null) ...[
+                  WaterTotalLine(water),
+                  const SizedBox(height: 14),
+                  Text(
+                    _titleOf(answer.waterPassage!),
+                    style: theme.textTheme.titleSmall,
+                  ),
+                  const SizedBox(height: 6),
+                  ..._passageText(theme, answer.waterPassage!, l),
+                ] else if (thinking)
                   AnswerWaiting(answer: answer)
                 else if (_shownText case final t when t.isNotEmpty)
                   // SelectionArea, not SelectableText: screen readers read
@@ -197,7 +203,7 @@ class AnswerCard extends StatelessWidget {
                     labelOf: _labelOf,
                     onTap: () => _showSources(context, sources),
                   ),
-                if (done && _reportText.isNotEmpty)
+                if (done && _reportText(false).isNotEmpty)
                   TextButton.icon(
                     style: TextButton.styleFrom(
                       padding: EdgeInsets.zero,
@@ -232,18 +238,20 @@ class AnswerCard extends StatelessWidget {
   /// repeat a safety line shown above (the full text is kept for checks).
   String get _shownText => shownAnswer(answer.text, answer.alerts);
 
-  /// What a report holds: the AI's answer as shown, without a technical
-  /// error. Empty for the app's own notes, which are not AI answers.
-  String get _reportText => answer.fromGuides
-      ? shownAnswer(
-          answer.text.split(answerErrorMark).first,
-          answer.alerts,
-        ).trim()
-      : '';
+  /// What a report holds: the answer as shown, without a technical error.
+  /// Empty for the app's own notes, which are not answers.
+  String _reportText(bool withQuestion) => !answer.fromGuides
+      ? ''
+      : waterReport(answer, withQuestion: withQuestion) ??
+            shownAnswer(
+              answer.text.split(answerErrorMark).first,
+              answer.alerts,
+            ).trim();
 
   /// Passages to list under "Sources": the cited ones, or all found ones
   /// when the answer only had related material.
   List<int> _sourceNumbers() {
+    if (answer.waterTotal case final w?) return [w.passage];
     if (answer.relatedOnly) {
       return [for (var n = 1; n <= answer.hits.length; n++) n];
     }
@@ -256,7 +264,9 @@ class AnswerCard extends StatelessWidget {
 
   /// Short notes when the answer is not fully backed by the sources.
   List<Widget> _notes(ThemeData theme, AppLocalizations l) => [
-    if (answer.relatedOnly)
+    if (answer.waterTotal != null)
+      ...[] // Nothing of the AI's to note.
+    else if (answer.relatedOnly)
       _note(theme, l.answerRelatedOnly, Icons.info_outline)
     else if (answer.saysNoSource || answer.hits.isEmpty)
       _note(theme, l.answerNotCovered, Icons.info_outline)
@@ -341,10 +351,7 @@ class AnswerCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: Text(
-                    '${p.source.publisher}「${p.source.title}」',
-                    style: theme.textTheme.titleSmall,
-                  ),
+                  child: Text(_titleOf(p), style: theme.textTheme.titleSmall),
                 ),
                 if (foreignLabel(p.source, 'JP', lang: lang) case final f?)
                   Padding(
@@ -377,34 +384,7 @@ class AnswerCard extends StatelessWidget {
                   ),
                 ),
             const SizedBox(height: 10),
-            // English readers see a translated passage in its original;
-            // Japanese readers see our translation, the original one tap away.
-            Semantics(
-              container: true,
-              child: SelectionArea(
-                child: Text(p.textIn(lang), style: theme.textTheme.bodyMedium),
-              ),
-            ),
-            if (p.translated && p.textIn(lang) == p.text)
-              Theme(
-                data: theme.copyWith(dividerColor: Colors.transparent),
-                child: ExpansionTile(
-                  tilePadding: EdgeInsets.zero,
-                  childrenPadding: const EdgeInsets.only(bottom: 8),
-                  title: Text(
-                    l.answerOurTranslation(l.appName),
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  children: [
-                    SelectableText(
-                      p.original!,
-                      style: theme.textTheme.bodySmall,
-                    ),
-                  ],
-                ),
-              ),
+            ..._passageText(theme, p, l),
             const SizedBox(height: 10),
             SourceLink(
               source: p.source,
@@ -424,6 +404,36 @@ class AnswerCard extends StatelessWidget {
       ),
     );
   }
+
+  String _titleOf(Passage p) => '${p.source.publisher}「${p.source.title}」';
+
+  List<Widget> _passageText(ThemeData theme, Passage p, AppLocalizations l) => [
+    // English readers see a translated passage in its original;
+    // Japanese readers see our translation, the original one tap away.
+    Semantics(
+      container: true,
+      child: SelectionArea(
+        child: Text(p.textIn(answer.lang), style: theme.textTheme.bodyMedium),
+      ),
+    ),
+    if (p.showsTranslation(answer.lang))
+      Theme(
+        data: theme.copyWith(dividerColor: Colors.transparent),
+        child: ExpansionTile(
+          tilePadding: EdgeInsets.zero,
+          childrenPadding: const EdgeInsets.only(bottom: 8),
+          title: Text(
+            l.answerOurTranslation(l.appName),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          children: [
+            SelectableText(p.original!, style: theme.textTheme.bodySmall),
+          ],
+        ),
+      ),
+  ];
 
   /// Nearest emergency evacuation site for the hazard the question is about.
   List<Widget> _whereToGo(ThemeData theme, AppLocalizations l) {

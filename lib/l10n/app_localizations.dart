@@ -3027,6 +3027,36 @@ abstract class AppLocalizations {
   /// **'Safety warning'**
   String get answerSafetyLineSpoken;
 
+  /// Above a sum the app made itself, not the AI. The figure is only a guide value (目安).
+  ///
+  /// In en, this message translates to:
+  /// **'Drinking water, as a guide (calculated by the app from the source\'s figure)'**
+  String get waterTotalLabel;
+
+  /// No description provided for @waterTotalSum.
+  ///
+  /// In en, this message translates to:
+  /// **'{rate} L × {people, plural, =1{1 person} other{{people} people}} × {days, plural, =1{1 day} other{{days} days}} = {total} L'**
+  String waterTotalSum(String rate, int people, int days, String total);
+
+  /// No description provided for @waterTotalPerDay.
+  ///
+  /// In en, this message translates to:
+  /// **'{rate} L × {people, plural, =1{1 person} other{{people} people}} = {total} L a day'**
+  String waterTotalPerDay(String rate, int people, String total);
+
+  /// No description provided for @waterTotalSumSpoken.
+  ///
+  /// In en, this message translates to:
+  /// **'{rate} litres times {people, plural, =1{1 person} other{{people} people}} times {days, plural, =1{1 day} other{{days} days}} is {total} litres.'**
+  String waterTotalSumSpoken(String rate, int people, int days, String total);
+
+  /// No description provided for @waterTotalPerDaySpoken.
+  ///
+  /// In en, this message translates to:
+  /// **'{rate} litres times {people, plural, =1{1 person} other{{people} people}} is {total} litres a day.'**
+  String waterTotalPerDaySpoken(String rate, int people, String total);
+
   /// No description provided for @menuWithUpdates.
   ///
   /// In en, this message translates to:

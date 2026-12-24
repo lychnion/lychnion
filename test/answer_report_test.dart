@@ -199,7 +199,7 @@ void main() {
           Scaffold(
             body: ReportSheet(
               answer: answer(),
-              shownText: 'One wave only.',
+              textOf: (_) => 'One wave only.',
               send: (r) async {
                 sent.add(r);
                 return results.removeAt(0);
@@ -260,6 +260,41 @@ void main() {
       expect(find.textContaining('Thank you'), findsOneWidget);
     });
 
+    testWidgets('what comes from the question goes only with it', (t) async {
+      final sent = <AnswerReport>[];
+      t.view.physicalSize = const Size(1080, 4800);
+      t.view.devicePixelRatio = 3;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(
+        app(
+          Scaffold(
+            body: ReportSheet(
+              answer: answer(),
+              textOf: (q) => q ? '36 L. Store it.' : 'Store it.',
+              send: (r) async {
+                sent.add(r);
+                return ReportResult.offline;
+              },
+            ),
+          ),
+        ),
+      );
+      await t.tap(find.text('Wrong or dangerous advice'));
+      await t.pump();
+      expect(find.text('Store it.'), findsOneWidget);
+      await t.tap(find.text('Send'));
+      await t.pumpAndSettle();
+      await t.tap(find.byType(Switch));
+      await t.pump();
+      expect(find.text('36 L. Store it.'), findsOneWidget);
+      await t.tap(find.text('Send'));
+      await t.pumpAndSettle();
+      expect(
+        [for (final r in sent) r.answer],
+        ['Store it.', '36 L. Store it.'],
+      );
+    });
+
     testWidgets('closing while sending says it may still arrive', (t) async {
       final pending = Completer<ReportResult>();
       var calls = 0;
@@ -273,7 +308,7 @@ void main() {
                   isScrollControlled: true,
                   builder: (_) => ReportSheet(
                     answer: answer()..answeredBy = 'Shelter',
-                    shownText: 'One wave only.',
+                    textOf: (_) => 'One wave only.',
                     send: (r) {
                       calls++;
                       expect(r.fromBase, isTrue);
@@ -324,7 +359,7 @@ void main() {
                 resizeToAvoidBottomInset: false,
                 body: ReportSheet(
                   answer: answer(),
-                  shownText: 'One wave only.',
+                  textOf: (_) => 'One wave only.',
                   send: (_) async => result,
                 ),
               ),
@@ -373,7 +408,7 @@ void main() {
       await t.tap(find.text('Report this answer'));
       await t.pumpAndSettle();
       final sheet = t.widget<ReportSheet>(find.byType(ReportSheet));
-      expect(sheet.shownText, 'One wave');
+      expect(sheet.textOf(true), 'One wave');
     });
 
     testWidgets('opens from a finished answer only', (t) async {

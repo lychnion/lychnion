@@ -349,6 +349,7 @@ void main() {
           pinnedKey: signer.publicKeyText,
           settings: s,
           onError: errors.add,
+          userRegion: () async => 'JP',
         );
         expect(r.answer, isNull);
         expect(r.refused, isTrue);
@@ -366,6 +367,7 @@ void main() {
             '津波は一回だけですか？',
             pinnedKey: signer.publicKeyText,
             settings: s,
+            userRegion: () async => 'JP',
           );
           final first = await ask();
           expect(first.answer!.baseUnsigned, isFalse);
@@ -378,6 +380,17 @@ void main() {
         },
       );
 
+      test('the answer gets the region of this phone', () async {
+        final r = await askBase(
+          direct(),
+          '津波は一回だけですか？',
+          pinnedKey: signer.publicKeyText,
+          settings: await settings(),
+          userRegion: () async => 'US-CA',
+        );
+        expect(r.answer!.userRegion, 'US-CA');
+      });
+
       test('the pinned key is the one checked', () async {
         final s = await settings();
         final r = await askBase(
@@ -385,6 +398,7 @@ void main() {
           '津波は一回だけですか？',
           pinnedKey: other.publicKeyText,
           settings: s,
+          userRegion: () async => 'JP',
         );
         expect(r.answer, isNull);
         expect(r.refused, isTrue);
@@ -402,6 +416,7 @@ void main() {
           '津波は？',
           pinnedKey: signer.publicKeyText,
           settings: await settings(),
+          userRegion: () async => 'JP',
         );
         expect(r.answer, isNull);
         expect(r.refused, isFalse);

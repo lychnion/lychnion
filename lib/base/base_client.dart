@@ -92,7 +92,7 @@ class BaseClient {
       timeout: const Duration(minutes: 2),
       maxBytes: maxBodyBytes,
     );
-    final answer = answerFromWire(j);
+    final answer = answerFromWire(j, asked: question);
     if (pinnedKey == null) return answer;
     switch (await checkAnswerSignature(
       header: signature,
