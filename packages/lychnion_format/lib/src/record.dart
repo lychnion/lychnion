@@ -165,6 +165,13 @@ class RecordFile {
 class PackageRecord {
   PackageRecord._(this.json, this.files);
 
+  /// The only record format this version reads. Every record of format 1 is
+  /// free to share, whatever other fields it has. A record of any other
+  /// format is refused here, in [PackageRecord.fromJson], so it is neither
+  /// installed nor passed on; restricted items rely on that
+  /// (docs/distribution.md, "Which items may be passed on").
+  static const format = 1;
+
   /// The whole record as published, signature included.
   final Map<String, Object?> json;
   final List<RecordFile> files;
@@ -239,7 +246,7 @@ class PackageRecord {
       return v;
     }
 
-    if (j['format'] != 1) throw FormatException('Record: unknown format');
+    if (j['format'] != format) throw FormatException('Record: unknown format');
     for (final k in ['id', 'kind', 'publisher', 'key', 'signed', 'signature']) {
       str(k);
     }

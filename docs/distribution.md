@@ -385,6 +385,7 @@ For each package version, the publisher signs a small record:
 
 ```json
 {
+  "format": 1,
   "id": "jp.outdoor.hiking",
   "version": "2026.11.1",
   "publisher": "lychnion",
@@ -399,6 +400,37 @@ For each package version, the publisher signs a small record:
 A record stays valid wherever it is copied. A catalog is then just a list
 of records, so a node can carry packages of several publishers **without
 re-signing them**.
+
+#### Which items may be passed on
+
+- **Every format 1 record is free to share.** Phones nearby, bases, USB
+  sticks and nodes may pass the item on, and no field in the record
+  changes that. The licence of the content still applies.
+- **A restricted item (paid, encrypted or not to be passed on) never uses
+  format 1.** It needs a record format that apps already in use do not
+  know. They skip such a record, whoever signed it: they do not install
+  it and do not pass it on.
+- **Never mark a restriction only with a new field in a format 1 record.**
+  Apps ignore fields they do not know, so they would install the item and
+  share it.
+- **Emergency packages and safety lines are never restricted.** That
+  covers the guides built into the app, every guide with safety lines, and
+  maps with evacuation sites or tsunami inundation. An answer to a hazard
+  question never depends on a restricted item. An app that learns a
+  restricted format must refuse a record that breaks this.
+- **A version once shared stays free.** A later version can be restricted,
+  but copies of the format 1 version may still be passed on.
+
+No restricted format exists today, and no date is set for one. The
+check is in one place, `PackageRecord.fromJson`: it reads format 1 only.
+Two things to know before a restricted format is added:
+
+- The headless node's `serve` sends its folder as it is. A record of
+  another format copied in by hand is served, and apps that do not know
+  the format skip it.
+- `pull`, and "Copy to a USB stick", write a catalog of the records they
+  can read. A record of another format in that folder is left out and its
+  files are removed.
 
 ### Node
 
