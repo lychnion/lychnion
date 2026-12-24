@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:url_launcher/url_launcher.dart';
 
+import '../base/base_sheet.dart';
 import '../ui/help_screen.dart';
 import '../ui/open_link.dart';
 
@@ -123,7 +124,10 @@ class SettingsScreen extends StatelessWidget {
             if (region != null)
               _Group(title: l.settingsRegion, children: [region!]),
             if (base != null)
-              _Group(title: l.settingsBase, children: [base!, ?trustedBases]),
+              _Group(
+                title: l.settingsBase,
+                children: [base!, ?trustedBases, const BaseSheetTile()],
+              ),
             _Group(
               title: l.settingsOfflineData,
               children: [

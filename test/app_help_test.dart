@@ -12,7 +12,7 @@ void main() {
 
   test('the help package has every topic in Japanese and English', () {
     expect(help.id, 'app.help');
-    expect(help.sources, hasLength(9));
+    expect(help.sources, hasLength(10));
     expect(help.passages.length, greaterThan(30));
     for (final p in help.passages) {
       expect(p.textIn('en'), isNot(p.textIn('ja')), reason: p.heading);
