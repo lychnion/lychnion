@@ -17,7 +17,8 @@ The Worker uses the sender's IP address for a moment to limit how many
 reports come in (an IPv6 network counts as one sender), and does not put
 it in the email. The limits are approximate and count per Cloudflare
 location, not worldwide. Cloudflare handles the
-request and the email, so it sees both.
+request and the email, so it sees both, and keeps technical records of
+them for a limited time, including the IP address.
 
 The app counts a report as sent only on the answer `204`.
 
@@ -32,31 +33,48 @@ cd services/report && node --test
 Live at `report.lychnion.com` since 2026-12-24. A new version is deployed
 by hand from `main`; merging a pull request does not deploy it.
 
-Check the account first: `whoami` must show the one that holds
-`lychnion.com`. If it does not, sign in to that account with
-`npx wrangler@4 auth create <name>` and bind it to your folder with
-`npx wrangler@4 auth activate <name> <folder>`.
+1. From this folder, on an up-to-date `main` (rate limits need wrangler
+   4.36 or newer):
 
-From this folder (rate limits need wrangler 4.36 or newer):
+   ```bash
+   git switch main && git pull && node --test
+   ```
 
-```bash
-npx wrangler@4 whoami
-npx wrangler@4 deploy
-```
+2. Check the account. The list must hold only the account that has
+   `lychnion.com`:
 
-Then send one marked test report and check that the email arrives.
+   ```bash
+   npx wrangler@4 whoami
+   ```
 
-If the relay is set up again, for example in another account:
+   If it is another account, run `npx wrangler@4 auth create <name>`, allow
+   only the right account in the browser, and bind the sign-in to your
+   folder with `npx wrangler@4 auth activate <name> <folder>`. If the list
+   holds several accounts, set `CLOUDFLARE_ACCOUNT_ID` in your shell; do
+   not commit it.
 
-1. In Cloudflare, `lychnion.com` must have Email Routing on, and the
-   address that receives reports must be a verified destination address.
-2. If `lychnion.com` is also set up for Email Sending, turn its "Email
-   preview" off: it keeps the full text of sent emails for days.
-3. The two rate limit `namespace_id`s in `wrangler.jsonc` must not be used
-   by another Worker in the account.
-4. Deploy, then set the receiving address with
-   `npx wrangler@4 secret put REPORT_TO`. It is a secret only to keep it
-   out of this public repository.
+3. Deploy:
+
+   ```bash
+   npx wrangler@4 deploy
+   ```
+
+4. Send a report from the app with "test" in the comment, and check that
+   the email arrives.
+
+If the relay is set up again, for example in another account, first:
+
+- The `lychnion.com` zone must be in that account, with Email Routing on,
+  and the address that receives reports must be a verified destination
+  address.
+- If `lychnion.com` is also set up for Email Sending, turn its "Email
+  preview" off: it keeps the full text of sent emails for days.
+- The two rate limit `namespace_id`s in `wrangler.jsonc` must not be used
+  by another Worker in the account.
+
+Then follow the steps above. After step 3, set the receiving address with
+`npx wrangler@4 secret put REPORT_TO`; until then, sending fails and the
+app says so. It is a secret only to keep it out of this public repository.
 
 A change in what a report holds, or in who handles it, needs an update of
 the [privacy policy](https://lychnion.com/privacy/) before the app version
