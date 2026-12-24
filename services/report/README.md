@@ -16,9 +16,9 @@ if the user adds them. No name, contact details, position or ID.
 The Worker uses the sender's IP address for a moment to limit how many
 reports come in (an IPv6 network counts as one sender), and does not put
 it in the email. The limits are approximate and count per Cloudflare
-location, not worldwide. Cloudflare handles the
-request and the email, so it sees both, and keeps technical records of
-them for a limited time, including the IP address.
+location, not worldwide. Cloudflare handles the request and the email, so
+it sees both, and keeps technical records of them for a limited time,
+including the IP address.
 
 The app counts a report as sent only on the answer `204`.
 
