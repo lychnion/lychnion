@@ -290,7 +290,6 @@ class GroundedAnswerer {
         onUpdate();
         return;
       }
-      answer.hits = [];
     }
     // Vector search is multilingual: an English question finds Japanese
     // passages as it is. Translating first cost 6-10 s on a Pixel 5a and
@@ -400,7 +399,7 @@ class GroundedAnswerer {
     final days = w.days;
     answer.text =
         '${w.rate} L × ${w.people}${days == null ? '' : ' × $days'}'
-        ' = ${w.total} L [${w.passage}]\n\n'
+        ' = ${w.total} L\n\n'
         '${p.textIn(answer.lang)} [${w.passage}]';
     return true;
   }

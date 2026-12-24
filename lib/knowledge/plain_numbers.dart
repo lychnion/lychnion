@@ -1,6 +1,6 @@
 // Text and numbers as people write them, in Japanese and English.
 
-/// Lower case, with ordinary digits, letters and spaces for full-width ones.
+/// Lower case, with ordinary digits and letters for full-width ones.
 String plainText(String s) =>
     String.fromCharCodes([
       for (final r in s.runes)
@@ -8,7 +8,6 @@ String plainText(String s) =>
           r - 0xFEE0
         else
           switch (r) {
-            0x3000 || 0xA0 => 0x20,
             0x2113 => 0x6C, // ℓ
             0x2019 => 0x27, // ’
             _ => r,

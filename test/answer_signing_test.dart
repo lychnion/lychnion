@@ -349,6 +349,7 @@ void main() {
           pinnedKey: signer.publicKeyText,
           settings: s,
           onError: errors.add,
+          userRegion: () async => 'JP',
         );
         expect(r.answer, isNull);
         expect(r.refused, isTrue);
@@ -366,6 +367,7 @@ void main() {
             '津波は一回だけですか？',
             pinnedKey: signer.publicKeyText,
             settings: s,
+            userRegion: () async => 'JP',
           );
           final first = await ask();
           expect(first.answer!.baseUnsigned, isFalse);
@@ -396,6 +398,7 @@ void main() {
           '津波は一回だけですか？',
           pinnedKey: other.publicKeyText,
           settings: s,
+          userRegion: () async => 'JP',
         );
         expect(r.answer, isNull);
         expect(r.refused, isTrue);
@@ -413,6 +416,7 @@ void main() {
           '津波は？',
           pinnedKey: signer.publicKeyText,
           settings: await settings(),
+          userRegion: () async => 'JP',
         );
         expect(r.answer, isNull);
         expect(r.refused, isFalse);

@@ -70,6 +70,9 @@ void main() {
       ('4人で3日分のお水を教えてください', '3x4x3=36'),
       ('4人家族で災害に備えます。飲み水は3日分でどれくらい必要ですか？', '3x4x3=36'),
       ('Water for four people,3 days?', '3x4x3=36'),
+      ('Water for four people for 3-day supply', '3x4x3=36'),
+      ('4人で1日分の水は？', '3x4x1=12'),
+      ('We’re four. How much water for 3 days?', '3x4x3=36'),
       ('Water for thirty five people for 3 days?', '3x35x3=315'),
       ('Water for twenty-two people for 3 days?', '3x22x3=198'),
       ('How much water for four people for three days?', '3x4x3=36'),
@@ -142,6 +145,16 @@ void main() {
       'Water for four people,.5 days?',
       '4ひとりで3日分の水は？',
       '四ふたりで3日分の水は？',
+      '三四人で3日分の水は？',
+      '一一人で3日分の水は？',
+      // Two numbers of people, or a time next to "a day".
+      '4人、2人で3日分の水は？',
+      'We are four. I live alone. Water for 3 days?',
+      'How much water a day for 4 people for 3 days?',
+      // Not about water, by what it says.
+      '4人で3日分はどれくらい？',
+      '4人で0日分の水は？',
+      '7日は4人です。水はどれくらい必要？',
       'Water for four people for a week and a half?',
       'Water for 12345 people for 3 days?',
       '12345人で3日分の水は？',
@@ -292,6 +305,7 @@ void main() {
         ),
         ('Store about 3 litres of drinking water per person per day.', true),
         ('飲料水は1人1日2リットル', true),
+        ('飲料水は1人1日3ℓ', true),
         ('飲料水は1人1日5リットル', true),
         // Two amounts, or an amount for another purpose.
         ('飲料水は1人1日2リットル、調理用に1リットル', false),
@@ -312,6 +326,8 @@ void main() {
         ('飲料水は1人1日1.5リットル', false),
         ('飲料水は1人1日6リットル', false),
         ('飲料水は1人1日12リットル', false),
+        ('Drinking water: .5 litres per person per day', false),
+        ('Drinking water: 1.5 litres per person per day', false),
         ('飲料水は11人1日3リットル', false),
         ('Drink 2 to 3 litres per person per day', false),
         ('Drink up to 3 litres per person per day', false),
@@ -343,6 +359,27 @@ void main() {
         test('$text: ${plain ? 'read' : 'no sum'}', () {
           expect(waterRatesIn(text), plain ? hasLength(1) : isEmpty);
         });
+      }
+    });
+
+    test('not when the heading is about some people only', () {
+      const line = '飲料水は1人1日3リットル';
+      expect(sum(ja, from: [page(line, heading: '家庭の備蓄')]), '3x4x3=36');
+      for (final who in [
+        '子ども', '子供', 'こども', '乳児', '幼児', '児童', '赤ちゃん', '3歳まで', //
+        '妊婦', '高齢者', 'お年寄り', '老人', '患者', '病人', '障がい者', '兵士', '隊員',
+        '作業員', 'ペット', '犬', '猫', '生活用水', 'Babies', 'a baby', 'infants',
+        'a child', 'Children', 'kids', 'toddlers', 'pregnant women',
+        'nursing mothers', 'Elderly people', 'older people', 'seniors',
+        'patients', 'sick people', 'the ill', 'disabled people', 'soldiers',
+        'troops', 'workers', 'pets', 'dogs', 'cats',
+      ]) {
+        expect(
+          sum(ja, from: [page(line, heading: who)]),
+          isNull,
+          reason: who,
+        );
+        expect(waterRatesIn('$who:\n$line'), isEmpty, reason: who);
       }
     });
 
@@ -469,13 +506,33 @@ void main() {
     });
 
     test('its safety lines stay', () async {
-      const q = 'How much water for 4 people for 3 days after an earthquake?';
-      final (_, a) = await ask(q);
-      expect(a.waterTotal, isNotNull);
-      expect(
-        a.alerts.map((x) => x.id),
-        pkg.alerts.where((x) => x.matches(q)).map((x) => x.id),
+      final own = KnowledgePackage.open(
+        'assets/packages/jp.bousai.core.sqlite',
       );
+      own.alerts.add(
+        Alert(
+          'boil',
+          guide.source,
+          '水は沸かす',
+          matchAll: {
+            'en': [
+              ['earthquake'],
+            ],
+            'ja': [
+              ['地震'],
+            ],
+          },
+        ),
+      );
+      for (final q in [
+        'How much water for 4 people for 3 days after an earthquake?',
+        '地震に備えて飲料水の備蓄は4人で3日分だと？',
+      ]) {
+        final a = GroundedAnswer(q);
+        await GroundedAnswerer(FakeLlm(), own).answer(a, () {});
+        expect(a.waterTotal, isNotNull);
+        expect(a.alerts.single.id, 'boil');
+      }
     });
   });
 

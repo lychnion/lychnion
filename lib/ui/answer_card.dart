@@ -84,7 +84,7 @@ class AnswerCard extends StatelessWidget {
     final scheme = theme.colorScheme;
     final s = answer.stats;
     final water = answer.waterTotal;
-    final thinking = !done && answer.text.isEmpty && water == null;
+    final thinking = !done && answer.text.isEmpty;
     final sources = done && grounded ? _sourceNumbers() : const <int>[];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

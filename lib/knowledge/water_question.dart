@@ -64,9 +64,9 @@ String _anyOf(String words) =>
 /// One known piece of a question. The order counts: the first that fits.
 final _known = RegExp(
   [
-    // A dot before a digit is part of a number (1.5 days, .5 days); so is
-    // a comma between digits.
-    r'\s+|[、。!?;:・]|\.(?!\d)|,(?!\d)|(?<=[^\d\s]),',
+    // A dot before a digit is part of a number (1.5 days, .5 days); a
+    // comma in one (1,004) leaves a digit nothing else takes.
+    r'\s+|[、。,!?;:・]|\.(?!\d)',
     // --- people
     '(?:お)?(?<pJa>$jaNumber)\\s?[人名](?:家族|世帯|暮らし|分)?',
     '(?<pEn>$enNumber)[\\s-]?(?:people|persons?|adults?|family members|of us)\\b',
@@ -78,7 +78,7 @@ final _known = RegExp(
     '(?<perDay>[1一]日(?![間分はがも])(?:あたり|当たり|に)?|'
         r'(?:per|a|each|every) day\b|daily\b)',
     '(?<dJa>$jaNumber)\\s?(?<uJa>週間|日(?=[間分])|日(?!\\s?[はにがも]|[の、。\\s]{0,2}(?:大?地震|災害)))[間]?(?:分)?',
-    '(?<dEn>$enNumber|a)[\\s-]?(?<uEn>day|week)s?(?:\'s?)?(?![\\w-])',
+    '(?<dEn>$enNumber|a)[\\s-]?(?<uEn>day|week)s?(?:\'s?)?',
     // --- bottles, by their size only
     r'\d{1,2}(?:\.\d)?\s?(?:リットル|l)の?(?=ペットボトル|ボトル)',
     r'(?:\d{1,2}(?:\.\d)?|one|two)[\s-]?(?:l|lit(?:re|er)s?)[\s-](?=bottles?\b)',

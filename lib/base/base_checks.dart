@@ -143,7 +143,7 @@ Future<BaseReply> askBase(
   required String? pinnedKey,
   required AppSettings? settings,
   bool keyTrusted = true,
-  Future<String> Function()? userRegion,
+  required Future<String> Function() userRegion,
   void Function(Object error)? onError,
 }) async {
   var refused = false;
@@ -161,6 +161,6 @@ Future<BaseReply> askBase(
   );
   // The phone's own region, never the base's word: it tells which sources
   // are from abroad.
-  answer?.userRegion = await userRegion?.call();
+  answer?.userRegion = await userRegion();
   return (answer: answer, refused: refused);
 }
