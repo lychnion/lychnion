@@ -825,6 +825,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'The guides could not be loaded, so this question cannot be answered here: without them the answer would have no sources. Restart the app; if it happens again, check Settings → Downloads.';
 
   @override
+  String get askTooLong =>
+      'The question and the guide pages for it are too long to read at once here. Please ask again in fewer words.';
+
+  @override
   String get askHint => 'Ask a question';
 
   @override

@@ -50,20 +50,78 @@ void main() {
       return (a, llm);
     }
 
-    test('is asked again with the best passages only', () async {
+    test('is asked again with one passage fewer, until it fits', () async {
       final (all, llm) = await ask(null);
       final full = llm.prompt!.length;
       expect(all.hits.length, greaterThan(2));
-      final (fewer, again) = await ask(full - 1);
-      expect(again.prompts, hasLength(2));
-      expect(again.prompt!.length, lessThan(full));
-      expect(again.instructions, hasLength(2), reason: 'a new chat each time');
-      expect(
-        [for (final h in fewer.hits) h.passage.id],
-        [for (final h in all.hits.take(all.hits.length - 1)) h.passage.id],
-        reason: 'the sources shown are the ones the model read',
-      );
-      expect(fewer.isGrounded, isTrue);
+      final (one, _) = await ask(full - 1);
+      expect(one.hits, hasLength(all.hits.length - 1));
+      final (two, again) = await ask(full - all.hits.last.passage.text.length);
+      expect(two.hits.length, lessThan(all.hits.length));
+      expect(again.instructions, hasLength(again.prompts.length));
+      for (final h in two.hits) {
+        expect(again.prompt, contains(h.passage.text));
+      }
+      for (final h in all.hits) {
+        if (two.hits.any((t) => t.passage.id == h.passage.id)) continue;
+        expect(again.prompt, isNot(contains(h.passage.text)));
+      }
+      expect(two.isGrounded, isTrue);
+    });
+
+    group('drops', () {
+      // Four passages of about the same length, and the longest.
+      final byLength = [...pkg.passages]
+        ..sort((a, b) => a.text.length.compareTo(b.text.length));
+      final alike = byLength.sublist(byLength.length ~/ 2).take(4).toList();
+      List<Hit> hits(List<double> scores) => [
+        for (final (i, s) in scores.indexed) Hit(alike[i], s),
+      ];
+      List<int> left(List<Hit>? less) => [
+        for (final h in less!) alike.indexOf(h.passage),
+      ];
+
+      test('the lowest score, wherever it stands', () {
+        // The last one can be the best match (see arrange).
+        expect(left(GroundedAnswerer.fewer(hits([2, 1, 3, 9]), 'ja')), [
+          0,
+          2,
+          3,
+        ]);
+      });
+
+      test('the page of a safety line only when nothing else is left', () {
+        final h = hits([1, 5, 6]);
+        final lead = [alike[0].id];
+        expect(left(GroundedAnswerer.fewer(h, 'ja', leading: lead)), [0, 2]);
+        expect(
+          left(
+            GroundedAnswerer.fewer(
+              hits([1, 5]),
+              'ja',
+              leading: [alike[0].id, alike[1].id],
+            ),
+          ),
+          [1],
+        );
+      });
+
+      test('never the only passage about the animal asked about', () {
+        bool fits(Passage p) => p == alike[2];
+        final h = hits([5, 6, 1]);
+        expect(left(GroundedAnswerer.fewer(h, 'ja', fits: fits)), [1, 2]);
+        expect(left(GroundedAnswerer.fewer(h.sublist(1), 'ja', fits: fits)), [
+          2,
+        ]);
+        expect(GroundedAnswerer.fewer([h.last], 'ja', fits: fits), isNull);
+      });
+
+      test('a passage much longer than the others first', () {
+        final short = byLength.take(2).toList();
+        final h = [Hit(byLength.last, 9), Hit(short[0], 2), Hit(short[1], 1)];
+        expect(byLength.last.text.length, greaterThan(300));
+        expect(GroundedAnswerer.fewer(h, 'ja'), [h[1], h[2]]);
+      });
     });
 
     test('fails when even one passage does not fit', () async {

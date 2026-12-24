@@ -1359,6 +1359,12 @@ abstract class AppLocalizations {
   /// **'The guides could not be loaded, so this question cannot be answered here: without them the answer would have no sources. Restart the app; if it happens again, check Settings → Downloads.'**
   String get askNoGuides;
 
+  /// No description provided for @askTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'The question and the guide pages for it are too long to read at once here. Please ask again in fewer words.'**
+  String get askTooLong;
+
   /// No description provided for @askHint.
   ///
   /// In en, this message translates to:

@@ -794,6 +794,9 @@ class AppLocalizationsJa extends AppLocalizations {
       '資料を読み込めなかったため、ここではこの質問に答えられません。資料がないと、出典のない答えになってしまいます。アプリを再起動してください。繰り返す場合は「設定」→「ダウンロード」を確認してください。';
 
   @override
+  String get askTooLong => '質問と資料が長すぎて、ここでは一度に読み切れません。もっと短い文で質問し直してください。';
+
+  @override
   String get askHint => '質問を入力';
 
   @override

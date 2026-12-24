@@ -288,7 +288,8 @@ needs a test on such a phone.
 How it works in the app: the file ending picks the engine
 (`lib/llm/local_llm.dart`); LiteRT-LM runs on the CPU unless
 `LLM_BACKEND=gpu` says otherwise, and `LLM_CONTEXT=2048` sets the
-context for both engines. The downloads catalog offers the `.litertlm`
+context for both engines (since 2026-12-24 LiteRT-LM gets 2048 by
+default, llama.cpp 4096). The downloads catalog offers the `.litertlm`
 file as `model.gemma-4-e2b-litertlm`, with `"platforms": ["android"]` in
 its signed record: Android phones list it and prefer it when no answer
 model is picked; iPhones do not list it; computers list it with a note,

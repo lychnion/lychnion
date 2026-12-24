@@ -566,6 +566,7 @@
   "askExplainServing": "This computer answers phones on the same Wi-Fi, and shares guides, maps and current information. You can stop it in Settings.",
   "askExplainFailed": "The AI model or the guides could not be loaded. Restart the app; if it happens again, check Settings → Downloads.",
   "askNoGuides": "The guides could not be loaded, so this question cannot be answered here: without them the answer would have no sources. Restart the app; if it happens again, check Settings → Downloads.",
+  "askTooLong": "The question and the guide pages for it are too long to read at once here. Please ask again in fewer words.",
   "askHint": "Ask a question",
   "askStop": "Stop",
   "askSend": "Send",

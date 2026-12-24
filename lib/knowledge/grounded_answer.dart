@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart' show ValueNotifier;
+import 'package:flutter/foundation.dart' show ValueNotifier, visibleForTesting;
 
 import '../llm/local_llm.dart';
 import 'app_help.dart';
@@ -335,15 +335,56 @@ class GroundedAnswerer {
         return;
       }
     }
-    await _generate(answer, lang, say, onUpdate);
+    await _generate(answer, lang, say, onUpdate, leading: leading, fits: fits);
+  }
+
+  /// [hits] without the one the answer needs least, for a prompt that is
+  /// too long; null when none can go. That is a passage more than three
+  /// times as long as the others on average (it is the problem), else the
+  /// one with the lowest score, the pages of the safety lines ([leading])
+  /// last. The only passage that
+  /// [fits] the question's animal always stays: the others alone are no
+  /// answer.
+  @visibleForTesting
+  static List<Hit>? fewer(
+    List<Hit> hits,
+    String lang, {
+    List<int> leading = const [],
+    bool Function(Passage)? fits,
+  }) {
+    if (hits.length < 2) return null;
+    bool fit(Hit h) => fits?.call(h.passage) ?? true;
+    int length(Hit h) => h.passage.textIn(lang).length;
+    final fitting = hits.where(fit).toList();
+    final free = [
+      for (final h in hits)
+        if (fitting.length != 1 || h != fitting.single) h,
+    ];
+    final all = hits.fold(0, (n, h) => n + length(h));
+    final notLeading = [
+      for (final h in free)
+        if (!leading.contains(h.passage.id)) h,
+    ];
+    bool huge(Hit h) => length(h) * (hits.length - 1) > 3 * (all - length(h));
+    final drop =
+        free.where(huge).firstOrNull ??
+        (notLeading.isEmpty ? free : notLeading).reduce(
+          (a, b) => b.score <= a.score ? b : a,
+        );
+    return [
+      for (final h in hits)
+        if (h != drop) h,
+    ];
   }
 
   Future<void> _generate(
     GroundedAnswer answer,
     String lang,
     AnswerTexts say,
-    void Function() onUpdate,
-  ) async {
+    void Function() onUpdate, {
+    List<int> leading = const [],
+    bool Function(Passage)? fits,
+  }) async {
     while (true) {
       await llm.newChat(systemInstruction: say.instruction);
       try {
@@ -360,9 +401,12 @@ class GroundedAnswerer {
         return;
       } on PromptTooLong {
         // Long passages (another publisher's guide) or a long question:
-        // answer from fewer passages, the best ones, rather than not at all.
-        if (answer.hits.length <= 1 || answer.text.isNotEmpty) rethrow;
-        answer.hits = answer.hits.sublist(0, answer.hits.length - 1);
+        // answer from fewer passages rather than not at all.
+        final less = answer.text.isEmpty
+            ? fewer(answer.hits, lang, leading: leading, fits: fits)
+            : null;
+        if (less == null) rethrow;
+        answer.hits = less;
         onUpdate();
       }
     }

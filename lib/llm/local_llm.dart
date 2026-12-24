@@ -61,8 +61,9 @@ final _preferredBackend = switch (_llmBackend) {
 /// tokens (prompt plus answer), instead of [LocalLlm.contextFor].
 const _llmContext = int.fromEnvironment('LLM_CONTEXT');
 
-/// The prompt does not fit the model's context. The model has not read any
-/// of it, so the same question can be asked again with less.
+/// The prompt does not fit the model's context together with the longest
+/// answer. The model has not read any of it, so the same question can be
+/// asked again with less.
 class PromptTooLong implements Exception {
   const PromptTooLong(this.message);
   final String message;
@@ -82,6 +83,12 @@ class LocalLlm {
     inferenceEngines: const [LlamaEngineProvider(), LiteRtLmEngine()],
     embeddingBackends: const [LlamaEmbeddingBackend()],
   );
+
+  /// The open model's context, and what the open chat takes of it besides
+  /// the prompt: its instruction and the longest answer.
+  int _context = 0;
+  String _instruction = '';
+  int _maxOutput = 0;
 
   /// The model type the chat is opened with (set when loading).
   var _modelType = edge.ModelType.general;
@@ -126,8 +133,9 @@ class LocalLlm {
       fileType: liteRt ? edge.ModelFileType.litertlm : edge.ModelFileType.gguf,
     );
     await source(installation).install();
+    _context = _llmContext > 0 ? _llmContext : contextFor(path);
     _model = await edge.FlutterEdgeAi.getActiveModel(
-      maxTokens: _llmContext > 0 ? _llmContext : contextFor(path),
+      maxTokens: _context,
       preferredBackend:
           _preferredBackend ?? (liteRt ? edge.PreferredBackend.cpu : null),
     );
@@ -147,6 +155,8 @@ class LocalLlm {
       topP: .9,
       maxOutputTokens: maxOutputTokens,
     );
+    _instruction = systemInstruction;
+    _maxOutput = maxOutputTokens;
   }
 
   /// Streams the answer. [onDone] gets the figures after the last token.
@@ -160,6 +170,12 @@ class LocalLlm {
     final sw = Stopwatch()..start();
     Duration? first;
     var tokens = 0;
+    // The engines only refuse a prompt that leaves no room at all: with a
+    // little left, the answer would stop in the middle of a sentence.
+    final size = await chat.session.sizeInTokens('$_instruction\n$prompt');
+    if (size + _maxOutput > _context) {
+      throw PromptTooLong('$size tokens, context $_context');
+    }
     await chat.addQueryChunk(edge.Message.text(text: prompt, isUser: true));
     // Thinking is off (openChat default), but some models (Qwen3) may still
     // emit a <think>…</think> block; drop it from the answer.
