@@ -145,10 +145,9 @@ void main() {
 
     test('no secure connection: nothing was sent', () async {
       final s = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
-      s.listen((c) {
-        c
-          ..write('HTTP/1.1 200 OK\r\n\r\n')
-          ..close();
+      s.listen((c) async {
+        c.write('HTTP/1.1 200 OK\r\n\r\n');
+        await c.close();
       });
       expect(
         await send(Uri.parse('https://127.0.0.1:${s.port}/v1/answer')),
