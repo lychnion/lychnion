@@ -19,7 +19,7 @@ class LocalEmbedder {
   }
 
   /// Fails with [PromptTooLong] when [text] is longer than the search model
-  /// can read (1024 tokens).
+  /// can read (1024 tokens, with its task prefix).
   Future<List<double>> query(String text) async {
     try {
       return await _model!.embed(

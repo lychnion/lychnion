@@ -142,6 +142,22 @@ void main() {
       expect(again.prompts.length, lessThanOrEqualTo(10));
     });
 
+    test('fails when the question is too long for the search', () async {
+      final llm = FakeLlm(['x']);
+      final a = GroundedAnswer(q, lang: 'ja');
+      final hybrid = HybridRetriever(pkg, _FakeEmbedder(tooLong: true))
+        ..useVectors([
+          for (final _ in pkg.passages) [1],
+        ]);
+      await expectLater(
+        GroundedAnswerer(llm, pkg, hybrid: hybrid).answer(a, () {}),
+        throwsA(isA<PromptTooLong>()),
+      );
+      expect(a.text, isEmpty);
+      expect(a.alerts, isNotEmpty, reason: 'the safety lines still show');
+      expect(llm.prompts, isEmpty);
+    });
+
     test('fails when even one passage does not fit', () async {
       final llm = FakeLlm(['x'], 1);
       final a = GroundedAnswer(q, lang: 'ja');
@@ -451,11 +467,17 @@ void main() {
 
 /// Every question has the vector [1]: a passage's vector is its similarity.
 class _FakeEmbedder implements LocalEmbedder {
+  _FakeEmbedder({this.tooLong = false});
+
+  /// Refuses every question, like the search model does with a long one.
+  final bool tooLong;
+
   @override
   String modelName = 'fake.gguf';
 
   @override
-  Future<List<double>> query(String text) async => [1];
+  Future<List<double>> query(String text) async =>
+      tooLong ? throw const PromptTooLong('test') : [1];
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

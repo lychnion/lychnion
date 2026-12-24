@@ -349,9 +349,15 @@ Mac was not completely idle, so small differences mean nothing. Medians:
   answers on llama.cpp.
 - **LiteRT-LM now gets a context of 2048 tokens** (prompt plus answer;
   llama.cpp keeps 4096). On the Mac the app then peaks at 1.6 GB instead
-  of 2.4 GB, and stays at 1.5 to 1.6 GB. Of the 40 answers, 38 are word
-  for word the same as with 4096; the other two got a different fourth
-  passage, from newer search rules in the app, not from the context. The
+  of 2.4 GB, and stays at 1.2 to 1.6 GB (macOS footprint, not the
+  `rss_mb` of the answer files, which also counts pages of the model file
+  and depends on what else the Mac runs). Of the 40 answers, 38 are word
+  for word the same as with 4096; the other two got one or two different
+  passages, most likely from newer search rules in the app: the context
+  has no part in the search. **Speed was not compared:** the Mac was busy,
+  and one and the same build read 115 tokens/s in one run and 23 in the
+  next, so the slower times in `mac-e2b-litert-new-2k` say nothing about
+  the smaller context. The
   longest prompt took 1258 tokens, the longest answer 75. A prompt that
   leaves no room for a full answer (512 tokens) is asked again with fewer
   passages: a question of about 1000 characters was answered from three
@@ -362,7 +368,7 @@ Raw results: `spike-results/macos-engine-update-2026-12-24.jsonl` (speed
 and footprint of the three runs) and `tool/eval/results/2026-12-24/` (the
 40 answers; `mac-e2b-litert-new-2k` has the smaller context). The emulator
 figures and the memory with 2048 tokens were read off the run and are not in
-these files. App at `223e0d2`; in the answer files, `dirty`
+these files. App at `223e0d2` (the smaller context: `695a766`); in the answer files, `dirty`
 marks the runs with this update, whose version change was not committed
 yet.
 
