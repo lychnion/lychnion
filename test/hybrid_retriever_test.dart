@@ -64,6 +64,7 @@ void main() {
 
     test('an English question finds the passage by its English text', () async {
       expect(pkg.passages[water].texts.containsKey('en'), isTrue);
+      expect(section, hasLength(2)); // the amounts, and the whole list
       final hits = await retriever(english: true)
           .search('How much water for three days?', lang: 'en');
       expect([for (final h in hits) h.passage.id], section);
