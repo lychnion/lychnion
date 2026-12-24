@@ -39,6 +39,9 @@ here should be relied on alone in an emergency. Source only; build it as
   The question must ask for an amount, and the app must know its every
   word: with "and grandma" or "can we drink it?" the AI answers as before,
   and can be wrong.
+- **A guide for the weeks after a disaster** comes with the app: damage
+  certificate, support money, housing and repair, taxes, loans and fraud,
+  from official Japanese pages.
 - **Offline maps** for three areas to download: Nishinomiya, Kushimoto
   and central Tokyo. Evacuation sites per hazard, tsunami inundation areas
   by depth (not for Tokyo: the national data has none there), and
@@ -126,8 +129,8 @@ here should be relied on alone in an emergency. Source only; build it as
   3.9 and newer native build tools.
 - The data tools moved to
   [lychnion-data](https://github.com/lychnion/lychnion-data). Bundled
-  data is from its release 2026.12.1, which corrects two English safety
-  lines of the disaster guide: tsunami ("see or hear a tsunami warning or
+  data is from its release 2026.12.2. Release 2026.12.1 corrected two
+  English safety lines of the disaster guide: tsunami ("see or hear a tsunami warning or
   a similar alert", "warnings and advisories may come too late") and bears
   ("move quietly and slowly", not "move away").
 - The map drags smoothly on slow phones: shapes are drawn once per tile

@@ -14,7 +14,7 @@ How to use downloads, publishers and catalogs in the app:
 
 | Folder | What |
 |---|---|
-| `assets/packages/` | Knowledge packages `jp.bousai.core`, `jp.outdoor.hiking`, `intl.firstaid.basics` |
+| `assets/packages/` | Knowledge packages `jp.bousai.core`, `jp.bousai.recovery`, `jp.outdoor.hiking`, `intl.firstaid.basics` |
 | `assets/maps/` | Evacuation sites for the Nishinomiya area |
 | `assets/downloads/catalog.json` | The app's own copy of the download catalog |
 | `assets/help/app.help.sqlite` | The app's help, built from `help/` by `tool/build_help.py` |

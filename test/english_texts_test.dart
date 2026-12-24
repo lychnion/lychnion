@@ -3,7 +3,11 @@ import 'package:lychnion/knowledge/grounded_answer.dart';
 import 'package:lychnion/knowledge/knowledge_package.dart';
 
 void main() {
-  for (final id in ['jp.bousai.core', 'jp.outdoor.hiking']) {
+  for (final id in [
+    'jp.bousai.core',
+    'jp.bousai.recovery',
+    'jp.outdoor.hiking',
+  ]) {
     test('$id: every passage has an English text made at build time', () {
       final pkg = KnowledgePackage.open('assets/packages/$id.sqlite');
       for (final p in pkg.passages) {

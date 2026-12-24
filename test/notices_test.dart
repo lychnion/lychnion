@@ -1,14 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lychnion/app/notices.dart';
+import 'package:lychnion/knowledge/bundled_packages.dart';
 import 'package:lychnion/knowledge/knowledge_package.dart';
 import 'package:lychnion/l10n/app_localizations.dart';
 import 'package:lychnion/app/text_delegates.dart';
 
 void main() {
-  const ids = ['jp.bousai.core', 'jp.outdoor.hiking', 'intl.firstaid.basics'];
   final infos = [
-    for (final id in ids)
+    for (final id in bundledPackages)
       KnowledgePackage.readInfo('assets/packages/$id.sqlite'),
   ];
 
@@ -17,9 +17,10 @@ void main() {
       expect(p.noticeIn('ja'), isNotEmpty, reason: p.id);
       expect(p.noticeIn('en'), isNotEmpty, reason: p.id);
     }
-    final hiking = infos[1];
+    PackageInfo info(String id) => infos.firstWhere((p) => p.id == id);
+    final hiking = info('jp.outdoor.hiking');
     expect(hiking.noticeIn('ja').join(), contains('雪崩の危険度の判断には使えません'));
-    expect(infos[2].noticeIn('ja').join(), contains('医師'));
+    expect(info('intl.firstaid.basics').noticeIn('ja').join(), contains('医師'));
   });
 
   test('the notice key is stable and changes with the text', () {

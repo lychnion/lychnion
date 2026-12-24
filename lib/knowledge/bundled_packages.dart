@@ -5,6 +5,7 @@ import 'knowledge_package.dart';
 /// A newer download from the catalog replaces the built-in copy.
 const bundledPackages = [
   'jp.bousai.core',
+  'jp.bousai.recovery',
   'jp.outdoor.hiking',
   'intl.firstaid.basics',
 ];

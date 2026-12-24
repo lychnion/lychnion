@@ -5,6 +5,7 @@ import 'dart:math';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lychnion/knowledge/bundled_packages.dart';
 import 'package:lychnion/app/notices.dart';
 import 'package:lychnion/app/settings.dart';
 import 'package:lychnion/app/settings_screen.dart';
@@ -33,7 +34,7 @@ import 'package:lychnion/app/text_delegates.dart';
 void main() {
   final book = HelpBook.open('assets/help/app.help.sqlite');
   final infos = [
-    for (final id in ['jp.bousai.core', 'jp.outdoor.hiking'])
+    for (final id in bundledPackages)
       KnowledgePackage.readInfo('assets/packages/$id.sqlite'),
   ];
   final src = Source(
