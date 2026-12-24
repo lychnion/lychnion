@@ -59,6 +59,11 @@ expected source ids, and the key passages that the judges see (`package:passage 
    asks only some topics. The script reads only the log lines, so another engine (for example
    MediaPipe) is compared the same way.
 
+   `--suggestions` asks the example questions the app itself offers (from the bundled packages)
+   instead. They are not graded: read the answers in `results/<date>-examples/<label>.jsonl`.
+   Run it when the search, the prompt, a model or a package's examples change: "Thunder in the
+   mountains: what should I do?" once got advice about eruptions, and no question here showed it.
+
 2. **Blind batches:**
 
    ```bash

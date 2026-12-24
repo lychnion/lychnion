@@ -2028,4 +2028,81 @@ class AppLocalizationsJa extends AppLocalizations {
   String downloadsQuiet(String app, String date) {
     return 'この端末にある$appからの最新の情報は$dateのものです。接続できるときに更新を確認してください。';
   }
+
+  @override
+  String get reportAnswer => 'この回答を報告';
+
+  @override
+  String get reportTitle => '回答を報告';
+
+  @override
+  String get reportWhat => 'どんな問題がありますか？';
+
+  @override
+  String get reportHarmful => '有害、または不快な内容';
+
+  @override
+  String get reportWrong => '間違った、または危険な案内';
+
+  @override
+  String get reportOther => 'そのほか';
+
+  @override
+  String get reportComment => 'コメント（任意）';
+
+  @override
+  String get reportCommentHint => '名前や住所など、個人的なことは書かないでください。';
+
+  @override
+  String get reportWithQuestion => '質問も送る';
+
+  @override
+  String get reportWithQuestionHint => '原因を調べるのに役立ちます。';
+
+  @override
+  String get reportPreview => '選んだ項目とコメントに加えて、次の内容を送ります';
+
+  @override
+  String get reportQuestionLabel => '質問';
+
+  @override
+  String get reportAnswerLabel => '回答';
+
+  @override
+  String get reportAlso => 'ほかに送るもの：アプリの版、言語、端末の種類（Android など）、ベースが答えたかどうか。';
+
+  @override
+  String get reportHow =>
+      '報告は、インターネットを通じて、リクニオンの運営者にメールで届きます。名前や連絡先は含まれないため、お返事はできません。Cloudflare にある中継サーバーには IP アドレスが伝わりますが、メールには含まれません。';
+
+  @override
+  String get reportSend => '送信';
+
+  @override
+  String get reportSending => '送信中…';
+
+  @override
+  String get reportSendingHint => 'ここで閉じても、報告は届くことがあります。';
+
+  @override
+  String get reportRefused => '報告は送信されませんでした。数分後にもう一度お試しください。';
+
+  @override
+  String get reportSent => 'ありがとうございます。報告を送信しました。';
+
+  @override
+  String get reportOffline =>
+      '接続できなかったため、報告を送信できませんでした。回答は「質問」タブに残るので、あとで報告できます。';
+
+  @override
+  String get reportFailed => '報告が届いたか確認できませんでした。あとでもう一度お試しください。';
+
+  @override
+  String get privacyPolicy => 'プライバシーポリシー';
+
+  @override
+  String get privacyPolicyHint => 'ブラウザで開きます';
+
+  @override
+  String get close => '閉じる';
 }
