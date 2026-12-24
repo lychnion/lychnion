@@ -66,7 +66,7 @@ final _hazards = <String, (List<String> ja, RegExp en)>{
     ),
   ),
   'earthquake': (
-    ['地震', 'じしん', '余震', '震度', '揺れ'],
+    ['地震', 'じしん', '余震', '震度', '揺れ', '地面が動', '家具が倒'],
     RegExp(
       r'\b(earthquake|quake|aftershock|shak(e|es|en|ing)\b|shook\b|tremor)',
     ),
@@ -98,7 +98,7 @@ Set<String> hazardsIn(String text) {
 
 /// A sting or bite without a word about what did it: any of these.
 final _stingOrBite = RegExp(
-  r'刺され|刺した|噛|咬|かまれ|\b(stung|stings?|bit|bites?|bitten)\b',
+  r'刺され|さされ|刺した|噛|咬|かまれ|\b(stung|stings?|(?<!\ba )bit|bites?|bitten)\b',
   caseSensitive: false,
 );
 const _stingOrBiteAnimals = {'bee', 'tick', 'snake', 'jellyfish'};

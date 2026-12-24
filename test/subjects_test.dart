@@ -102,6 +102,10 @@ void main() {
         expect(others(q), isNot(contains('rinya-dani')), reason: q);
         expect(others(q), contains('gov-online-kuma'), reason: q);
       }
+      expect(
+        others("I'm a bit scared of the thunder"),
+        contains('rinya-hachi'),
+      );
     });
 
     test('hazards are recognised by what people see', () {
@@ -114,6 +118,7 @@ void main() {
         expect(hazardsIn(q), {'eruption'}, reason: q);
       }
       expect(hazardsIn('The ground shook'), {'earthquake'});
+      expect(hazardsIn('地面が動き、家具が倒れた'), {'earthquake'});
       expect(hazardsIn('We are snowed in'), {'snow'});
       expect(hazardsIn('なだれに巻き込まれた'), {'snow'});
       expect(hazardsIn('海岸で潮が急に引いていった'), {'tsunami'});
@@ -163,6 +168,16 @@ void main() {
 
     test('but a clearly better one keeps the last place', () {
       expect(run([(0, 20), (1, 8), (2, 7), (3, 7), (4, 7)], other: {0}), [
+        1,
+        2,
+        3,
+        0,
+      ]);
+    });
+
+    test('better than the pages shown above it is enough', () {
+      // Ranked by more than the score compared here.
+      expect(run([(0, 20), (1, 8), (2, 7), (3, 7), (4, 19)], other: {0}), [
         1,
         2,
         3,

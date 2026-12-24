@@ -215,6 +215,16 @@ void main() {
       expect(b.last, 'kantei-setsugai');
     });
 
+    test('leave room for the animal ranked below other pages', () async {
+      final a = await ask('雷が鳴る山でクマに出会ったら？', [
+        of('jma-sekiranun-sign'),
+        for (final p in merged.passages)
+          if (p.source.id == 'kantei-sonae') p,
+        of('gov-online-kuma'),
+      ]);
+      expect(sources(a), contains('gov-online-kuma'));
+    });
+
     test('are no answer about an animal with no page', () async {
       final a = await ask('A snake bit me and there is thunder', [
         of('jma-kaminari-higai'),
