@@ -140,13 +140,16 @@
 
   // Asks every 2 s for this question's place in line and shows it; also
   // tells the base that this phone still waits. Without a sign of the base
-  // for 2 minutes, or after 12, the question is given up (a browser may
-  // wait for ever). Returns how to end it.
+  // for 2 minutes, or after 12, the question is given up. Time the page
+  // slept (screen off) does not count: its answer may be here already.
+  // Returns how to end it.
   function watchPlace(ticket, line, giveUp) {
     const start = Date.now();
-    let seen = start, busy = false, said = null, saidAt = 0, over = false;
+    let seen = start, last = start, busy = false, said = null, saidAt = 0, over = false;
     const timer = setInterval(async () => {
       const now = Date.now();
+      if (now - last > 10000) seen = now;
+      last = now;
       if (now - seen > 120000 || now - start > 720000) return giveUp();
       if (busy) return;
       busy = true;
@@ -157,7 +160,7 @@
         const { ahead } = await r.json();
         if (over || !Number.isInteger(ahead)) return;
         seen = Date.now();
-        const text = T.places[ahead - 1] || T.looking;
+        const text = (T.places || [])[ahead - 1] || T.looking || '';
         line.textContent = text;
         // Aloud at most every 10 s; that its turn has come, at once.
         if (ahead !== said && (said !== null || ahead > 0) &&
@@ -207,7 +210,10 @@
         body: JSON.stringify({ question: q, lang, ticket }),
       });
       if (!r.ok) throw Object.assign(new Error('HTTP ' + r.status), { status: r.status });
-      const a = (await r.json()).web;
+      const d = await r.json();
+      // The base began to answer (to keep the line open), then could not.
+      if (!d.web) throw Object.assign(new Error('HTTP ' + d.status), { status: d.status });
+      const a = d.web;
       const L = Object.assign({}, T, a.texts);
       stop();
       card.lang = a.lang;

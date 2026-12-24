@@ -3015,11 +3015,17 @@ abstract class AppLocalizations {
   /// **'The base has too many questions right now. Please ask again in a minute.'**
   String get answerBaseBusy;
 
-  /// No description provided for @webOneQuestion.
+  /// No description provided for @answerBaseOneQuestion.
   ///
   /// In en, this message translates to:
-  /// **'Another question from this phone or hotspot is still waiting. Please ask again when it has been answered.'**
-  String get webOneQuestion;
+  /// **'Another question from this phone or hotspot is not finished yet. Please ask again when it is.'**
+  String get answerBaseOneQuestion;
+
+  /// No description provided for @answerStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped before the answer came.'**
+  String get answerStopped;
 
   /// No description provided for @answerSlowPhone.
   ///

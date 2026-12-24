@@ -226,6 +226,28 @@ class _AskPageState extends _AskPageBase
   /// is ready. A tap is never lost.
   final _waiting = <(Thread, String, GroundedAnswer)>[];
 
+  /// The entry being answered while [_answering].
+  GroundedAnswer? _inWork;
+
+  /// Whether [a] still gets its answer, also when more questions were
+  /// asked after it.
+  bool _open(GroundedAnswer a) =>
+      (_answering && identical(a, _inWork)) ||
+      _waiting.any((w) => identical(w.$3, a));
+
+  /// Completed to leave the line of the base that has the question.
+  Completer<void>? _leaveBase;
+
+  /// The stop button: leaves the base's line, or stops this phone's model.
+  void _stopAnswer() {
+    final leave = _leaveBase;
+    if (leave == null) {
+      unawaited(_llm.stop());
+    } else if (!leave.isCompleted) {
+      leave.complete();
+    }
+  }
+
   bool get _canAnswer => _ownAnswers || _baseReady;
 
   /// This device answers by itself: the chat model and the guides (the
@@ -323,11 +345,13 @@ class _AskPageState extends _AskPageBase
         ..baseUnchecked = unchecked;
       setState(() {
         _answering = true;
+        _inWork = placeholder;
         thread.entries.add(placeholder);
       });
       final waited = Stopwatch()..start();
       final teller = PlaceTeller();
-      final (answer: remote, :refused, :busy) = await askBase(
+      final leave = _leaveBase = Completer<void>();
+      final (answer: remote, :failure) = await askBase(
         base,
         question,
         pinnedKey: _baseKeyUsed,
@@ -338,6 +362,7 @@ class _AskPageState extends _AskPageBase
           widget.map,
           mockLocation: DevFlags.mockLocation,
         ),
+        leave: leave.future,
         onPlace: (ahead) {
           if (!mounted) return;
           if (placeholder.aheadInLine != ahead) {
@@ -354,7 +379,8 @@ class _AskPageState extends _AskPageBase
           'error': '$e',
         }),
       );
-      baseRefused = refused;
+      _leaveBase = null;
+      baseRefused = failure == BaseFailure.refused;
       if (remote != null) {
         try {
           setState(() {
@@ -376,6 +402,17 @@ class _AskPageState extends _AskPageBase
           thread.entries.remove(placeholder);
           _answering = false;
         });
+        if (failure == BaseFailure.left) {
+          // Stopped on purpose: no answer from this phone instead.
+          if (!mounted) return;
+          final stopped = GroundedAnswer(question, appLang: lang)
+            ..text = context.l10n.answerStopped
+            ..fromGuides = false;
+          setState(() => thread.entries.add(stopped));
+          _sayAnswerFailed(stopped);
+          _answerWaiting();
+          return;
+        }
         // The phone's own model or guides are still loading: answer with
         // them then (not with the model alone, #65).
         if (!_ownAnswers && _loadingModel) {
@@ -389,12 +426,13 @@ class _AskPageState extends _AskPageBase
         if (!_llm.isLoaded) {
           if (!mounted) return;
           final failed = GroundedAnswer(question, appLang: lang)
-            // Refused, not unreachable: say that, once.
-            ..text = baseRefused
-                ? context.l10n.answerBaseRefusedNoModel
-                : busy
-                ? context.l10n.answerBaseBusy
-                : context.l10n.answerBaseUnreachable
+            // What it was, once.
+            ..text = switch (failure) {
+              BaseFailure.refused => context.l10n.answerBaseRefusedNoModel,
+              BaseFailure.busy => context.l10n.answerBaseBusy,
+              BaseFailure.oneQuestion => context.l10n.answerBaseOneQuestion,
+              _ => context.l10n.answerBaseUnreachable,
+            }
             // A note, not an answer: no sources or "not covered" line.
             ..fromGuides = false;
           setState(() {
@@ -421,6 +459,7 @@ class _AskPageState extends _AskPageBase
       ..baseRefused = baseRefused;
     setState(() {
       _answering = true;
+      _inWork = entry;
       thread.entries.add(entry);
     });
     try {
@@ -490,7 +529,7 @@ class _AskPageState extends _AskPageBase
           loading: _phase == AskPhase.loading,
           busy: _answering,
           onSend: _sendNew,
-          onStop: _llm.stop,
+          onStop: _stopAnswer,
         ),
       );
     }
@@ -582,7 +621,7 @@ class _AskPageState extends _AskPageBase
         max: 3,
         onSeeAll: widget.onShowAsk,
       ),
-      onStop: _llm.stop,
+      onStop: _stopAnswer,
       onOpenDownloads: widget.onOpenDownloads,
       devActions: [
         // Phones get models from Downloads (signed); computers can also
@@ -663,7 +702,7 @@ class _AskPageState extends _AskPageBase
           // Per answer, not whether guides are loaded now: an old answer
           // keeps its sources and warnings while they reload (#65).
           grounded: t.entries[i].fromGuides,
-          done: !_busy || i < t.entries.length - 1,
+          done: !_open(t.entries[i]),
           map: widget.map,
           onShowOnMap: widget.onShowOnMap,
           showStats: settings?.showStats ?? false,
@@ -681,7 +720,7 @@ class _AskPageState extends _AskPageBase
           _current = t;
           unawaited(_ask(q));
         },
-        onStop: _llm.stop,
+        onStop: _stopAnswer,
       ),
     );
   }

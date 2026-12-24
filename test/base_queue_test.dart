@@ -21,7 +21,12 @@ class _StepLlm extends FakeLlm {
   var stops = 0;
 
   int get started => _gates.length;
-  void next() => _gates.last.complete();
+
+  /// Ends the answer to the [n]th question, once the model has it.
+  Future<void> next(int n) async {
+    await _until(() => started >= n);
+    _gates[n - 1].complete();
+  }
 
   @override
   Stream<String> ask(String prompt, {void Function(AnswerStats)? onDone}) {
@@ -61,6 +66,7 @@ void main() {
     int maxQuestionsNoPlace = 8,
     Duration maxWait = const Duration(seconds: 100),
     Duration longestWait = const Duration(minutes: 10),
+    Duration pageKeepAlive = const Duration(seconds: 30),
   }) async {
     llm = _StepLlm();
     server = BaseServer(
@@ -71,6 +77,7 @@ void main() {
       maxQuestionsNoPlace: maxQuestionsNoPlace,
       maxWait: maxWait,
       longestWait: longestWait,
+      pageKeepAlive: pageKeepAlive,
     );
     await server.start(port: 0, address: InternetAddress.loopbackIPv4);
     url = 'http://127.0.0.1:${server.port}';
@@ -138,8 +145,7 @@ void main() {
           [for (var i = turn; i < 4; i++) await place(t(i))],
           [for (var i = 0; i < 4 - turn; i++) i],
         );
-        await _until(() => llm.started == turn + 1);
-        llm.next();
+        await llm.next(turn + 1);
         expect(await phones[turn].status, 200);
         expect(await place(t(turn)), isNull);
       }
@@ -157,8 +163,7 @@ void main() {
       // The one being answered leaves: the next one's turn comes.
       phones[0].leave();
       await _until(() async => await place(t(2)) == 0);
-      await _until(() => llm.started == 2);
-      llm.next();
+      await llm.next(2);
       expect(await phones[2].status, 200);
       expect(await place(t(3)), 0);
       // The model never saw the question of the phone that left the line.
@@ -169,10 +174,10 @@ void main() {
     test('a model that fails does not hold up the ones behind', () async {
       await start();
       final phones = await line(2);
+      await _until(() => llm.started == 1);
       llm._gates.last.completeError(StateError('model'));
       expect(await phones[0].status, 500);
-      await _until(() => llm.started == 2);
-      llm.next();
+      await llm.next(2);
       expect(await phones[1].status, 200);
     });
 
@@ -180,6 +185,9 @@ void main() {
       await start();
       await line(1);
       expect(await place('someone-elses-ticket'), isNull);
+      // The right ticket from another address (heard on the Wi-Fi).
+      expect(server.ahead('127.0.0.1', t(0)), 0);
+      expect(server.ahead('192.168.1.7', t(0)), isNull);
       expect(await place(''), isNull);
     });
   });
@@ -207,18 +215,15 @@ void main() {
       // One that can still gets a place.
       ask(t(2));
       await _until(() async => await place(t(2)) == 2);
-      llm.next();
+      await llm.next(1);
       expect(await phones[0].status, 200);
-      await _until(() => llm.started == 2);
-      llm.next();
+      await llm.next(2);
       expect(await phones[1].status, 200);
       // Room again.
       final old = ask();
       await _until(() => server.questionsWaiting == 2);
-      await _until(() => llm.started == 3);
-      llm.next();
-      await _until(() => llm.started == 4);
-      llm.next();
+      await llm.next(3);
+      await llm.next(4);
       expect(await old.status, 200);
     });
   });
@@ -255,6 +260,65 @@ void main() {
     });
   });
 
+  group('the browser page', () {
+    /// The page's question: a ticket, no nonce. Its whole body, and how
+    /// many times something arrived before the end.
+    Future<(int, String)> page(String ticket) async {
+      final c = HttpClient();
+      clients.add(c);
+      final req = await c.postUrl(Uri.parse('$url/ask'));
+      req.add(
+        utf8.encode(jsonEncode({'question': question, 'ticket': ticket})),
+      );
+      final res = await req.close();
+      return (res.statusCode, await utf8.decodeStream(res));
+    }
+
+    test('is kept open with spaces, then gets the answer', () async {
+      await start(pageKeepAlive: const Duration(milliseconds: 50));
+      final got = page(t(0));
+      await _until(() => llm.started == 1);
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      await llm.next(1);
+      final (status, body) = await got;
+      expect(status, 200);
+      expect(body, startsWith('  '));
+      expect((jsonDecode(body) as Map)['web'], isA<Map<String, dynamic>>());
+    });
+
+    test('an error after spaces comes in the body', () async {
+      await start(
+        pageKeepAlive: const Duration(milliseconds: 50),
+        maxWait: const Duration(milliseconds: 600),
+      );
+      final first = page(t(0));
+      await _until(() => llm.started == 1);
+      final (status, body) = await page(t(1));
+      expect(status, 200);
+      expect(body, startsWith(' '));
+      expect(jsonDecode(body), {
+        'error': 'busy, try again soon',
+        'status': 503,
+      });
+      llm._gates.last.completeError(StateError('model'));
+      expect(jsonDecode((await first).$2), {
+        'error': 'something went wrong',
+        'status': 500,
+      });
+    });
+
+    test('a page closed after spaces gives up its place', () async {
+      await start(pageKeepAlive: const Duration(milliseconds: 50));
+      await line(1);
+      final got = page(t(1)).then<void>((_) {}, onError: (Object _) {});
+      await _until(() async => await place(t(1)) == 1);
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      clients.last.close(force: true);
+      await got;
+      await _until(() => server.questionsWaiting == 1);
+    });
+  });
+
   group('the app', () {
     BaseClient client({
       Duration patience = const Duration(minutes: 2),
@@ -276,14 +340,12 @@ void main() {
       final places = <int>[];
       final answer = client().ask(question, onPlace: places.add);
       await _until(() => places.contains(2));
-      llm.next();
+      await llm.next(1);
       await others[0].status;
       await _until(() => places.contains(1));
-      await _until(() => llm.started == 2);
-      llm.next();
+      await llm.next(2);
       await _until(() => places.contains(0));
-      await _until(() => llm.started == 3);
-      llm.next();
+      await llm.next(3);
       expect((await answer).text, '高い所へ [1]。');
       // Only forwards, and nothing after the answer.
       expect(places.toSet().toList(), [2, 1, 0]);
@@ -298,9 +360,8 @@ void main() {
       final answer = client(patience: const Duration(seconds: 2)).ask(question);
       await _until(() => server.questionsWaiting == 2);
       await Future<void>.delayed(const Duration(milliseconds: 3500));
-      llm.next();
-      await _until(() => llm.started == 2);
-      llm.next();
+      await llm.next(1);
+      await llm.next(2);
       expect((await answer).text, '高い所へ [1]。');
     });
 
@@ -312,6 +373,49 @@ void main() {
         throwsA(isA<TimeoutException>()),
       );
       await _until(() => server.questionsWaiting == 1);
+    });
+
+    test('Stop leaves the line, and is not a base that is gone', () async {
+      await start();
+      await line(1);
+      final leave = Completer<void>();
+      final reply = askBase(
+        client(),
+        question,
+        pinnedKey: null,
+        settings: null,
+        userRegion: () async => 'JP',
+        leave: leave.future,
+      );
+      await _until(() => server.questionsWaiting == 2);
+      leave.complete();
+      final r = await reply;
+      expect((r.answer, r.failure), (null, BaseFailure.left));
+      await _until(() => server.questionsWaiting == 1);
+      expect(llm.stops, 0);
+    });
+
+    test('Stop while the base answers stops its model', () async {
+      await start();
+      final leave = Completer<void>();
+      final answer = client().ask(question, leave: leave.future);
+      await _until(() => llm.started == 1);
+      leave.complete();
+      await expectLater(answer, throwsA(isA<BaseLeft>()));
+      await _until(() => llm.stops > 0 && server.questionsWaiting == 0);
+    });
+
+    test('knows its own unfinished question from a full line', () async {
+      await start(perPhone: 1);
+      await line(1);
+      final r = await askBase(
+        client(),
+        question,
+        pinnedKey: null,
+        settings: null,
+        userRegion: () async => 'JP',
+      );
+      expect(r.failure, BaseFailure.oneQuestion);
     });
 
     test('disconnecting leaves the line', () async {
@@ -336,10 +440,10 @@ void main() {
         userRegion: () async => 'JP',
       );
       final busy = await reply();
-      expect((busy.answer, busy.busy, busy.refused), (null, true, false));
+      expect((busy.answer, busy.failure), (null, BaseFailure.busy));
       await server.stop();
       final gone = await reply();
-      expect((gone.answer, gone.busy, gone.refused), (null, false, false));
+      expect((gone.answer, gone.failure), (null, BaseFailure.unreachable));
     });
   });
 
@@ -349,9 +453,8 @@ void main() {
       await line(1);
       final old = ask();
       await _until(() => server.questionsWaiting == 2);
-      llm.next();
-      await _until(() => llm.started == 2);
-      llm.next();
+      await llm.next(1);
+      await llm.next(2);
       expect(await old.status, 200);
     });
 

@@ -1854,8 +1854,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'The base has too many questions right now. Please ask again in a minute.';
 
   @override
-  String get webOneQuestion =>
-      'Another question from this phone or hotspot is still waiting. Please ask again when it has been answered.';
+  String get answerBaseOneQuestion =>
+      'Another question from this phone or hotspot is not finished yet. Please ask again when it is.';
+
+  @override
+  String get answerStopped => 'Stopped before the answer came.';
 
   @override
   String get answerSlowPhone =>

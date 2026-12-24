@@ -143,6 +143,8 @@ void main() {
                 answerer: GroundedAnswerer(_SlowLlm(Duration(seconds: s)), pkg),
                 name: 'Load',
                 maxQuestionsPerPhone: 1000,
+                // One address for all clients, two connections each.
+                maxConnectionsPerPhone: 1000,
               );
               await base.start(port: 0, address: InternetAddress.loopbackIPv4);
               await _run(

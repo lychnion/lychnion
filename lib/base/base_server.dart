@@ -69,6 +69,7 @@ class BaseServer {
     this.maxQuestionsPerPhone = 1,
     this.maxWait = const Duration(seconds: 100),
     this.longestWait = const Duration(minutes: 10),
+    this.pageKeepAlive = const Duration(seconds: 30),
     this.sendStall = const Duration(seconds: 30),
   });
 
@@ -130,6 +131,11 @@ class BaseServer {
   /// for its place.
   final Duration longestWait;
 
+  /// While a question of the browser page waits, a space is sent this
+  /// often: browsers end a request that stays silent (Firefox after 5
+  /// minutes). JSON allows spaces before it.
+  final Duration pageKeepAlive;
+
   /// A download that cannot send anything for this long (the phone
   /// stopped reading) is closed; a slow one goes on as long as data
   /// moves. Other responses (small) must be sent within this in all.
@@ -173,7 +179,8 @@ class BaseServer {
   /// How many questions are answered before the one with [ticket] (0: it
   /// is being answered), or null when it is not in the line. Only for the
   /// address that asked it.
-  int? _ahead(String phone, String ticket) {
+  @visibleForTesting
+  int? ahead(String phone, String ticket) {
     bool same(_Question q) => q.phone == phone && q.ticket == ticket;
     if (_running case final q? when same(q)) return 0;
     final i = _line.indexWhere(same);
@@ -469,7 +476,7 @@ class BaseServer {
           'v': baseProtocolVersion,
           'ahead': ticket == null || phone == null
               ? null
-              : _ahead(phone, ticket),
+              : ahead(phone, ticket),
         });
       } else if (req.method == 'GET' && req.uri.path == '/facts') {
         // All unexpired facts, so phones apply the same conflict rules.
@@ -540,8 +547,8 @@ class BaseServer {
 
   Future<void> _ask(HttpRequest req) async {
     final phone = req.connectionInfo?.remoteAddress.address ?? '?';
-    // Questions whose phone gave up wait for their turn to be dropped;
-    // a hard limit keeps them from piling up while the model is busy.
+    // Questions whose phone gave up do not count, but one still being
+    // read or answered is there: a hard limit for all of them.
     if (_live() >= maxQuestions || _questions.length >= 4 * maxQuestions) {
       req.response.headers.set(HttpHeaders.retryAfterHeader, '30');
       return _refuse(req, 503, _busy);
@@ -648,26 +655,21 @@ class BaseServer {
       );
       _next();
     }
-    if (await question.turn) {
-      try {
-        await answerer!.answer(answer, () {
-          // Called as passages are found and as words arrive: nothing
-          // after this runs for a phone that left (a stop that came
-          // while passages were searched stopped nothing).
-          if (question.left) {
-            unawaited(answerer!.llm.stop());
-            throw const _Left();
-          }
-        });
-      } on _Left {
-        // Ended on purpose: see below.
-      } finally {
-        _running = null;
-        _next();
-      }
-    } else if (!question.left) {
+    // The page: a ticket and no nonce (an answer to the app is signed and
+    // stays as it is; the app has its own patience).
+    final alive = question.ticket == null || isAnswerNonce(nonce)
+        ? null
+        : Timer.periodic(pageKeepAlive, (_) => _keepAlive(res));
+    final bool turn;
+    try {
+      turn = await question.turn;
+      if (turn) await _runModel(question, answer);
+    } finally {
+      alive?.cancel();
+    }
+    if (!turn && !question.left) {
       // It waited too long. Said now, not when its turn would have come.
-      res.headers.set(HttpHeaders.retryAfterHeader, '30');
+      if (!_begun(res)) res.headers.set(HttpHeaders.retryAfterHeader, '30');
       return _send(res, 503, {'error': _busy});
     }
     if (question.left) {
@@ -687,6 +689,43 @@ class BaseServer {
       nonce: isAnswerNonce(nonce) ? nonce as String : null,
       request: request,
     );
+  }
+
+  /// Has the model answer [question], whose turn it is, then gives the
+  /// model to the next one.
+  Future<void> _runModel(_Question question, GroundedAnswer answer) async {
+    try {
+      await answerer!.answer(answer, () {
+        // Called as passages are found and as words arrive: nothing
+        // after this runs for a phone that left (a stop that came
+        // while passages were searched stopped nothing).
+        if (question.left) {
+          unawaited(answerer!.llm.stop());
+          throw const _Left();
+        }
+      });
+    } on _Left {
+      // Ended on purpose.
+    } finally {
+      _running = null;
+      _next();
+    }
+  }
+
+  /// Responses begun with [_keepAlive]: status 200 is sent, so an error
+  /// goes into the body, with its `status`.
+  final _begunEarly = Expando<bool>();
+  bool _begun(HttpResponse res) => _begunEarly[res] ?? false;
+
+  void _keepAlive(HttpResponse res) {
+    try {
+      // Unbuffered: sent now. Can only be set before the first one.
+      if (!_begun(res)) res.bufferOutput = false;
+      res.write(' ');
+      _begunEarly[res] = true;
+    } on Object {
+      // The phone has left.
+    }
   }
 
   /// The body, or null when it is larger than [maxBodyBytes]. Not read
@@ -843,9 +882,8 @@ class BaseServer {
       if (signature != null) {
         res.headers.set(answerSignatureHeader, signature);
       }
-      res
-        ..statusCode = 200
-        ..add(bytes);
+      if (!_begun(res)) res.statusCode = 200;
+      res.add(bytes);
     } on StateError {
       // Headers already sent: nothing more can be said.
     }
@@ -854,9 +892,13 @@ class BaseServer {
 
   void _send(HttpResponse res, int status, Map<String, Object?> body) {
     try {
-      res
-        ..statusCode = status
-        ..write(jsonEncode(body));
+      if (_begun(res)) {
+        res.write(jsonEncode({...body, 'status': status}));
+      } else {
+        res
+          ..statusCode = status
+          ..write(jsonEncode(body));
+      }
     } on StateError {
       // Headers already sent: nothing more can be said.
     }

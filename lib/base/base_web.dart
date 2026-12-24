@@ -65,7 +65,7 @@ Map<String, Object?> webInfo({
       'base': l.answerBaseComputer(name),
       'error': l.webError,
       'busy': l.answerBaseBusy,
-      'oneQuestion': l.webOneQuestion,
+      'oneQuestion': l.answerBaseOneQuestion,
       'answerReady': l.answerReadyAnnounce,
       // One text for each place in line (from 1), so the page needs no
       // plural rules.

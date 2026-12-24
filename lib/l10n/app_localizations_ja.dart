@@ -1755,8 +1755,11 @@ class AppLocalizationsJa extends AppLocalizations {
   String get answerBaseBusy => 'ベースへの質問が多く、いまは回答できません。1分ほど待ってから、もう一度お試しください。';
 
   @override
-  String get webOneQuestion =>
-      'このスマートフォン（または同じテザリング）からの別の質問が、まだ順番待ちです。回答が出てから、もう一度お試しください。';
+  String get answerBaseOneQuestion =>
+      'このスマートフォン（または同じテザリング）からの別の質問が、まだ終わっていません。終わってから、もう一度お試しください。';
+
+  @override
+  String get answerStopped => '回答が出る前に停止しました。';
 
   @override
   String get answerSlowPhone => 'この端末では、答えまで1分ほどかかることがあります。';

@@ -30,6 +30,7 @@ class _FakeBase extends BaseClient {
     String? pinnedKey,
     bool requireSignature = false,
     void Function(int ahead)? onPlace,
+    Future<void>? leave,
   }) async {
     if (error case final e?) throw e;
     return GroundedAnswer(question)..text = reply!;

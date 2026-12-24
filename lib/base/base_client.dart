@@ -12,7 +12,16 @@ import 'base_protocol.dart';
 /// The base has too many questions, or this one waited too long there
 /// (503, 429).
 class BaseBusy extends HttpException {
-  const BaseBusy(super.message);
+  const BaseBusy(super.message, {this.oneQuestion = false});
+
+  /// 429: another question from this phone's address is not finished yet
+  /// (phones behind one hotspot share an address).
+  final bool oneQuestion;
+}
+
+/// The person stopped waiting for the base's answer.
+class BaseLeft implements Exception {
+  const BaseLeft();
 }
 
 /// The base does not know this address (404), for example an older one
@@ -113,16 +122,21 @@ class BaseClient {
   /// again and again while it waits (0: it is being answered). Never with
   /// an older base, which does not know. The number is not signed: it is
   /// only shown.
+  ///
+  /// When [leave] completes, the question leaves the base's line and this
+  /// throws [BaseLeft].
   Future<GroundedAnswer> ask(
     String question, {
     String? pinnedKey,
     bool requireSignature = false,
     void Function(int ahead)? onPlace,
+    Future<void>? leave,
   }) async {
     final nonce = newAnswerNonce();
     // Not the nonce: that one belongs to the signature.
     final ticket = newAnswerNonce();
     final wait = _Wait(patience, longestWait);
+    unawaited(leave?.then((_) => wait.stop(const BaseLeft())));
     unawaited(_watchPlace(ticket, wait, onPlace));
     final Map<String, dynamic> j;
     final List<int> sent;
@@ -168,7 +182,7 @@ class BaseClient {
     void Function(int ahead)? onPlace,
   ) async {
     while (true) {
-      await Future.any([Future<void>.delayed(placeEvery), wait.ended]);
+      await wait.pause(placeEvery);
       if (wait.isEnded) return;
       try {
         final (j, _, _, _) = await _request(
@@ -225,9 +239,10 @@ class BaseClient {
     try {
       got = await Future.any([
         _fetch(method, path, body == null ? null : sent, maxBytes, pending),
-        wait.over.then((_) => throw TimeoutException('base: no answer')),
+        wait.over.then((why) => throw why),
       ]);
-    } on TimeoutException {
+    } on Object catch (e) {
+      if (e is! TimeoutException && e is! BaseLeft) rethrow;
       // The request may still be open (a base that sends slowly or not
       // at all): end this one only. Others (an answer while facts are
       // pulled) go on.
@@ -254,7 +269,7 @@ class BaseClient {
               .trim();
       throw switch (status) {
         HttpStatus.notFound => BaseNotFound(message),
-        HttpStatus.tooManyRequests ||
+        HttpStatus.tooManyRequests => BaseBusy(message, oneQuestion: true),
         HttpStatus.serviceUnavailable => BaseBusy(message),
         _ => HttpException(message),
       };
@@ -331,18 +346,26 @@ class _Wait {
   final Duration patience;
   late Timer _silent;
   late final Timer _longest;
-  final _over = Completer<void>();
+  final _over = Completer<Exception>();
   final _ended = Completer<void>();
 
-  /// Completes when it took too long; never after [end].
-  Future<void> get over => _over.future;
-
-  /// Completes at [end].
-  Future<void> get ended => _ended.future;
+  /// Completes with the reason when it took too long or [stop] was called;
+  /// never after [end].
+  Future<Exception> get over => _over.future;
   bool get isEnded => _ended.isCompleted;
 
-  void _giveUp() {
-    if (!_over.isCompleted) _over.complete();
+  void _giveUp() => stop(TimeoutException('base: no answer'));
+
+  void stop(Exception why) {
+    if (!isEnded && !_over.isCompleted) _over.complete(why);
+  }
+
+  /// Waits for [time], or until [end].
+  Future<void> pause(Duration time) async {
+    final done = Completer<void>();
+    final timer = Timer(time, done.complete);
+    await Future.any([done.future, _ended.future]);
+    timer.cancel();
   }
 
   /// The base is there: be patient again.

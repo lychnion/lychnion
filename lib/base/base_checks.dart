@@ -112,6 +112,7 @@ Future<GroundedAnswer?> answerFromBase(
   String? signedKey,
   void Function(String pinnedKey)? onSigned,
   void Function(int ahead)? onPlace,
+  Future<void>? leave,
   void Function(Object error)? onError,
 }) async {
   final GroundedAnswer a;
@@ -121,6 +122,7 @@ Future<GroundedAnswer?> answerFromBase(
       pinnedKey: pinnedKey,
       requireSignature: pinnedKey != null && signedKey == pinnedKey,
       onPlace: onPlace,
+      leave: leave,
     );
   } on Object catch (e) {
     onError?.call(e);
@@ -132,10 +134,34 @@ Future<GroundedAnswer?> answerFromBase(
     ..baseUnchecked = pinnedKey == null || !keyTrusted;
 }
 
-/// What the Ask page gets from the base: its answer, or null; `refused`
-/// when that was for the answer's signature, `busy` when the base has too
-/// many questions (the phone then says so).
-typedef BaseReply = ({GroundedAnswer? answer, bool refused, bool busy});
+/// Why there is no answer from the base, where the phone says so.
+enum BaseFailure {
+  /// The answer's signature was wrong or missing.
+  refused,
+
+  /// The base has too many questions, or this one waited too long.
+  busy,
+
+  /// Another question from this address is not finished yet.
+  oneQuestion,
+
+  /// The person stopped waiting.
+  left,
+
+  /// Anything else: not reachable, no answer in time, not a base.
+  unreachable;
+
+  static BaseFailure of(Object error) => switch (error) {
+    BadAnswerSignature() => refused,
+    BaseBusy(:final oneQuestion) =>
+      oneQuestion ? BaseFailure.oneQuestion : busy,
+    BaseLeft() => left,
+    _ => unreachable,
+  };
+}
+
+/// What the Ask page gets from the base: its answer, or why there is none.
+typedef BaseReply = ({GroundedAnswer? answer, BaseFailure? failure});
 
 /// [answerFromBase] as the Ask page calls it: [settings] knows whether
 /// the base signs (from its QR code or an earlier answer) and remembers
@@ -148,9 +174,10 @@ Future<BaseReply> askBase(
   bool keyTrusted = true,
   required Future<String> Function() userRegion,
   void Function(int ahead)? onPlace,
+  Future<void>? leave,
   void Function(Object error)? onError,
 }) async {
-  var refused = false, busy = false;
+  BaseFailure? failure;
   final answer = await answerFromBase(
     base,
     question,
@@ -159,14 +186,14 @@ Future<BaseReply> askBase(
     signedKey: settings?.baseSignedKey,
     onSigned: (key) => unawaited(settings?.setBaseSigned(key)),
     onPlace: onPlace,
+    leave: leave,
     onError: (e) {
-      refused = refused || e is BadAnswerSignature;
-      busy = busy || e is BaseBusy;
+      failure = BaseFailure.of(e);
       onError?.call(e);
     },
   );
   // The phone's own region, never the base's word: it tells which sources
   // are from abroad.
   answer?.userRegion = await userRegion();
-  return (answer: answer, refused: refused, busy: busy);
+  return (answer: answer, failure: failure);
 }
