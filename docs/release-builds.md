@@ -9,8 +9,8 @@ tool/build_release.sh            # APK for testers
 tool/build_release.sh appbundle  # app bundle for Google Play
 ```
 
-The APK goes to `build/app/outputs/flutter-apk/`, the app bundle to
-`build/app/outputs/bundle/release/`.
+The APK goes to `build/app/outputs/flutter-apk/`. The app bundle is
+checked for the right signature and goes to `dist/lychnion-<version>.aab`.
 
 ### Signing
 
@@ -18,7 +18,8 @@ Builds are signed with Lychnion's Android upload key. The key lives only
 in 1Password (`lychnion-android-upload-key`). The script reads it into a
 temporary file and removes it after the build, also when the build fails.
 
-Certificate SHA-256:
+Certificate SHA-256 (the scripts read it from
+`tool/upload_cert_sha256.txt`):
 
 ```text
 E2:E5:99:5F:0C:BE:88:0A:69:D4:3C:B3:EB:94:3C:4A:D9:A7:24:41:CD:BC:5F:FC:CA:C8:0F:B6:49:21:59:B8
@@ -40,6 +41,48 @@ Release builds hide the Developer menu. For test builds that need it:
 ```bash
 tool/build_release.sh apk --dart-define=DEV_MENU=true
 ```
+
+### Google Play internal testing
+
+`tool/play_upload.sh` uploads the bundle from `dist/`. By default it saves
+a draft that testers don't see:
+
+```bash
+tool/play_upload.sh --check                 # look at the bundle only, no network
+tool/play_upload.sh --notes-ja "…" --notes-en "…"   # upload as a draft
+tool/play_upload.sh --publish-draft         # send the draft to testers
+```
+
+`--publish` with the notes uploads and publishes in one step; a draft
+still waiting on the track is removed. `--publish-draft` only takes the
+draft with the version in `pubspec.yaml`. If Google is reviewing changes
+to the app, the script stops instead of cancelling that review. Write the
+notes for the people who use the app: what changed for them, in everyday
+words, at most 500 characters per language.
+
+A version code can be uploaded only once, also as a draft. Raise `+BUILD`
+in `pubspec.yaml` before the next upload.
+
+**Setup, once:**
+
+1. In Play Console, create the app and upload the first bundle by hand
+   (Testing → Internal testing). This fixes the package name
+   `com.lychnion.app` for good and enrols the app in Play App Signing. The
+   API can only work with an app that already has a bundle.
+2. In a Google Cloud project, enable the Google Play Android Developer API
+   and the IAM Service Account Credentials API, and create a service
+   account. Don't create a key for it.
+3. Give your own Google account the role "Service Account Token Creator"
+   on that service account.
+4. In Play Console, invite the service account's email under Users and
+   permissions, for this app only, with "View app information", "Edit and
+   delete draft apps" and "Release apps to testing tracks".
+5. Set `LYCHNION_PLAY_SERVICE_ACCOUNT` to the service account's email, for
+   example in your shell profile, and sign in with `gcloud auth login`.
+
+While Play still shows the app as a draft, it may accept only draft
+releases from the script; publish those in Play Console. (Not tried yet:
+correct this after the first upload.)
 
 ## iOS and macOS
 
