@@ -146,7 +146,7 @@ void main() {
         of('jma-sekiranun-hinan'),
         of('jma-kaminari-higai'),
       ]);
-      // The left-out pages leave their places to the next ones.
+      // The others fill all places, so the volcano page gets none.
       expect(sources(a), [
         'jma-kaminari-higai',
         'jma-sekiranun-hinan',
@@ -174,6 +174,55 @@ void main() {
       );
       expect(a.alerts, isNotEmpty);
       expect(sources(a).toSet(), {'rinya-hachi'});
+    });
+
+    test(
+      'give the last place to a much better page on another danger',
+      () async {
+        final others = [
+          of('jma-kaminari-higai'),
+          of('jma-sekiranun-hinan'),
+          of('jma-sekiranun-sign'),
+          of('kantei-sonae'),
+        ];
+        final bee = of('rinya-hachi');
+        const q = 'Thunder, and my throat is closing up';
+        // One step of the list is 0.01; the margin is 0.03.
+        final a = await ask(q, [bee, bee, bee, bee, bee, ...others]);
+        expect(sources(a), hasLength(4));
+        expect(sources(a).last, 'rinya-hachi');
+        final b = await ask(q, [bee, bee, ...others]);
+        expect(sources(b), hasLength(4));
+        expect(sources(b), isNot(contains('rinya-hachi')));
+      },
+    );
+
+    test('and in keyword search', () async {
+      Future<List<String>> found(String q) async {
+        final a = GroundedAnswer(q, lang: 'ja');
+        await GroundedAnswerer(FakeLlm(), merged).answer(a, () {});
+        return sources(a);
+      }
+
+      // Signs of an avalanche without the word. One: the snow page has 1.13
+      // times the score of the best thunder page. Two: more than 1.2 times.
+      expect(
+        await found('雷が鳴っています。０度以下の気温が続きます。'),
+        isNot(contains('kantei-setsugai')),
+      );
+      final b = await found('雷が鳴っています。０度以下の気温が続き、斜面が平らになっています。');
+      expect(b, hasLength(4));
+      expect(b.last, 'kantei-setsugai');
+    });
+
+    test('are no answer about an animal with no page', () async {
+      final a = await ask('A snake bit me and there is thunder', [
+        of('jma-kaminari-higai'),
+        of('jma-sekiranun-hinan'),
+      ]);
+      expect(a.alerts, isNotEmpty);
+      expect(a.hits, isEmpty);
+      expect(a.text, AnswerTexts.of('en').noSource);
     });
 
     test('are used next to the animal the question names', () async {

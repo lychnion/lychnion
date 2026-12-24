@@ -312,9 +312,12 @@ class GroundedAnswerer {
             keep: early,
             other: other,
           );
+    // A line's page alone is no answer about the animal: a snake bite in a
+    // thunderstorm must not be answered from the lightning page.
     answer.hits = [
-      for (final h in found)
-        if (keep(h.passage)) h,
+      if (found.any((h) => fits(h.passage)))
+        for (final h in found)
+          if (keep(h.passage)) h,
     ];
     onUpdate();
     if (answer.hits.isEmpty) {

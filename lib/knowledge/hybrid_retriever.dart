@@ -63,9 +63,10 @@ class HybridRetriever {
   static const crossLanguage = 0.02;
 
   /// How much more similar a passage about another danger must be to take a
-  /// place from the others ([arrange]). Measured on 60 questions: up to
-  /// 0.012 for the volcano pages on thunderstorm questions.
-  static const clearMargin = 0.02;
+  /// place from the others ([arrange]). Volcano pages came up to 0.018
+  /// above the lightning pages on questions about thunder only ("Lightning
+  /// warning on a mountain, what should I do?").
+  static const clearMargin = 0.03;
 
   /// Vectors of each passage's main text (the one keyword search reads).
   late List<List<double>> _vectors;

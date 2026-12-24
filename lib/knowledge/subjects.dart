@@ -96,6 +96,13 @@ Set<String> hazardsIn(String text) {
   };
 }
 
+/// A sting or bite without a word about what did it: any of these.
+final _stingOrBite = RegExp(
+  r'刺され|刺した|噛|咬|かまれ|\b(stung|stings?|bit|bites?|bitten)\b',
+  caseSensitive: false,
+);
+const _stingOrBiteAnimals = {'bee', 'tick', 'snake', 'jellyfish'};
+
 /// Which passages are from a source about another hazard or animal (by its
 /// title) than the ones the question or its safety [lines] name. None
 /// without a line or when nothing is named: then the danger is not known.
@@ -111,7 +118,10 @@ bool Function(Passage) otherDanger(
   };
   final asked = {
     if (lines.isNotEmpty)
-      for (final q in questionTexts) ...dangersIn(q),
+      for (final q in questionTexts) ...{
+        ...dangersIn(q),
+        if (_stingOrBite.hasMatch(q)) ..._stingOrBiteAnimals,
+      },
     for (final l in lines) ...dangersIn('${l.source.title} ${l.text}'),
   };
   return (p) {

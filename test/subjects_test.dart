@@ -93,6 +93,17 @@ void main() {
       );
     });
 
+    test('a sting or bite may be from any animal that does that', () {
+      for (final q in [
+        '雷雨の中、何かに刺されて腫れてきた',
+        'Thunder, and something stung me',
+      ]) {
+        expect(others(q), isNot(contains('rinya-hachi')), reason: q);
+        expect(others(q), isNot(contains('rinya-dani')), reason: q);
+        expect(others(q), contains('gov-online-kuma'), reason: q);
+      }
+    });
+
     test('hazards are recognised by what people see', () {
       for (final q in [
         'Ash and rocks are falling',

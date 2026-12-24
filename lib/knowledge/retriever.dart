@@ -34,11 +34,12 @@ List<H> arrange<H extends Hit>(
       if (!lead.contains(h) && !(other?.call(h.passage) ?? false)) h,
   ];
   final others = ranked.where((h) => !fitting.contains(h)).toList();
+  final above = fitting.take(limit - 1).toList();
   if (fitting.length >= limit &&
       limit > 1 &&
       others.isNotEmpty &&
-      fitting.every((f) => clearlyBetter(others.first, f))) {
-    return [...fitting.take(limit - 1), others.first];
+      above.every((f) => clearlyBetter(others.first, f))) {
+    return [...above, others.first];
   }
   return [...fitting, ...others].take(limit).toList();
 }
@@ -70,6 +71,10 @@ class Retriever {
   late final double _avgLen;
 
   static const _k1 = 1.2, _b = 0.75;
+
+  /// How many times the score a passage about another danger needs to take
+  /// a place from the others ([arrange]).
+  static const clearFactor = 1.2;
 
   /// [leading], [other]: see [arrange]. [keep]: which passages may be found.
   List<Hit> search(
@@ -110,7 +115,7 @@ class Retriever {
       limit,
       leading: leading,
       other: other,
-      clearlyBetter: (a, b) => a.score > b.score * 1.2,
+      clearlyBetter: (a, b) => a.score > b.score * clearFactor,
     );
   }
 
