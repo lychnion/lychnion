@@ -3498,7 +3498,7 @@ abstract class AppLocalizations {
   /// No description provided for @reportHow.
   ///
   /// In en, this message translates to:
-  /// **'The report goes over the internet by email to the people who run Lychnion. It does not hold your name or contact details, so we cannot reply. Our server sees your IP address while it passes the report on; the email does not hold it.'**
+  /// **'The report goes over the internet by email to the people who run Lychnion. It does not hold your name or contact details, so we cannot reply. Our server at Cloudflare sees your IP address; the email does not hold it.'**
   String get reportHow;
 
   /// No description provided for @reportSend.

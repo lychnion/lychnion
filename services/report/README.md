@@ -8,9 +8,9 @@ keeps its own delivery records (such as time, sender, receiver, subject).
 
 ## What a report holds
 
-What is wrong (one of three choices), the answer, the titles of its
-sources, the app version, the language, the type of device (such as
-`android`), and whether a base answered. The question and a comment only
+What is wrong (one of three choices), the answer, the titles and
+publishers of its sources, the app version, the language, the type of
+device (such as `android`), and whether a base answered. The question and a comment only
 if the user adds them. No name, contact details, position or ID.
 
 The Worker uses the sender's IP address for a moment to limit how many
@@ -40,14 +40,14 @@ by hand from `main`; merging a pull request does not deploy it.
    git switch main && git pull && node --test
    ```
 
-2. Check the account. The list must hold only the account that has
-   `lychnion.com`:
+2. Check the account. The list must hold the account that has
+   `lychnion.com`, and best only that one:
 
    ```bash
    npx wrangler@4 whoami
    ```
 
-   If it is another account, run `npx wrangler@4 auth create <name>`, allow
+   If it is not in the list, run `npx wrangler@4 auth create <name>`, allow
    only the right account in the browser, and bind the sign-in to your
    folder with `npx wrangler@4 auth activate <name> <folder>`. If the list
    holds several accounts, set `CLOUDFLARE_ACCOUNT_ID` in your shell; do
