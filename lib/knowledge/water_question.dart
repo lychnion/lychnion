@@ -31,7 +31,7 @@ const _maxPeople = 1000, _maxDays = 31;
   if (asking > 1) return null;
   if (asking == 1) sentences.removeWhere((s) => _polite.hasMatch(s.text));
   final wanted = sentences.any((s) => _wantsWater.hasMatch(s.text));
-  final shelter = sentences.any((s) => _place.hasMatch(s.text));
+  final place = sentences.any((s) => _place.hasMatch(s.text));
   final read = _Read();
   for (final s in sentences) {
     final asks = _asks.hasMatch(s.text);
@@ -47,7 +47,7 @@ const _maxPeople = 1000, _maxDays = 31;
     if (asks && !wanted && !_water.hasMatch(s.text)) return null;
     if (asks && _otherSubject.hasMatch(s.text)) return null;
     // "The water stored at the shelter": what is there, not what is needed.
-    if (asks && shelter && !_needed.hasMatch(s.text)) return null;
+    if (asks && place && !_needed.hasMatch(s.text)) return null;
   }
   final _Read(:people, :days, :water, :perDay) = read;
   if (!water || people == null || (perDay && days != null)) return null;
@@ -74,8 +74,7 @@ class _Read {
           groups.map(named).nonNulls.firstOrNull;
       water = water || named('water') != null;
       perDay = perDay || named('perDay') != null;
-      if (first(const ['pJa', 'pEn', 'pOf', 'pWe', 'pFor', 'alone'])
-          case final n?) {
+      if (first(const ['pJa', 'pEn', 'pOf', 'pWe', 'alone']) case final n?) {
         if (people != null) return false;
         people = named('alone') != null ? 1 : wholeNumber(n);
         if (people == null) return false;
@@ -132,7 +131,7 @@ final _otherSubject = RegExp(
 );
 
 /// Where water may be in stock already.
-final _place = RegExp('避難所|職場|会社');
+final _place = RegExp('避難所|職場|会社|自宅|マンション|アパート');
 
 final _needed = RegExp('必要|要[りる]|い[るり]');
 
@@ -161,7 +160,7 @@ final _basics = [
       r'(?:per|a|each|every) day\b|daily\b)',
   '(?<dJa>$jaNumber)\\s?(?<uJa>週間|時間(?!\\s?[はにがも])|日(?=[間分])|日(?!\\s?[はにがも]|[の、\\s]{0,2}(?:大?地震|災害)))'
       '間?分?(?:続(?:いています|いている|いたら|いた|いて|く))?',
-  '(?<dEn>$enNumber|a)[\\s-]?(?<uEn>day|week|hour)s?(?:\'s?)?\\b',
+  '(?<dEn>$enNumber|a)[\\s-]?(?<uEn>day|week|hour)s?(?:\'s?)?(?![a-z])',
   '(?<water>飲料水|飲み水|飲用水|飲む水|お水|水|${_kind}water\\b)',
   _anyOf('家族|世帯|大人|成人|我が家|わが家|非常用|災害用|備蓄用|防災用|緊急用|備蓄|の'),
   '(?<=[人名族帯らし日分間])で(?!す|しょう)',
@@ -224,8 +223,7 @@ final _inAsking = _oneOf([
   'でしょう(?=か?[ねな\\s、]*\$)|になります(?=か)|になる(?=の?か?[\\s、]*\$|でしょう)|'
       'なん(?:でしょう|だろう)|だろう|だと思います(?=か)',
   'over(?= $enNumber (?:days|weeks)\\b)',
-  // "How much water for 4?", "With 4 people, how much ...".
-  'for (?<pFor>$enNumber)(?=\\s*(?:,|\$))',
+  // Not "for 65" on its own: people, or an age, or hours?
   '^with(?= $enNumber (?:people|adults|of us)\\b)',
   ..._context,
   // "How much water do we have", "do we get at a shelter": not what is
@@ -243,7 +241,7 @@ final _inAsking = _oneOf([
   r'and(?=\s(?:we need|how much|how many)\b)',
   'and(?= $enNumber (?:days|weeks)\\b)',
   // How much is right, not "is a shelter all right?".
-  '(?<=ば|たら|$_howMuchJa[でが]?|(?:分量|量)[でが])(?:いい|よい|良い)(?:ん(?=です))?',
+  '(?<=ば|たら|$_howMuchJa[でが]?|(?:分量|量)[でが])(?:(?:いい|よい|良い)(?:ですか|でしょうか|ん(?=です))?)',
   '(?<=$_howMuchJa(?:が)?)あれば(?:足りますか|足ります|足りる|大丈夫|安心)?',
   '(?<=備蓄|用意|準備)を?(?:したら(?=いい|よい|良い)|するとしたら|するには|するのに)',
   // Of the question itself, at its end: not "do we flee, how much ...".

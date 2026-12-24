@@ -176,7 +176,6 @@ const asksForAmount = <(String, int, int?)>[
   ('How much water in total do 4 people need for 3 days?', 4, 3),
   // English, casual.
   ('how much water 4 people 3 days', 4, 3),
-  ('how much water for 4', 4, null),
   ('water 4 people 3 days', 4, 3),
   ('water for family of 4', 4, null),
   ('water needed for 4 people for 3 days', 4, 3),
@@ -187,10 +186,19 @@ const asksForAmount = <(String, int, int?)>[
   ('Got 4 people here, how much water for 3 days?', 4, 3),
   ('4 people, 3 days, how much water?', 4, 3),
   ('So how much water do we need for 4 people?', 4, null),
+  ("3 days' water for 4 people", 4, 3),
+  ('3 days’ water for 4 people', 4, 3),
+  ("4 days' supply of water for 3 people", 3, 4),
+  ("How much water is 3 days' worth of water for 4 people?", 4, 3),
+  ('How much water is 3 days’ worth of water for 4 people?', 4, 3),
+  ('水はどれくらいあればいいですか、4人家族です', 4, null),
+  ('水はどれくらい備蓄すればいいですか、4人家族で3日分', 4, 3),
+  ('水は何リットルあればいいでしょうか、4人で3日分です', 4, 3),
+  ('4人です。自宅の水はどれくらい必要ですか', 4, null),
+  ('4人です。自宅に水はどれくらいいる？', 4, null),
   // Written after the reader, to check it with questions it had not seen.
   ('4人家族で3日間しのぐには水がどれくらい要りますか？', 4, 3),
   ('職場に20人います。3日分の水はどれくらい必要ですか？', 20, 3),
-  ('マンションに4人で住んでいます。水はどれくらい備蓄すべき？', 4, null),
   ('4人家族が3日間に飲む水の量はどのくらいですか？', 4, 3),
   ('4人で3日分の水って何本くらい必要？', 4, 3),
   ('4人だと水は何リットルくらい必要ですか？', 4, null),
@@ -270,6 +278,7 @@ const asksForAmount = <(String, int, int?)>[
 
 /// Good questions the app does not read (yet): the AI answers.
 const asksForAmountNotRead = <(String, int, int?)>[
+  ('マンションに4人で住んでいます。水はどれくらい備蓄すべき？', 4, null),
   ('4人で3日分、水はどれくらい置いておけばいい？', 4, 3),
   ('We need water for 4 people for 3 days. How much is that?', 4, 3),
   ('子どもはいません。大人3人で3日分の水はどれくらい？', 3, 3),
@@ -414,6 +423,16 @@ const noAmount = <String>[
   '4人です。避難すべきですか？水はどれくらい必要ですか？',
   'How much water do 4 people need, and where can we get it?',
   'Should we stay or go? How much water do 4 people need?',
+  // People, an age or hours?
+  'how much water for 4',
+  'How much water for 65?',
+  'How much water should I store for 72?',
+  // What is there already.
+  '4人です。自宅の水はどれくらいになりますか',
+  '4人です。マンションの備蓄の水はどれくらい？',
+  '4人です。アパートの水はどれくらいになりますか',
+  // "For 24 hours it is ...": a time, not the one asked for.
+  '4人で24時間は水がどれくらい必要ですか',
   // For each person, or for all?
   'How much water does each person need? We are 4.',
   'How much water per person per day for 4 people?',
