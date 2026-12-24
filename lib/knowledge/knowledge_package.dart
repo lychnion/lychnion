@@ -110,6 +110,9 @@ class Passage {
 
   bool get translated => original != null;
 
+  /// Whether a reader in [lang] sees our translation of a foreign source.
+  bool showsTranslation(String lang) => translated && textIn(lang) == text;
+
   /// The passage in other languages, made when the package was built
   /// (never by the phone model): lang → (heading, text).
   final Map<String, (String, String)> texts;

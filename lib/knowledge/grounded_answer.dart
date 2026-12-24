@@ -7,6 +7,7 @@ import 'knowledge_package.dart';
 import 'retriever.dart';
 import 'language.dart';
 import 'subjects.dart';
+import 'water_question.dart';
 import 'water_total.dart';
 
 export 'language.dart' show questionLanguage, pick;
@@ -133,9 +134,6 @@ class GroundedAnswer {
   /// near-topic answers that the yes/no check missed.
   bool get admitsGap => isGrounded && _gap.hasMatch(text);
 
-  /// The same for a part of an answer's text.
-  static bool gapIn(String text) => _gap.hasMatch(text);
-
   static final _gap = RegExp(
     r'(記述|記載|情報|説明)(は|が)?(資料に)?(ありません|ない)|(記載|記述)されていません|書かれていません|書かれていない|資料にはありません'
     r'|not (mention|state|say|contain|cover)|do(es)? not (mention|state|say|contain|cover)|no information',
@@ -152,7 +150,10 @@ class GroundedAnswer {
   String? userRegion;
 
   /// The amount of water the question asks for, multiplied by the app from
-  /// a guide's figure (never by the model); null for most questions.
+  /// a guide's figure; null for most questions. With it, the answer is this
+  /// sum and [waterPassage], and no text of the AI is shown, whatever
+  /// [text] holds (an older base may have sent one).
+  ///
   /// Worked out from the question and the passages, so saved answers and
   /// those from a base have it too. Kept until the passages change: the
   /// card asks for it at every build.
@@ -160,23 +161,21 @@ class GroundedAnswer {
     final region = userRegion;
     if (!fromGuides || region == null) return null;
     final now = (hits, hits.length, region);
-    if (_waterFrom case final before?
-        when identical(before.$1, now.$1) &&
-            before.$2 == now.$2 &&
-            before.$3 == now.$3) {
-      return _water;
+    if (_waterFrom != now) {
+      _waterFrom = now;
+      _water = WaterTotal.of(question, hits, lang: lang, userRegion: region);
     }
-    _waterFrom = now;
-    return _water = WaterTotal.of(
-      question,
-      hits,
-      lang: lang,
-      userRegion: region,
-    );
+    return _water;
   }
 
   WaterTotal? _water;
   (List<Hit>, int, String)? _waterFrom;
+
+  /// The passage the figure of [waterTotal] is from.
+  Passage? get waterPassage => switch (waterTotal) {
+    final w? => hits[w.passage - 1].passage,
+    null => null,
+  };
 
   /// Passage numbers (1-based, as given to the model) that the answer cites:
   /// [1], [1][2], and also [1, 2] or [1、2] (seen on the Pixel 5a).
@@ -279,6 +278,20 @@ class GroundedAnswerer {
     final q = answer.question;
     final lang = answer.lang;
     final say = AnswerTexts.of(lang);
+    answer.userRegion = userRegion;
+    retriever.userRegion = userRegion;
+    hybrid?.userRegion = userRegion;
+    // An amount of water needs no model, not even to translate the
+    // question for the keyword search.
+    if (lang != 'ja' && hybrid == null && readWaterQuestion(q) != null) {
+      answer.hits = retriever.search(_waterSearch, limit: topK);
+      if (_calculated(answer)) {
+        answer.alerts = package.alerts.where((a) => a.matches(q)).toList();
+        onUpdate();
+        return;
+      }
+      answer.hits = [];
+    }
     // Vector search is multilingual: an English question finds Japanese
     // passages as it is. Translating first cost 6-10 s on a Pixel 5a and
     // went wrong at times ("avalanche" became 「あらわせ」). Keyword search
@@ -311,9 +324,6 @@ class GroundedAnswerer {
       }
     }
     answer.alerts = alerts;
-    answer.userRegion = userRegion;
-    retriever.userRegion = userRegion;
-    hybrid?.userRegion = userRegion;
     final asked = [q, search];
     // The pages the safety lines come from lead, before pages about another
     // danger. The lines match on the hazard's own words; the search also
@@ -357,7 +367,9 @@ class GroundedAnswerer {
         for (final h in found)
           if (keep(h.passage)) h,
     ];
+    final calculated = _calculated(answer);
     onUpdate();
+    if (calculated) return;
     if (answer.hits.isEmpty) {
       // Nothing relevant in the package: do not let the model guess.
       answer.text = say.noSource;
@@ -376,6 +388,23 @@ class GroundedAnswerer {
     await _generate(answer, lang, say, onUpdate);
   }
 
+  static const _waterSearch = '飲料水の備蓄は1人1日何リットル？';
+
+  /// Whether the app answers by its own sum ([GroundedAnswer.waterTotal]),
+  /// without the model. [GroundedAnswer.text] then holds the sum and the
+  /// passage for apps that do not know this kind of answer: older ones
+  /// asking this base.
+  bool _calculated(GroundedAnswer answer) {
+    final w = answer.waterTotal, p = answer.waterPassage;
+    if (w == null || p == null) return false;
+    final days = w.days;
+    answer.text =
+        '${w.rate} L × ${w.people}${days == null ? '' : ' × $days'}'
+        ' = ${w.total} L [${w.passage}]\n\n'
+        '${p.textIn(answer.lang)} [${w.passage}]';
+    return true;
+  }
+
   Future<void> _generate(
     GroundedAnswer answer,
     String lang,
@@ -384,13 +413,7 @@ class GroundedAnswerer {
   ) async {
     await llm.newChat(systemInstruction: say.instruction);
     await for (final t in llm.ask(
-      _prompt(
-        answer.question,
-        answer.hits,
-        lang,
-        userRegion: userRegion,
-        water: answer.waterTotal?.forModel(lang),
-      ),
+      _prompt(answer.question, answer.hits, lang, userRegion: userRegion),
       onDone: (s) {
         answer.stats = s;
         lastReadingTime.value = s.timeToFirstToken;
@@ -450,7 +473,6 @@ class GroundedAnswerer {
     List<Hit> hits,
     String lang, {
     String userRegion = 'JP',
-    String? water,
   }) {
     final say = AnswerTexts.of(lang);
     final b = StringBuffer('${say.sources}:\n');
@@ -473,10 +495,6 @@ class GroundedAnswerer {
     if (foreign) {
       // Combine both; only where they disagree does the local one win.
       b.writeln(say.foreignNote);
-      b.writeln();
-    }
-    if (water != null) {
-      b.writeln(water);
       b.writeln();
     }
     b.writeln('${say.question}: $question');

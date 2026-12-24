@@ -1,8 +1,13 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lychnion/base/base_client.dart';
+import 'package:lychnion/base/base_protocol.dart';
 import 'package:lychnion/knowledge/grounded_answer.dart';
 import 'package:lychnion/knowledge/knowledge_package.dart';
 import 'package:lychnion/knowledge/retriever.dart';
-import 'package:lychnion/knowledge/water_text.dart';
 import 'package:lychnion/knowledge/water_total.dart';
 
 import 'support/fake_llm.dart';
@@ -64,6 +69,7 @@ void main() {
       ('震度6の地震に備えて、4人で3日分の水は？', '3x4x3=36'),
       ('4人で3日分のお水を教えてください', '3x4x3=36'),
       ('4人家族で災害に備えます。飲み水は3日分でどれくらい必要ですか？', '3x4x3=36'),
+      ('Water for four people,3 days?', '3x4x3=36'),
       ('Water for thirty five people for 3 days?', '3x35x3=315'),
       ('Water for twenty-two people for 3 days?', '3x22x3=198'),
       ('How much water for four people for three days?', '3x4x3=36'),
@@ -132,6 +138,10 @@ void main() {
       'Water for two hundred people for 3 days?',
       'Water for a hundred and four people for 3 days?',
       'Water for four people for 1.5 days?',
+      'Water for four people for .5 days?',
+      'Water for four people,.5 days?',
+      '4ひとりで3日分の水は？',
+      '四ふたりで3日分の水は？',
       'Water for four people for a week and a half?',
       'Water for 12345 people for 3 days?',
       '12345人で3日分の水は？',
@@ -272,30 +282,109 @@ void main() {
       expect(sum(en, region: 'US-CA'), isNull);
     });
 
-    test('not water for daily use, a range, or two different figures', () {
-      expect(sum(ja, from: [page('生活用水は1人1日20リットル')]), isNull);
-      expect(sum(ja, from: [page('飲料水は1人1日2~3リットル')]), isNull);
-      expect(
-        sum(en, from: [page('Drink 2 to 3 litres per person per day')]),
-        isNull,
-      );
-      expect(sum(ja, from: [guide, page('飲料水は1人1日2リットル')]), isNull);
-      for (final text in [
-        '飲料水は1人1日3リットルまで',
-        '飲料水は1人1日3リットル以上',
-        '飲料水は1人1日3リットルでは足りません',
-        '子どもの飲料水は1人1日2リットル',
-        '飲料水は1人1日1リットル',
-        '飲料水は1人1日6リットル',
+    group('only from a line that says nothing else', () {
+      for (final (text, plain) in [
+        ('飲料水 3日分（1人1日3リットルが目安）', true),
+        ('飲料水は、大人1人1日当たり約3リットルが必要とされています。', true),
+        (
+          'Drinking water for 3 days (a guide is 3 litres per person per day)',
+          true,
+        ),
+        ('Store about 3 litres of drinking water per person per day.', true),
+        ('飲料水は1人1日2リットル', true),
+        ('飲料水は1人1日5リットル', true),
+        // Two amounts, or an amount for another purpose.
+        ('飲料水は1人1日2リットル、調理用に1リットル', false),
+        ('飲むだけなら1人1日2リットルですが、調理を含めると3リットル', false),
+        ('飲料水は1人1日2リットル。調理用に1リットル。', false),
+        (
+          'Drinking water: 2 litres per person per day for drinking, '
+              'plus 2 litres for cooking.',
+          false,
+        ),
+        ('飲料水は1人1日2リットル、1人1日3リットル', false),
+        ('飲料水と生活用水は1人1日4リットル', false),
+        ('1人1日3リットル', false),
+        // Ranges and limits.
+        ('飲料水は1人1日2~3リットル', false),
+        ('飲料水は1人1日3リットルまで', false),
+        ('飲料水は1人1日3リットル以上', false),
+        ('飲料水は1人1日1.5リットル', false),
+        ('飲料水は1人1日6リットル', false),
+        ('飲料水は1人1日12リットル', false),
+        ('飲料水は11人1日3リットル', false),
+        ('Drink 2 to 3 litres per person per day', false),
+        ('Drink up to 3 litres per person per day', false),
+        // Said to be wrong.
+        ('飲料水は1人1日2リットルでは少なすぎる', false),
+        ('飲料水は1人1日3リットルでは足りません', false),
+        ("2 litres of drinking water per person per day isn't enough.", false),
+        (
+          '2 litres of drinking water per person per day is insufficient',
+          false,
+        ),
+        ('Drinking water: not 3 litres per person per day', false),
+        ('Withdrawn: 2 litres of drinking water per person per day', false),
+        // For some people only.
+        ('高齢者の飲料水は1人1日2リットル', false),
+        ('子どもの飲料水は1人1日2リットル', false),
+        (
+          'Elderly people need 2 litres of drinking water per person per day.',
+          false,
+        ),
+        (
+          'For babies:\nAllow 2 litres of drinking water per person per day.',
+          false,
+        ),
+        ('For babies:\nDrinking water: 2 litres per person per day.', false),
+        ('高齢者の場合\n\n飲料水は1人1日2リットル', false),
+        ('Store food.\nDrinking water: 2 litres per person per day.', true),
       ]) {
-        expect(sum(ja, from: [page(text)]), isNull, reason: text);
+        test('$text: ${plain ? 'read' : 'no sum'}', () {
+          expect(waterRatesIn(text), plain ? hasLength(1) : isEmpty);
+        });
       }
-      for (final text in [
-        'Drink up to 3 litres per person per day',
-        'Drinking water: not 3 litres per person per day',
-        'Drinking water for a child: 2 litres per person per day',
+    });
+
+    test('two different figures: no sum', () {
+      const two = 'Drinking water: 2 litres per person per day';
+      expect(sum(ja, from: [guide, page('飲料水は1人1日2リットル')]), isNull);
+      expect(sum(en, from: [page('飲料水は1人1日3リットル', en: two)]), isNull);
+      // What is shown must hold the figure.
+      expect(sum(en, from: [page('飲料水は1人1日3リットル', en: 'Water')]), isNull);
+    });
+
+    test('the published guide, in both languages', () {
+      for (final lang in ['ja', 'en']) {
+        expect(waterRatesIn(guide.textIn(lang)), {300});
+      }
+    });
+
+    test('shown with the shortest passage that has it', () {
+      final line = page('飲料水 3日分（1人1日3リットルが目安）');
+      for (final hits in [
+        [Hit(guide, 1), Hit(line, 1)],
+        [Hit(line, 1), Hit(guide, 1)],
       ]) {
-        expect(sum(en, from: [page(text)]), isNull, reason: text);
+        final w = WaterTotal.of(ja, hits, lang: 'ja')!;
+        expect(hits[w.passage - 1].passage, line);
+      }
+    });
+
+    test('long input is quick', () {
+      for (final junk in [
+        '1' * 20000,
+        '一' * 20000,
+        'ひとり' * 6000,
+        'a ' * 10000,
+        '飲料水' * 6000,
+      ]) {
+        final time = Stopwatch()..start();
+        sum('$junk人で3日分の水は？');
+        for (final line in ['飲料水 $junk', '飲料水 1人1日3リットル $junk']) {
+          expect(waterRatesIn(line), isEmpty);
+        }
+        expect(time.elapsedMilliseconds, lessThan(100), reason: junk[0]);
       }
     });
 
@@ -313,182 +402,97 @@ void main() {
     });
   });
 
-  group('other amounts in the AI\'s text', () {
-    String shown(String q, String text, {bool done = true}) {
-      final w = WaterTotal.of(
-        q,
-        [Hit(guide, 1)],
-        lang: questionLanguage(q),
-        userRegion: 'JP',
-      )!;
-      return withoutWrongAmounts(
-        text,
-        w,
-        passages: [guide.text],
-        noSource: AnswerTexts.allNoSource,
-        done: done,
-      );
+  group('answered without the model', () {
+    Future<(FakeLlm, GroundedAnswer)> ask(String q) async {
+      final llm = FakeLlm();
+      final a = GroundedAnswer(q);
+      await GroundedAnswerer(llm, pkg).answer(a, () {});
+      return (llm, a);
     }
 
-    const en = 'How much water for four people for three days?';
-    const ja = '4人で3日分の水はどれくらい？';
-    const bottles =
-        'I live alone. How many 2 litre bottles of water for 3 days?';
-
-    group('stays', () {
-      for (final (q, text) in [
-        (en, 'It is 3 litres per person per day. You need 36 litres.'),
-        (en, 'That is 12 litres per day.'),
-        (en, 'Each person needs 9 litres.'),
-        (en, 'That is 9.5 gallons.'),
-        (en, r'$4 \times 3 = 12$, $12 \times 3 = 36$ litres.'),
-        (ja, '1人1日3リットルです。合計は36リットルです。'),
-        (ja, '1日12リットル、3日で36リットルです。'),
-        (ja, '1週間なら84リットルです。'),
-        // Advice and warnings, whatever they name.
-        (ja, '脱水になるので、飲む量を減らすことはできません。'),
-        (ja, '資料の量より減らすことはできません。'),
-        (en, 'Never drink less than the amount above, even if you are short.'),
-        (en, 'Do not drink flood water, however much you have.'),
-        (en, 'The sources do not give an amount for heat, but drink more.'),
-        (en, 'Do not wait. Store water.'),
-        (ja, '保存の方法は資料に記載されていません。'),
-        // No fragments.
-        (en, 'Store approx. 36 litres. Use containers, e.g. 2 litre bottles.'),
-        (en, '1. Store water.\n2. Keep it cool.'),
+    test('a sum: the model is never run, not even to translate', () async {
+      for (final (q, sum) in [
+        ('飲料水の備蓄は4人で3日分だとどれくらい必要？', '3 L × 4 × 3 = 36 L'),
+        ('How much water for 4 people for 3 days?', '3 L × 4 × 3 = 36 L'),
+        ('How much water for a family of four?', '3 L × 4 = 12 L'),
       ]) {
-        test(text, () => expect(shown(q, text), text));
+        final (llm, a) = await ask(q);
+        expect(llm.prompts, isEmpty, reason: q);
+        expect(llm.instructions, isEmpty, reason: q);
+        // For older apps asking this base: readable, and cited.
+        final p = a.waterPassage!;
+        expect(p.text, contains('1人1日3リットル'));
+        expect(a.text, startsWith(sum));
+        expect(a.text, contains(p.textIn(a.lang)));
+        expect(a.isGrounded, isTrue);
       }
     });
 
-    group('goes', () {
-      for (final (q, text, left) in [
-        (en, 'You need twelve liters. Store it.', 'Store it.'),
-        (en, 'You need approx. 12 litres. Store it.', 'Store it.'),
-        (en, 'You need **12** litres. Store it.', 'Store it.'),
-        (en, r'This is $12$ litres.', ''),
-        (en, 'You need 12 liters of drinking water for three days.', ''),
-        (en, '4 × 3 = 12. Store it.', 'Store it.'),
-        (en, 'They need nine hundred liters. Store it.', 'Store it.'),
-        (en, 'Soldiers need 3.5 liters. Store it.', 'Store it.'),
-        (en, 'You need 12000 ml.', ''),
-        (en, 'You need 3 gallons in total.', ''),
-        (en, '1. You need 12 litres.\n2. Keep it cool.', '2. Keep it cool.'),
-        (en, '**Total: 12 litres.** Store it.', 'Store it.'),
-        (ja, '1人1日3リットルです。合計は12リットルです。', '1人1日3リットルです。'),
-        (ja, '**12**リットルです。', ''),
-        (ja, '合計：**12**L', ''),
-        (ja, '12リッター必要です。', ''),
-        (ja, '合計は十二リットルです。', ''),
-        (ja, '4人で3日分必要な量は資料に記載されていません。備えましょう。', '備えましょう。'),
-        (ja, '資料に答えがありません。水を備えましょう。', '水を備えましょう。'),
-        (en, 'The sources do not state the total amount.', ''),
-        (
-          bottles,
-          'You need 9 litres. That is 4 bottles.',
-          'You need 9 litres.',
-        ),
-        (bottles, 'That is four 2-litre bottles.', ''),
-        (
-          bottles,
-          'That is five 2-litre bottles.',
-          'That is five 2-litre bottles.',
-        ),
+    test('other questions: the model, with the prompt as before', () async {
+      for (final q in [
+        '津波は一回だけですか？',
+        '飲料水の備蓄はどれくらい必要？',
+        '飲料水の備蓄は4人と祖母で3日分だと？',
       ]) {
-        test('$text -> $left', () => expect(shown(q, text), left));
+        final (llm, a) = await ask(q);
+        // What every question's prompt was before the sum, to the byte.
+        final before = StringBuffer('資料:\n');
+        for (final (i, h) in a.hits.indexed) {
+          final p = h.passage;
+          before.write(
+            '[${i + 1}] ${p.source.publisher}「${p.source.title}」'
+            '${p.heading.isEmpty ? '' : ' / ${p.heading}'}\n${p.text}\n\n',
+          );
+        }
+        expect(llm.prompts, ['$before質問: $q\n']);
+        expect(a.text, 'OK');
       }
     });
 
-    test('an amount from the question is not one the sources give', () {
+    test('a question asked after a sum starts from nothing', () async {
+      final llm = FakeLlm();
+      final answerer = GroundedAnswerer(llm, pkg);
+      await answerer.answer(GroundedAnswer('飲料水の備蓄は4人で3日分だと？'), () {});
+      await answerer.answer(GroundedAnswer('津波は一回だけですか？'), () {});
+      expect(llm.instructions, hasLength(1));
+      expect(llm.prompts.single, isNot(contains('4人')));
+    });
+
+    test('no figure in the guides: translated and asked as before', () async {
+      final llm = FakeLlm(['4人で3日分の水は？', 'OK']);
+      final a = GroundedAnswer('How much water for 4 people for 3 days?');
+      final answerer = GroundedAnswerer(llm, pkg)..userRegion = 'US';
+      await answerer.answer(a, () {});
+      expect(a.waterTotal, isNull);
+      expect(a.searchQuery, '4人で3日分の水は？');
+      expect(llm.prompts.first, a.question);
+    });
+
+    test('its safety lines stay', () async {
+      const q = 'How much water for 4 people for 3 days after an earthquake?';
+      final (_, a) = await ask(q);
+      expect(a.waterTotal, isNotNull);
       expect(
-        shown(bottles, 'You need 2 litres in total. Store it.'),
-        'Store it.',
+        a.alerts.map((x) => x.id),
+        pkg.alerts.where((x) => x.matches(q)).map((x) => x.id),
       );
-    });
-
-    test('while words arrive, a sentence shows when it is complete', () {
-      expect(shown(en, 'Keep water. You need 12', done: false), 'Keep water.');
-      expect(shown(ja, '備えましょう。合計は12', done: false), '備えましょう。');
-      expect(shown(ja, '合計は', done: false), '');
-    });
-
-    test('a text over 4,000 characters is shown as it is', () {
-      final long = 'You need 12 litres. ${'x' * 4000}';
-      expect(shown(en, long), long);
-    });
-
-    test('long input is quick', () {
-      final w = WaterTotal.of(en, [Hit(guide, 1)], lang: 'en')!;
-      for (final junk in [
-        '1' * 20000,
-        '1,111' * 4000,
-        '一' * 20000,
-        'one ' * 5000,
-        '1 ' * 10000,
-        'L' * 20000,
-        '4人' * 10000,
-        '**' * 10000,
-        ' ' * 20000,
-      ]) {
-        final short = junk.substring(0, maxFilteredText);
-        final time = Stopwatch()..start();
-        sum('$junk人で3日分の水は？');
-        sum('4人で3日分の水は？', from: [page('飲料水 $junk')]);
-        withoutWrongAmounts(junk, w, passages: [guide.text]);
-        withoutWrongAmounts(short, w, passages: [junk]);
-        expect(
-          time.elapsedMilliseconds,
-          lessThan(100),
-          reason: junk.substring(0, 8),
-        );
-      }
     });
   });
 
-  group('the prompt', () {
-    Future<String> prompt(String q) async {
-      final llm = FakeLlm();
-      final a = GroundedAnswer(q, lang: 'ja');
-      await GroundedAnswerer(llm, pkg).answer(a, () {});
-      expect(a.hits, isNotEmpty);
-      // What every question's prompt was before the sum, to the byte.
-      final before = StringBuffer('資料:\n');
-      for (final (i, h) in a.hits.indexed) {
-        final p = h.passage;
-        before.write(
-          '[${i + 1}] ${p.source.publisher}「${p.source.title}」'
-          '${p.heading.isEmpty ? '' : ' / ${p.heading}'}\n${p.text}\n\n',
-        );
-      }
-      final sent = llm.prompt!;
-      expect(sent, startsWith('$before'));
-      return sent.substring('$before'.length);
-    }
-
-    test('other questions: unchanged', () async {
-      for (final q in ['津波は一回だけですか？', '飲料水の備蓄はどれくらい必要？']) {
-        expect(await prompt(q), '質問: $q\n');
-      }
+  test('a base cannot change the question the phone asked', () async {
+    final reply = GroundedAnswer('How much water for 4 people for 3 days?')
+      ..hits = [Hit(guide, 1)];
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    server.listen((r) {
+      r.response
+        ..headers.contentType = ContentType.json
+        ..write(jsonEncode(answerToWire(reply)));
+      unawaited(r.response.close());
     });
-
-    test('with a sum: given as a fact to repeat', () async {
-      const q = '飲料水の備蓄は4人で3日分だとどれくらい必要？';
-      final rest = await prompt(q);
-      expect(rest, startsWith('4人の3日分の飲料水は、1人1日3リットルとして、36リットルです。'));
-      expect(rest, endsWith('\n\n質問: $q\n'));
-    });
-
-    test('in English, with and without days', () {
-      String? fact(String q) =>
-          WaterTotal.of(q, [Hit(guide, 1)], lang: 'en')?.forModel('en');
-      expect(
-        fact('Water for 1 person for 3 days'),
-        startsWith('1 person needs 9 litres of drinking water for 3 days, '),
-      );
-      expect(
-        fact('How much water for a family of three?'),
-        startsWith('3 people need 9 litres of drinking water a day, '),
-      );
-    });
+    final client = BaseClient('http://127.0.0.1:${server.port}');
+    addTearDown(client.close);
+    final a = await client.ask('How much water for 5 people for 3 days?');
+    expect((a..userRegion = 'JP').waterTotal!.total, '45');
   });
 }

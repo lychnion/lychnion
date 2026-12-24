@@ -57,14 +57,16 @@ String? _first(RegExpMatch m, List<String> groups) {
   return null;
 }
 
-String _anyOf(List<String> words) =>
-    ([...words]..sort((a, b) => b.length.compareTo(a.length))).join('|');
+/// Longest first, so that the whole word counts.
+String _anyOf(String words) =>
+    (words.split('|')..sort((a, b) => b.length.compareTo(a.length))).join('|');
 
 /// One known piece of a question. The order counts: the first that fits.
 final _known = RegExp(
   [
-    // A dot or comma between digits is part of a number (1.5 days).
-    r'\s+|[、。!?;:・]|[.,](?!\d)|(?<!\d)[.,]',
+    // A dot before a digit is part of a number (1.5 days, .5 days); so is
+    // a comma between digits.
+    r'\s+|[、。!?;:・]|\.(?!\d)|,(?!\d)|(?<=[^\d\s]),',
     // --- people
     '(?:お)?(?<pJa>$jaNumber)\\s?[人名](?:家族|世帯|暮らし|分)?',
     '(?<pEn>$enNumber)[\\s-]?(?:people|persons?|adults?|family members|of us)\\b',
@@ -99,98 +101,27 @@ final _known = RegExp(
   ].join('|'),
 );
 
-const _jaWords = [
-  // Who and where.
-  '家族', '世帯', '大人', '成人', '全員', '合計', '全部で', '我が家', 'わが家', '自宅', //
-  '避難所に', '避難所', '避難生活', '避難', 'ペットボトル', 'ボトル',
-  // Why.
-  '非常用', '災害用', '備蓄用', '防災用', '緊急用', '非常時', '災害時', '災害', '大地震', '地震', '防災', //
-  'に備えて', 'のために', 'ため', 'の場合', '場合', 'とき', '時',
-  '続いています', '続いている', '続いて', '続く', '続いた', '続いたら', 'です',
-  // Asking.
-  'どれくらい', 'どれぐらい', 'どのくらい', 'どのぐらい', 'どれだけ', 'どれほど', '何リットル', '何l', '何本', //
-  'いくら',
-  '量',
-  '分量',
-  '総量',
-  '目安',
-  '必要',
-  'いりますか',
-  'いります',
-  'いるの',
-  'いる',
-  '要りますか',
-  '要ります',
-  '要る',
-  '用意',
-  '準備',
-  '備蓄',
-  '備えます',
-  '備えたい',
-  'したい',
-  '備えれば',
-  '備える',
-  '備えて',
-  '備え',
-  'ストック',
-  '蓄え',
-  '買えば',
-  '買う',
-  '置いておけば',
-  'しておけば',
-  'しておく',
-  'すれば',
-  'すべき',
-  'したら',
-  'あれば',
-  'いいですか',
-  'いい',
-  '良い',
-  'よい',
-  '足ります', '足りる', '過ごす', '教えてください', '教えて', '知りたい', '最低限', '最低', '少なくとも',
-  // Grammar. Not と, も, や: they add people or things.
-  'でしょうか',
-  'でしょう',
-  'ですか',
-  'ますか',
-  'しますか',
-  'します',
-  'する',
-  'になりますか',
-  'なの',
-  'なら',
-  'だと', //
-  'だったら', 'では', 'には', 'は', 'が', 'を', 'の', 'で', 'か', 'ね', 'よ', 'な',
-];
+/// Not と, も, や: they add people or things.
+const _jaWords =
+    '家族|世帯|大人|成人|全員|合計|全部で|我が家|わが家|自宅|避難所に|'
+    '避難所|避難生活|避難|ペットボトル|ボトル|非常用|災害用|備蓄用|防災用|'
+    '緊急用|非常時|災害時|災害|大地震|地震|防災|に備えて|のために|ため|'
+    'の場合|場合|とき|時|続いています|続いている|続いて|続く|続いた|'
+    '続いたら|です|どれくらい|どれぐらい|どのくらい|どのぐらい|どれだけ|'
+    'どれほど|何リットル|何l|何本|いくら|量|分量|総量|目安|必要|いりますか|'
+    'いります|いるの|いる|要りますか|要ります|要る|用意|準備|備蓄|備えます|'
+    '備えたい|したい|備えれば|備える|備えて|備え|ストック|蓄え|買えば|買う|'
+    '置いておけば|しておけば|しておく|すれば|すべき|したら|あれば|'
+    'いいですか|いい|良い|よい|足ります|足りる|過ごす|教えてください|'
+    '教えて|知りたい|最低限|最低|少なくとも|でしょうか|でしょう|ですか|'
+    'ますか|しますか|します|する|になりますか|なの|なら|だと|だったら|では|'
+    'には|は|が|を|の|で|か|ね|よ|な';
 
-const _enWords = [
-  // Not with, plus, other, more, each, me: they add or split people.
-  'how much',
-  'how many',
-  'what',
-  'is',
-  'are',
-  'do',
-  'does',
-  'should',
-  'would', //
-  'will',
-  'can',
-  'there are',
-  'we',
-  'i',
-  'it',
-  'the',
-  'a',
-  'an',
-  'my',
-  'our',
-  'of',
-  'for',
-  'to', 'if', 'so', 'please', 'hello', 'hi', 'have', 'need', 'needs',
-  'needed', 'required', 'require', 'enough', 'amount', 'quantity', 'worth',
-  'store', 'storing', 'storage', 'stock', 'stockpile', 'supply', 'keep',
-  'get', 'buy', 'prepare', 'drink', 'shelter', 'sheltering', 'stay',
-  'evacuate', 'family', 'household', 'people', 'adults', 'home', 'total',
-  'litres', 'litre', 'liters', 'liter', 'bottles', 'bottle',
-];
+/// Not with, plus, other, more, each, me: they add or split people.
+const _enWords =
+    'how much|how many|what|is|are|do|does|should|would|will|can|there are|'
+    'we|i|it|the|a|an|my|our|of|for|to|if|so|please|hello|hi|have|need|'
+    'needs|needed|required|require|enough|amount|quantity|worth|store|'
+    'storing|storage|stock|stockpile|supply|keep|get|buy|prepare|drink|'
+    'shelter|sheltering|stay|evacuate|family|household|people|adults|home|'
+    'total|litres|litre|liters|liter|bottles|bottle';

@@ -94,7 +94,11 @@ void main() {
       'no_source',
     };
     final pkg = KnowledgePackage.open('assets/packages/jp.bousai.core.sqlite');
-    final a = GroundedAnswer('q')
+    // A question the app answers with a sum of its own: the total tells how
+    // many people and days it was about.
+    final water = pkg.passages.firstWhere((p) => p.text.contains('1人1日3リットル'));
+    final a = GroundedAnswer('4人で3日分の水は？')
+      ..userRegion = 'JP'
       ..searchQuery = 's'
       ..answeredBy = 'Hall'
       ..baseUnchecked = true
@@ -102,8 +106,9 @@ void main() {
       ..baseRefused = true
       ..judgedRelevant = true
       ..alerts = pkg.alerts.take(1).toList()
-      ..hits = [Hit(pkg.passages[3], 0.03)]
+      ..hits = [Hit(water, 0.03)]
       ..text = 't [1]';
+    expect(a.toJson()['water_total'], '36');
     final unknown = a.toJson().keys.where(
       (k) =>
           !privateLogKeys.contains(k) &&

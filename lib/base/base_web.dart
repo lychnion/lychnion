@@ -4,6 +4,7 @@ import '../app/lang.dart' show appLanguages;
 import '../knowledge/grounded_answer.dart';
 import '../l10n/app_localizations.dart';
 import '../knowledge/knowledge_package.dart' show Source, SourceLabel;
+import '../ui/answer_text.dart';
 import '../ui/source_label_text.dart';
 import '../ui/water_total_line.dart';
 
@@ -72,21 +73,17 @@ Map<String, Object?> webAnswer(
   SourceLabel? Function(Source)? labelOf,
 }) {
   SourceLabel? label(Source s) => labelOf?.call(s) ?? s.label;
-  final water = a.waterTotal;
-  final shown = a.isGrounded || a.saysNoSource || water != null
-      ? shownTextOf(a)
-      : a.text;
-  // Nothing of the AI's is shown under the app's calculation.
-  final onlyWater = water != null && shown.isEmpty;
-  // The passage of the app's calculation is a source like the cited ones.
-  final shownHits = [
-    ...a.citedHits,
-    if (water != null) a.hits[water.passage - 1],
+  final water = a.waterTotal, quoted = a.waterPassage;
+  final cited = [
+    if (quoted != null)
+      quoted.source
+    else
+      for (final h in a.citedHits) h.passage.source,
   ];
   final sources = {
     // By signer too: two publishers' packages may use the same source id.
     for (final al in a.alerts) _key(al.source): al.source,
-    for (final h in shownHits) _key(h.passage.source): h.passage.source,
+    for (final s in cited) _key(s): s,
   };
   // Labels in the answer's language, not the browser's: a Japanese
   // question on an English phone gets a Japanese answer card.
@@ -100,17 +97,25 @@ Map<String, Object?> webAnswer(
       'sources': l.answerSources,
       'someUnchecked': l.answerSourcesNotChecked(l.appName),
     },
-    // The app's own calculation, shown above the AI's text.
+    // The app's own sum, then the passage its figure is from; no AI text.
     if (water != null)
       'calculated': {'label': l.waterTotalLabel, 'sum': l.waterSum(water)},
-    'shown': shown,
-    'grounded': a.isGrounded || onlyWater,
-    'no_source': (a.saysNoSource || a.hits.isEmpty) && water == null,
-    'partly': showsGap(a),
+    'shown': quoted != null
+        ? [
+            quoted.textIn(a.lang),
+            if (quoted.showsTranslation(a.lang)) ...[
+              l.answerOurTranslation(l.appName),
+              quoted.original,
+            ],
+          ].join('\n\n')
+        : a.isGrounded || a.saysNoSource
+        ? shownAnswer(a.text, a.alerts)
+        : a.text,
+    'grounded': water != null || a.isGrounded,
+    'no_source': water == null && (a.saysNoSource || a.hits.isEmpty),
+    'partly': water == null && a.admitsGap,
     'alerts': [for (final al in a.alerts) al.textIn(a.lang)],
-    'some_unchecked': shownHits.any(
-      (h) => label(h.passage.source)?.isUnchecked ?? false,
-    ),
+    'some_unchecked': cited.any((s) => label(s)?.isUnchecked ?? false),
     'sources': [
       for (final s in sources.values)
         {
