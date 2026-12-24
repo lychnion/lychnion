@@ -54,8 +54,8 @@ Rules:
   raises the number. Publishers then offer the old and the new format side
   by side until old apps are rare.
 - **A restriction on sharing always raises the record number**, and
-  that version is not offered in format 1 as well. Format 1 records are free to
-  share (`docs/distribution.md`, "Which items may be passed on").
+  that version is not offered in format 1 as well. Format 1 records are
+  free to share (`docs/distribution.md`, "Which items may be passed on").
 - **Old apps skip what they can't read:** a record with an unknown format
   or an item of an unknown kind is left out of the list, the rest of the
   catalog still works (`Catalog.parse`). A catalog with an unknown format is
