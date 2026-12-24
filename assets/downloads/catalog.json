@@ -1,6 +1,6 @@
 {
   "format": 2,
-  "base": "https://github.com/lychnion/lychnion-data/releases/download/2026.11.10/",
+  "base": "https://github.com/lychnion/lychnion-data/releases/download/2026.12.1/",
   "refresh": "https://github.com/lychnion/lychnion-data/releases/latest/download/catalog.json",
   "records": [
     {
@@ -119,7 +119,7 @@
       "format": 1,
       "id": "jp.bousai.core",
       "kind": "package",
-      "version": "2026.11.10",
+      "version": "2026.12.1",
       "publisher": "lychnion",
       "title": {
         "ja": "防災（基本）",
@@ -145,12 +145,12 @@
         {
           "name": "jp.bousai.core.sqlite",
           "size": 1519616,
-          "sha256": "0d24d6c6cd80e70a5548db9a0e1fb657bff788ada4993915942bfaab9bf8f85d"
+          "sha256": "56cdcb1acfeef4d2ae50444ca1930f54fe283816492c64ebcce8dcca1bd8c240"
         }
       ],
-      "signed": "2026-11-23T13:14:38+09:00",
+      "signed": "2026-12-24T18:41:44+09:00",
       "key": "vRIbo4Gi",
-      "signature": "7MnNAJe62PbFaPY_qV5hNxOelZVcrji_KFX6vZRHlWSut8-S3FH_Ncc8zZ33h12l_ARjBbECVQvsVvrCqcCfCA"
+      "signature": "t0nURVmCDi92ZaxBrHff3zozCys306igteu5SwhOKFAQe7Y7F7qkVOrh1hHndyV0kZfUouJhbzWtcWJvgI78AQ"
     },
     {
       "format": 1,
@@ -374,6 +374,74 @@
       "signed": "2026-11-20T23:03:43+09:00",
       "key": "vRIbo4Gi",
       "signature": "EXgUiRZxbQKLEGIcFqcMMcFwXsESqE2VBKDl3JM0TRFS9c4Mu0aQUDLhoZEdN6D9s7HaSX6dkeiAwK_c2Pi8BQ"
+    },
+    {
+      "format": 1,
+      "id": "jp.map.tokyo-central",
+      "kind": "map",
+      "version": "2026.12.0",
+      "publisher": "lychnion",
+      "title": {
+        "ja": "地図：東京都心（千代田・中央・港・新宿）",
+        "en": "Map: Central Tokyo (Chiyoda, Chūō, Minato, Shinjuku)"
+      },
+      "note": {
+        "ja": "千代田区・中央区・港区・新宿区と周辺、避難場所・徒歩ルートつき（津波浸水想定は含みません：国土数値情報の東京都分は島しょ部のみで、東京湾岸のデータがないため）",
+        "en": "Chiyoda, Chūō, Minato, Shinjuku and around, with evacuation sites and walking routes (no tsunami inundation areas: the national data for Tokyo covers only the islands, not the Tokyo Bay coast)"
+      },
+      "licence": "© OpenStreetMap contributors (ODbL), Protomaps; 国土地理院 避難場所データ・標高タイル",
+      "area": [
+        "JP-13"
+      ],
+      "files": [
+        {
+          "name": "jp.map.tokyo-central.pmtiles",
+          "size": 21778701,
+          "sha256": "2d886b5c2f036028d8c900e674abe35787910bc24578802a2feb70308cc192b3"
+        },
+        {
+          "name": "jp.map.tokyo-central.sites.sqlite",
+          "size": 126976,
+          "sha256": "89cd593839904a3d4dbc51b044383951528d57fe1c4772c52c3fcae8b1aeeece"
+        },
+        {
+          "name": "jp.map.tokyo-central.routes.bin",
+          "size": 7548616,
+          "sha256": "00e85cf0401748e2a488916ea35c541e6ade49f6af4b9bf2950b4031e80cef12"
+        }
+      ],
+      "signed": "2026-12-08T07:47:14+09:00",
+      "key": "vRIbo4Gi",
+      "signature": "KCGaXZq-exq3J3t6q0zLPYZkoCiAeUAS3NM8lNtB5Hw530mrQt2N15mFJ3VtijaXL94idlIojGxSRmu_iiu6Ag"
+    },
+    {
+      "format": 1,
+      "id": "jp.map.tokyo-central.contours",
+      "kind": "map",
+      "version": "2026.12.0",
+      "publisher": "lychnion",
+      "title": {
+        "ja": "等高線：東京都心（千代田・中央・港・新宿）",
+        "en": "Contour lines: Central Tokyo (Chiyoda, Chūō, Minato, Shinjuku)"
+      },
+      "note": {
+        "ja": "「地図：東京都心（千代田・中央・港・新宿）」に重ねる等高線（任意）。その地図と新しいアプリが必要です。",
+        "en": "Optional contour lines over \"Map: Central Tokyo (Chiyoda, Chūō, Minato, Shinjuku)\". Needs that map and a recent app."
+      },
+      "licence": "出典：国土地理院最適化ベクトルタイルを加工して作成（国土地理院コンテンツ利用規約）",
+      "area": [
+        "JP-13"
+      ],
+      "files": [
+        {
+          "name": "jp.map.tokyo-central.contours.pmtiles",
+          "size": 318115,
+          "sha256": "3b6671c9e8144c904b2e497e21ceafc58f2158123ae3841d08d896a1c1130b07"
+        }
+      ],
+      "signed": "2026-12-08T07:47:14+09:00",
+      "key": "vRIbo4Gi",
+      "signature": "xuGwBbCaydpInfIMqay-J0sUSX1BjuLLKj1B0KyH970xfVCNdqRx4i7zko2EVGEEL0yvro7_PPOGN0XtTc74CA"
     }
   ],
   "urls": {
@@ -381,15 +449,46 @@
     "8e30dff3ac4c8434c49a7036fa15564bdbb6044e42bf04550bf1a096ad7e6a52": "https://huggingface.co/ggml-org/gemma-4-E2B-it-GGUF/resolve/main/gemma-4-E2B-it-Q4_0.gguf",
     "a555b900214b477d8880e7832e0b8925e139b0159640036b09fe472b6f2097f2": "https://huggingface.co/ggml-org/gemma-4-E4B-it-GGUF/resolve/main/gemma-4-E4B-it-Q4_0.gguf",
     "2188ac1deca4b77dffefd603c2776a9d76d9d74ec01841392982ebb840b09135": "https://huggingface.co/ggml-org/embeddinggemma-2-GGUF/resolve/main/embeddinggemma-2-Q8_0.gguf",
+    "56cdcb1acfeef4d2ae50444ca1930f54fe283816492c64ebcce8dcca1bd8c240": "https://github.com/lychnion/lychnion-data/releases/download/2026.12.1/jp.bousai.core.sqlite",
     "9735700f8ffebbfba32edca5ea6ff04891718e13a0346eae705565c324e97d25": "https://github.com/lychnion/lychnion-data/releases/download/2026.11.0/jp.map.nishinomiya.pmtiles",
     "574775487580ef51d16cd710e453db1add18789e5ef5938b99e24eb95d80efbf": "https://github.com/lychnion/lychnion-data/releases/download/2026.11.7/jp.map.nishinomiya.sites.sqlite",
     "94a5f22980f5fbba04facec8f6c169a4c8ab70cfc2cc6263a372130de71a725d": "https://github.com/lychnion/lychnion-data/releases/download/2026.11.1/jp.map.nishinomiya.routes.bin",
     "9faefaba90fb38a062a03d6eba829ae2ff2bebc47f63bd2a8ab32c2a3070620d": "https://github.com/lychnion/lychnion-data/releases/download/2026.11.7/jp.map.nishinomiya.inundation.mbtiles",
     "a350d5135f8d31a3090e0506db3bcbe834c55916318fdd88b75f1a56a4f10968": "https://github.com/lychnion/lychnion-data/releases/download/2026.11.8/jp.map.nishinomiya.contours.pmtiles",
+    "6f3eebcfabe836e1a78b5cad7369038780f646d680ead0e75afaecad43e33654": "https://github.com/lychnion/lychnion-data/releases/download/2026.11.10/jp.outdoor.hiking.sqlite",
+    "6eadd9846009e2da7a12bc90d24212eaccc5080eca3bd27201f79f900a1d1872": "https://github.com/lychnion/lychnion-data/releases/download/2026.11.10/intl.firstaid.basics.sqlite",
     "4ae3d25c19a3489c99653beee432d57344093411664315b0a46d1e9d6e3cd651": "https://github.com/lychnion/lychnion-data/releases/download/2026.11.2/jp.map.kushimoto.pmtiles",
     "12f41c5bb9a89b5c19c8093dcc1447ca4398c8949631cf499a4c7c4c5d4f9412": "https://github.com/lychnion/lychnion-data/releases/download/2026.11.5/jp.map.kushimoto.sites.sqlite",
     "82d0f8f448907f94347a1b0424e10f77f11f586dd3c5a5bcb0b2cf1c8ada4ce4": "https://github.com/lychnion/lychnion-data/releases/download/2026.11.2/jp.map.kushimoto.routes.bin",
     "c73441a12d360cabc42f7aa67fc80ad0e97869bb694d1307fbd60ac2866de456": "https://github.com/lychnion/lychnion-data/releases/download/2026.11.2/jp.map.kushimoto.inundation.mbtiles",
-    "644fdab2d8ec3851f675e6df47ec7d56c4b763ffb0fcc6e7588d42edc466a45f": "https://github.com/lychnion/lychnion-data/releases/download/2026.11.8/jp.map.kushimoto.contours.pmtiles"
-  }
+    "644fdab2d8ec3851f675e6df47ec7d56c4b763ffb0fcc6e7588d42edc466a45f": "https://github.com/lychnion/lychnion-data/releases/download/2026.11.8/jp.map.kushimoto.contours.pmtiles",
+    "2d886b5c2f036028d8c900e674abe35787910bc24578802a2feb70308cc192b3": "https://github.com/lychnion/lychnion-data/releases/download/2026.12.0/jp.map.tokyo-central.pmtiles",
+    "89cd593839904a3d4dbc51b044383951528d57fe1c4772c52c3fcae8b1aeeece": "https://github.com/lychnion/lychnion-data/releases/download/2026.12.0/jp.map.tokyo-central.sites.sqlite",
+    "00e85cf0401748e2a488916ea35c541e6ade49f6af4b9bf2950b4031e80cef12": "https://github.com/lychnion/lychnion-data/releases/download/2026.12.0/jp.map.tokyo-central.routes.bin",
+    "3b6671c9e8144c904b2e497e21ceafc58f2158123ae3841d08d896a1c1130b07": "https://github.com/lychnion/lychnion-data/releases/download/2026.12.0/jp.map.tokyo-central.contours.pmtiles"
+  },
+  "status": [
+    {
+      "format": 1,
+      "publisher": "lychnion",
+      "signed": "2026-12-24T21:20:28+09:00",
+      "items": {
+        "model.gemma-4-e2b-litertlm": "2026.11.0",
+        "model.gemma-4-e2b-q4_0": "2026.11.0",
+        "model.gemma-4-e4b-q4_0": "2026.11.0",
+        "model.embeddinggemma-2-q8_0": "2026.11.0",
+        "jp.bousai.core": "2026.12.1",
+        "jp.map.nishinomiya": "2026.11.3",
+        "jp.map.nishinomiya.contours": "2026.11.9",
+        "jp.outdoor.hiking": "2026.11.10",
+        "intl.firstaid.basics": "2026.11.10",
+        "jp.map.kushimoto": "2026.11.1",
+        "jp.map.kushimoto.contours": "2026.11.9",
+        "jp.map.tokyo-central": "2026.12.0",
+        "jp.map.tokyo-central.contours": "2026.12.0"
+      },
+      "signer": "vRIbo4GifCc3Rk6OAsrK7yjiQOAJo2287zQsH9FHMLc",
+      "signature": "FesxpRZ7_DCCe-jpBQv9ghcEOCoefI-eIx-ffbGiq4dyO_ULX7XajZwDBRACe4U2BgDjOjoRYCS2CVafBP22Dg"
+    }
+  ]
 }
