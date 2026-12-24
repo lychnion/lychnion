@@ -434,9 +434,9 @@ solve before a restricted format is added:
   replaces it. `pull` and "Copy to a USB stick" leave its record out of
   the catalog they write, and remove its files unless another record needs
   them.
-- **The headless node's `serve`** sends its folder as it is, so also a
-  record of another format copied in by hand. Apps that do not know the
-  format skip it.
+- **The headless node's `serve`** sends its folder as it is. This includes a
+  record of another format that someone copied in by hand. Apps that do
+  not know the format skip it.
 - **Messages.** Today a skipped record is reported as not trusted or
   wrongly signed. A publisher status that names a restricted version would
   tell older apps of a newer version they cannot get.
@@ -637,9 +637,9 @@ holds a normal node folder (`lychnion/catalog.json`,
 
 - Desktop app, Downloads settings → "Copy to a USB stick": everything
   installed here is added to the stick. The stick keeps the items the app
-  can read (see "Which items may be passed on"); an
-  item is replaced only by a newer version, and files no record lists
-  any more are removed from it.
+  can read (see "Which items may be passed on"); an item is replaced only
+  by a newer version, and files no record lists any more are removed from
+  it.
 - "Load from a USB stick": only records of Lychnion and of added
   publishers, every file checked by its hash before it is installed (all
   files of an item before any of them replaces the installed one),
