@@ -44,7 +44,8 @@ class BaseSheetTile extends StatelessWidget {
         flush: true,
       );
       text = to.path;
-    } on Object {
+    } on Object catch (e) {
+      debugPrint('base sheet not saved: $e');
       text = l.downloadsErrorDisk;
     }
     messenger.showSnackBar(SnackBar(content: Text(text)));

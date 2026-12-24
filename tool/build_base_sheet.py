@@ -60,7 +60,7 @@ b, span { white-space: nowrap; }
 .boxes div { flex: 1; height: 14mm; border: .3mm solid #000; padding: .8mm 1.5mm;
              font-size: 9.5pt; line-height: 1.2; }
 """
-SIZES = {"ja": ("10.5pt", "1.4"), "en": ("10.5pt", "1.32")}
+SIZES = {"ja": ("10.4pt", "1.4"), "en": ("10.3pt", "1.32")}
 
 
 def source_hash(src):
@@ -133,10 +133,13 @@ def build(lang, src, out):
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         page_file, pdf = Path(tmp, "sheet.html"), Path(tmp, "sheet.pdf")
         page_file.write_text(page(lang, src), encoding="utf-8")
-        run = subprocess.run(
-            [chrome(), "--headless", "--disable-gpu", f"--user-data-dir={tmp}/profile",
-             "--no-first-run", "--no-pdf-header-footer", f"--print-to-pdf={pdf}", page_file.as_uri()],
-            capture_output=True, text=True, timeout=120)
+        try:
+            run = subprocess.run(
+                [chrome(), "--headless", "--disable-gpu", f"--user-data-dir={tmp}/profile",
+                 "--no-first-run", "--no-pdf-header-footer", f"--print-to-pdf={pdf}", page_file.as_uri()],
+                capture_output=True, text=True, timeout=120)
+        except subprocess.TimeoutExpired:
+            sys.exit(f"{lang}: Chrome did not finish in 2 minutes")
         if run.returncode or not pdf.exists():
             sys.exit(f"{lang}: Chrome wrote no PDF (exit {run.returncode}):\n{run.stderr[-2000:]}")
         data = pdf.read_bytes()
