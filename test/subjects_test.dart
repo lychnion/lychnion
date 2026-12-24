@@ -11,7 +11,7 @@ void main() {
     ]),
   );
   List<String> kept(String q, [String? ja]) => [
-    for (final h in sameAnimal([q, ?ja], r.search(ja ?? q, minScore: 0)))
+    for (final h in r.search(ja ?? q, minScore: 0, keep: sameAnimal([q, ?ja])))
       h.passage.source.id,
   ];
 
@@ -22,6 +22,7 @@ void main() {
     expect(animalsIn('A wasp stung me'), {'bee'});
     expect(animalsIn('いまだに余震がある。くまなく探した。'), isEmpty);
     expect(animalsIn('津波が来たら？'), isEmpty);
+    expect(animalsIn('熊本で地震が起きたらどうする？'), isEmpty);
   });
 
   test('a snake bite gets no tick advice', () {
@@ -43,82 +44,124 @@ void main() {
   });
 
   test('questions about no animal keep everything', () {
-    final all = r.search('津波が来たらどこへ逃げる？');
-    expect(sameAnimal(['津波が来たらどこへ逃げる？'], all), all);
+    expect(r.package.passages.every(sameAnimal(['津波が来たらどこへ逃げる？'])), isTrue);
   });
 
-  group('other hazards', () {
+  group('other dangers', () {
     final every = {for (final p in r.package.passages) p.source.id};
-    Set<String> sources(String q) {
+    Set<String> others(String q) {
       final lines = r.package.alerts.where((a) => a.matches(q)).toList();
-      final keep = sameHazard([q], lines);
       return {
-        for (final p in r.package.passages)
-          if (keep == null || keep(p)) p.source.id,
+        for (final p in r.package.passages.where(otherDanger([q], lines)))
+          p.source.id,
       };
     }
 
-    test('thunder: no volcano, earthquake, tsunami or bear pages', () {
+    test('thunder: the volcano, earthquake, tsunami and bear pages', () {
       for (final q in ['山で雷が鳴ってきたら？', 'Thunder in the mountains?']) {
-        final kept = sources(q);
         expect(
-          kept,
+          others(q),
           containsAll([
-            'jma-kaminari-higai',
-            'gov-online-yama',
-            'kantei-sonae',
+            'jma-funka-sokuho',
+            'jma-kazan-level',
+            'kantei-funka',
+            'kantei-jishin',
+            'kantei-tsunami',
+            'gov-online-kuma',
           ]),
+          reason: q,
         );
-        for (final other in [
-          'jma-funka-sokuho',
-          'jma-kazan-level',
-          'kantei-funka',
-          'kantei-jishin',
-          'kantei-tsunami',
-          'gov-online-kuma',
+        for (final fits in [
+          'jma-kaminari-higai',
+          'gov-online-yama',
+          'kantei-sonae',
         ]) {
-          expect(kept, isNot(contains(other)), reason: q);
+          expect(others(q), isNot(contains(fits)), reason: q);
         }
       }
     });
 
-    test('a hazard the question names as well stays', () {
+    test('not one the question or its line names as well', () {
       expect(
-        sources('Thunder after a volcanic eruption?'),
-        containsAll(['jma-kaminari-higai', 'jma-funka-sokuho']),
+        others('Thunder after a volcanic eruption?'),
+        isNot(contains('jma-funka-sokuho')),
       );
       // The tsunami line is about shaking too.
       expect(
-        sources('Strong shaking near the sea: what should I do?'),
-        containsAll(['kantei-jishin', 'kantei-tsunami']),
+        others('Strong shaking near the sea: what should I do?'),
+        isNot(contains('kantei-jishin')),
       );
     });
 
-    test('a hazard described without its name stays', () {
+    test('hazards are recognised by what people see', () {
       for (final q in [
-        'Lightning over Sakurajima and ash and rocks are falling: what now?',
-        'Lightning in the ash cloud, rocks are falling on the crater trail.',
-        '雷が光り、灰が降ってきた。',
+        'Ash and rocks are falling',
+        'Ashfall on the crater trail',
+        '灰も降ってきた',
+        '軽石が降ってきた',
       ]) {
-        expect(sources(q), contains('jma-funka-sokuho'), reason: q);
+        expect(hazardsIn(q), {'eruption'}, reason: q);
       }
-    });
-
-    test('English words count from their start', () {
+      expect(hazardsIn('The ground shook'), {'earthquake'});
+      expect(hazardsIn('We are snowed in'), {'snow'});
+      expect(hazardsIn('なだれに巻き込まれた'), {'snow'});
       expect(hazardsIn('A flash of lightning'), {'lightning'});
       expect(hazardsIn('Snowdonia hiking guide'), isEmpty);
-      expect(hazardsIn('Heavy snowfall and aftershocks'), {
-        'snow',
-        'earthquake',
-      });
     });
 
-    test(
-      'without a safety line, or with one that names no hazard: all stay',
-      () {
-        expect(sources('噴火速報が出たら？'), every);
-        expect(sources('山で道に迷ったら？'), every);
-      },
-    );
+    test('none without a safety line, or when no danger is named', () {
+      expect(every, isNotEmpty);
+      expect(others('噴火速報が出たら？'), isEmpty);
+      expect(others('山で道に迷ったら？'), isEmpty);
+    });
+  });
+
+  group('arrange', () {
+    final ps = r.package.passages;
+    List<int> run(
+      List<(int, double)> ranked, {
+      List<int> leading = const [],
+      Set<int> other = const {},
+      int limit = 4,
+    }) => [
+      for (final h in arrange(
+        [for (final (i, score) in ranked) Hit(ps[i], score)],
+        limit,
+        leading: [for (final i in leading) ps[i].id],
+        other: (p) => other.contains(ps.indexOf(p)),
+        clearlyBetter: (a, b) => a.score > b.score + 2,
+      ))
+        ps.indexOf(h.passage),
+    ];
+
+    test('other dangers come last, in free places', () {
+      expect(run([(0, 9), (1, 8), (2, 7)], other: {0}), [1, 2, 0]);
+      expect(run([(0, 9), (1, 8)], other: {0, 1}), [0, 1]);
+    });
+
+    test('and are left out when the others fill all places', () {
+      expect(run([(0, 9), (1, 8), (2, 7), (3, 7), (4, 7)], other: {0}), [
+        1,
+        2,
+        3,
+        4,
+      ]);
+    });
+
+    test('but a clearly better one keeps the last place', () {
+      expect(run([(0, 20), (1, 8), (2, 7), (3, 7), (4, 7)], other: {0}), [
+        1,
+        2,
+        3,
+        0,
+      ]);
+    });
+
+    test('leading ones only when found, at most half the places', () {
+      expect(
+        run([(0, 9), (1, 8), (2, 7), (3, 6), (4, 5)], leading: [9, 4, 3, 2]),
+        [4, 3, 0, 1],
+      );
+    });
   });
 }

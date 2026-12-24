@@ -18,7 +18,11 @@ const _animals = <String, (List<String> ja, List<String> en)>{
   'jellyfish': (['クラゲ', 'くらげ'], ['jellyfish']),
 };
 
-bool _mentions(String text, (List<String>, List<String>) terms) {
+/// Places with an animal in their name: 「熊本で地震」 is not about bears.
+final _places = RegExp('熊本|熊野|熊谷');
+
+bool _mentions(String named, (List<String>, List<String>) terms) {
+  final text = named.replaceAll(_places, '');
   final lower = text.toLowerCase();
   return terms.$1.any(text.contains) ||
       terms.$2.any(
@@ -32,41 +36,48 @@ Set<String> animalsIn(String text) => {
     if (_mentions(text, e.value)) e.key,
 };
 
-/// Keeps only passages about an animal the question names. A question
-/// about no animal keeps every passage. When none is left, the app answers
-/// "no answer in the sources" instead of letting the model borrow advice
-/// for another animal.
-List<H> sameAnimal<H extends Hit>(List<String> questionTexts, List<H> hits) {
+/// Which passages may answer: only those about an animal the question
+/// names. A question about no animal keeps every passage. When none is
+/// left, the app answers "no answer in the sources" instead of letting the
+/// model borrow advice for another animal.
+///
+/// With [orNone], passages that name no animal may answer too.
+bool Function(Passage) sameAnimal(
+  List<String> questionTexts, {
+  bool orNone = false,
+}) {
   final asked = {for (final q in questionTexts) ...animalsIn(q)};
-  if (asked.isEmpty) return hits;
-  return [
-    for (final h in hits)
-      if (animalsIn(
-        '${h.passage.source.title} ${h.passage.heading} ${h.passage.text}',
-      ).intersection(asked).isNotEmpty)
-        h,
-  ];
+  return (p) {
+    if (asked.isEmpty) return true;
+    final about = animalsIn('${p.source.title} ${p.heading} ${p.text}');
+    return about.isEmpty ? orNone : about.intersection(asked).isNotEmpty;
+  };
 }
 
 /// Hazards whose advice must not be mixed: thunder in the mountains got the
-/// volcano page's "go down or hide behind rocks". People also describe a
-/// hazard without naming it ("ash and rocks are falling"), and leaving out
-/// its page would then be dangerous: rather a word too many here. English
-/// words count from their start ("ash" is not in "flash").
+/// volcano page's "go down or hide behind rocks". The words cannot cover
+/// all a person may say ("the sea is pulling back"), so they only decide
+/// the order of the pages ([otherDanger], [arrange]), never what is found.
 final _hazards = <String, (List<String> ja, RegExp en)>{
   'eruption': (
-    ['噴火', '火山', '噴石', '噴煙', '降灰', '灰が', '火砕流', '溶岩', '火口'],
-    RegExp(r'\b(erupt|volcan|lava|magma|crater|pyroclastic|ash(es)?\b)'),
+    ['噴火', '火山', '噴石', '噴煙', '降灰', '灰', '軽石', '火砕流', '溶岩', '火口'],
+    RegExp(
+      r'\b(erupt|volcan|lava|magma|crater|pumice|pyroclastic|ash(es|y|fall)?\b)',
+    ),
   ),
   'earthquake': (
-    ['地震', '余震', '震度', '揺れ'],
-    RegExp(r'\b(earthquake|quake|aftershock|shak(e|es|ing)\b|tremor)'),
+    ['地震', 'じしん', '余震', '震度', '揺れ'],
+    RegExp(
+      r'\b(earthquake|quake|aftershock|shak(e|es|en|ing)\b|shook\b|tremor)',
+    ),
   ),
-  'tsunami': (['津波'], RegExp(r'\b(tsunami|tidal wave)')),
+  'tsunami': (['津波', 'つなみ'], RegExp(r'\b(tsunami|tidal wave)')),
   'lightning': (['雷', '積乱雲'], RegExp(r'\b(thunder|lightning|cumulonimbus)')),
   'snow': (
-    ['雪'],
-    RegExp(r'\b(snow(y|ing|fall|storm|field)?s?\b|avalanche|blizzard)'),
+    ['雪', 'なだれ'],
+    RegExp(
+      r'\b(snow(y|ed|ing|fall|storm|field|drift|pack)?s?\b|avalanche|blizzard)',
+    ),
   ),
 };
 
@@ -79,27 +90,28 @@ Set<String> hazardsIn(String text) {
   };
 }
 
-/// Which passages may answer a question with safety [lines]: not those of a
-/// source about another hazard or animal (by its title) than the ones the
-/// question or its lines name. Sources whose title names none (preparing,
-/// first aid, hiking) stay. Null, every passage, without a line or when
-/// nothing is named: then the danger is not known.
-bool Function(Passage)? sameHazard(
+/// Which passages are from a source about another hazard or animal (by its
+/// title) than the ones the question or its safety [lines] name. None
+/// without a line or when nothing is named: then the danger is not known.
+/// Sources whose title names no danger (preparing, first aid, hiking) are
+/// never about another one.
+bool Function(Passage) otherDanger(
   List<String> questionTexts,
   List<Alert> lines,
 ) {
-  if (lines.isEmpty) return null;
   Set<String> dangersIn(String text) => {
     ...hazardsIn(text),
     ...animalsIn(text),
   };
   final asked = {
-    for (final q in questionTexts) ...dangersIn(q),
+    if (lines.isNotEmpty)
+      for (final q in questionTexts) ...dangersIn(q),
     for (final l in lines) ...dangersIn('${l.source.title} ${l.text}'),
   };
-  if (asked.isEmpty) return null;
   return (p) {
     final about = dangersIn(p.source.title);
-    return about.isEmpty || about.intersection(asked).isNotEmpty;
+    return asked.isNotEmpty &&
+        about.isNotEmpty &&
+        about.intersection(asked).isEmpty;
   };
 }

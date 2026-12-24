@@ -62,6 +62,11 @@ class HybridRetriever {
   /// How much less the same match scores across languages (see the class).
   static const crossLanguage = 0.02;
 
+  /// How much more similar a passage about another danger must be to take a
+  /// place from the others ([arrange]). Measured on 60 questions: up to
+  /// 0.012 for the volcano pages on thunderstorm questions.
+  static const clearMargin = 0.02;
+
   /// Vectors of each passage's main text (the one keyword search reads).
   late List<List<double>> _vectors;
 
@@ -253,8 +258,8 @@ class HybridRetriever {
   /// passage (0.704); the treatment ones scored 0.689 and 0.695
   /// (lychnion/lychnion#85).
   ///
-  /// Passages in [leading] go first when they pass [minCosine] too
-  /// ([leadFirst]). [keep]: which passages may be found at all.
+  /// [leading], [other]: see [arrange]; [minCosine] counts for them too.
+  /// [keep]: which passages may be found at all.
   Future<List<RankedHit>> search(
     String query, {
     int limit = 4,
@@ -262,15 +267,18 @@ class HybridRetriever {
     String? lang,
     List<int> leading = const [],
     bool Function(Passage)? keep,
+    bool Function(Passage)? other,
   }) async {
     final ranked = [
       for (final h in await rankAll(query, original: original, lang: lang))
         if (keep == null || keep(h.passage)) h,
     ];
-    final hits = leadFirst(
+    final hits = arrange(
       ranked.where((h) => h.cosine >= minCosine).toList(),
-      leading,
       limit,
+      leading: leading,
+      other: other,
+      clearlyBetter: (a, b) => a.cosine > b.cosine + clearMargin,
     );
     if (hits.isEmpty || hits.length >= limit) return hits;
     final taken = {for (final h in hits) h.passage.id};

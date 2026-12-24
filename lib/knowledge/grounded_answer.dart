@@ -277,33 +277,37 @@ class GroundedAnswerer {
     retriever.userRegion = userRegion;
     hybrid?.userRegion = userRegion;
     final asked = [q, search];
-    // The pages the safety lines come from lead, and pages about another
-    // hazard are left out. The lines match on the hazard's own words; the
-    // search also weighs the rest of the question: "Thunder in the
-    // mountains: what should I do?" found the volcano page's "What should I
-    // do when…" and not the lightning page, and the answer below the
-    // thunder lines was about eruptions.
+    // The pages the safety lines come from lead, before pages about another
+    // danger. The lines match on the hazard's own words; the search also
+    // weighs the rest of the question: "Thunder in the mountains: what
+    // should I do?" found the volcano page's "What should I do when…" and
+    // not the lightning page, and the answer below the thunder lines was
+    // about eruptions.
+    final linePageFits = sameAnimal(asked, orNone: true);
     final leading = [
-      for (final h in sameAnimal(asked, [
-        for (final line in alerts)
-          if (package.passageOf(line) case final p?) Hit(p, 0),
-      ]))
-        h.passage.id,
+      for (final line in alerts)
+        if (package.passageOf(line) case final p? when linePageFits(p)) p.id,
     ];
-    final keep = sameHazard(asked, alerts);
-    answer.hits = sameAnimal(
-      asked,
-      hybrid != null
-          ? await hybrid!.search(
-              search,
-              limit: topK,
-              original: q,
-              lang: lang,
-              leading: leading,
-              keep: keep,
-            )
-          : retriever.search(search, limit: topK, leading: leading, keep: keep),
-    );
+    final fits = sameAnimal(asked);
+    bool keep(Passage p) => fits(p) || leading.contains(p.id);
+    final other = otherDanger(asked, alerts);
+    answer.hits = hybrid != null
+        ? await hybrid!.search(
+            search,
+            limit: topK,
+            original: q,
+            lang: lang,
+            leading: leading,
+            keep: keep,
+            other: other,
+          )
+        : retriever.search(
+            search,
+            limit: topK,
+            leading: leading,
+            keep: keep,
+            other: other,
+          );
     onUpdate();
     if (answer.hits.isEmpty) {
       // Nothing relevant in the package: do not let the model guess.

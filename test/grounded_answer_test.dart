@@ -137,7 +137,7 @@ void main() {
       }
     });
 
-    test('come first, without pages about another hazard', () async {
+    test('come first, before pages about another hazard', () async {
       final a = await ask('Thunder in the mountains: what should I do?', [
         of('jma-funka-sokuho'),
         of('kantei-jishin'),
@@ -159,6 +159,34 @@ void main() {
       final a = GroundedAnswer('山で雷が鳴ってきたら？', lang: 'ja');
       await GroundedAnswerer(FakeLlm(), merged).answer(a, () {});
       expect(sources(a).take(2), ['jma-kaminari-higai', 'jma-sekiranun-hinan']);
+      // 高い場所へ避難 is what the tsunami page says.
+      final b = GroundedAnswer('雷のとき、すぐに高い場所へ避難する？', lang: 'ja');
+      await GroundedAnswerer(FakeLlm(), merged).answer(b, () {});
+      expect(sources(b), hasLength(4));
+      expect(sources(b), isNot(contains('kantei-tsunami')));
+    });
+
+    test('leave free places to pages about another danger', () async {
+      // Nothing here names a bee: its page must not get lost.
+      final a = await ask(
+        'I was stung during a thunderstorm and my throat is swelling',
+        [of('rinya-hachi')],
+      );
+      expect(a.alerts, isNotEmpty);
+      expect(sources(a).toSet(), {'rinya-hachi'});
+    });
+
+    test('are used next to the animal the question names', () async {
+      final a = await ask('雷が鳴る山でクマに出会ったら？', [
+        of('gov-online-kuma'),
+        of('jma-kaminari-higai'),
+        of('kantei-sonae'),
+      ]);
+      expect(
+        sources(a),
+        containsAll(['gov-online-kuma', 'jma-kaminari-higai']),
+      );
+      expect(sources(a), isNot(contains('kantei-sonae')));
     });
 
     test('do not lead when they are not similar enough', () async {
@@ -175,7 +203,13 @@ void main() {
       // "unbearable" and "see " match the bear line by accident.
       final a = await ask(
         'My tick bite pain is unbearable, should I see a doctor?',
-        [of('gov-online-kuma'), of('rinya-dani'), of('mhlw-sfts-qa')],
+        [
+          merged.passageOf(
+            merged.alerts.firstWhere((l) => l.id == 'bear-move-slowly'),
+          )!,
+          of('rinya-dani'),
+          of('mhlw-sfts-qa'),
+        ],
       );
       expect(a.alerts.map((l) => l.id), ['bear-move-slowly']);
       expect(sources(a), ['rinya-dani', 'mhlw-sfts-qa']);
