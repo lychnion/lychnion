@@ -16,7 +16,7 @@ code adds its catalog, on a web server, with one guide. The guide says that the 
 in the tsunami area and closed. Lychnion never checked this publisher, and
 the city knows nothing about it.
 
-A volunteer scans the code. The app warns in red that the name looks like a
+A volunteer scans both codes. The app warns in red that the name looks like a
 public body, and asks for a tick at "I compared the code". The volunteer
 ticks it without comparing, and downloads the guide. The staff do the same
 on the shelter's base while it still has internet. Then the base's

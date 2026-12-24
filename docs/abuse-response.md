@@ -58,14 +58,17 @@ Lychnion controls was misused, follow
 
 **What the user can do at any time, also offline:** remove the publisher in
 Settings → "Offline data" → "Publishers". This deletes its guides and maps
-from that device, and is the only step that surely does.
+from that device. A single guide can be deleted in "Downloads".
 
-**If it is a base:** staff correct a wrong notice on the base's computer, or
-mark it "No longer true". A computer that only pretends to be the shelter's
-base is turned off or taken off the Wi-Fi by the staff. Each user taps
-"Disconnect" and "Stop trusting" in Settings → "Base". Notices already
-received then show as unconfirmed until they end (at most 3 days), and
-guides downloaded from the base stay.
+**If the shelter's own base shows something wrong:** staff correct a wrong notice on the base's computer, or
+mark it "No longer true". Phones that stay connected get the correction
+within about a minute, so do not tell people to disconnect.
+
+**If a computer only pretends to be the shelter's base:** staff turn it off
+or take it off the Wi-Fi. Each user taps "Disconnect" and "Stop trusting" in
+Settings → "Base". Notices already received then show as unconfirmed until
+they end (at most 3 days). Guides downloaded from it stay until the user
+deletes them.
 
 ## How fast a step reaches phones
 
