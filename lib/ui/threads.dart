@@ -88,6 +88,7 @@ class ThreadStore extends ChangeNotifier {
                     e['base_unchecked'] as bool? ?? e['answered_by'] != null
                 ..baseUnsigned = e['base_unsigned'] == true
                 ..baseRefused = e['base_refused'] == true
+                ..userRegion = e['region'] as String? ?? 'JP'
                 // Saved before this was kept: from the guides.
                 ..fromGuides = e['not_from_guides'] != true,
           ])..archived = t['archived'] == true,
@@ -136,6 +137,7 @@ class ThreadStore extends ChangeNotifier {
                       if (e.answeredBy != null && e.baseUnsigned)
                         'base_unsigned': true,
                       if (e.baseRefused) 'base_refused': true,
+                      if (e.userRegion != 'JP') 'region': e.userRegion,
                       if (!e.fromGuides) 'not_from_guides': true,
                     },
                 ],

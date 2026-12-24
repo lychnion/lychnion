@@ -88,6 +88,7 @@ const privateLogKeys = {
   'retrieved',
   'alerts',
   'cited',
+  'water_total',
   'top',
 };
 

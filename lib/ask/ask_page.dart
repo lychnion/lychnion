@@ -341,6 +341,12 @@ class _AskPageState extends _AskPageBase
       baseRefused = refused;
       if (remote != null) {
         try {
+          remote.userRegion = await UserRegion.current(
+            widget.settings,
+            widget.map,
+            mockLocation: DevFlags.mockLocation,
+          );
+          if (!mounted) return;
           setState(() {
             final i = thread.entries.indexOf(placeholder);
             // The conversation may have been cleared meanwhile.

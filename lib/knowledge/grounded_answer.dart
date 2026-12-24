@@ -7,6 +7,7 @@ import 'knowledge_package.dart';
 import 'retriever.dart';
 import 'language.dart';
 import 'subjects.dart';
+import 'water_total.dart';
 
 export 'language.dart' show questionLanguage, pick;
 
@@ -132,6 +133,9 @@ class GroundedAnswer {
   /// near-topic answers that the yes/no check missed.
   bool get admitsGap => isGrounded && _gap.hasMatch(text);
 
+  /// The same for a part of an answer's text.
+  static bool gapIn(String text) => _gap.hasMatch(text);
+
   static final _gap = RegExp(
     r'(記述|記載|情報|説明)(は|が)?(資料に)?(ありません|ない)|(記載|記述)されていません|書かれていません|書かれていない|資料にはありません'
     r'|not (mention|state|say|contain|cover)|do(es)? not (mention|state|say|contain|cover)|no information',
@@ -141,6 +145,18 @@ class GroundedAnswer {
   List<Hit> hits = [];
   String text = '';
   AnswerStats? stats;
+
+  /// Where the user is, as for the search: sources from abroad are not
+  /// used for [waterTotal].
+  String userRegion = 'JP';
+
+  /// The amount of water the question asks for, multiplied by the app from
+  /// a guide's figure (never by the model); null for most questions.
+  /// Worked out from the question and the passages, so saved answers and
+  /// those from a base have it too.
+  WaterTotal? get waterTotal => fromGuides
+      ? WaterTotal.of(question, hits, lang: lang, userRegion: userRegion)
+      : null;
 
   /// Passage numbers (1-based, as given to the model) that the answer cites:
   /// [1], [1][2], and also [1, 2] or [1、2] (seen on the Pixel 5a).
@@ -193,6 +209,7 @@ class GroundedAnswer {
         },
     ],
     'a': text,
+    'water_total': ?waterTotal?.total,
     'cited': citedNumbers.toList()..sort(),
     'invalid_citations': invalidCitations.toList(),
     'grounded': isGrounded,
@@ -274,6 +291,7 @@ class GroundedAnswerer {
       }
     }
     answer.alerts = alerts;
+    answer.userRegion = userRegion;
     retriever.userRegion = userRegion;
     hybrid?.userRegion = userRegion;
     final asked = [q, search];
@@ -346,7 +364,13 @@ class GroundedAnswerer {
   ) async {
     await llm.newChat(systemInstruction: say.instruction);
     await for (final t in llm.ask(
-      _prompt(answer.question, answer.hits, lang, userRegion: userRegion),
+      _prompt(
+        answer.question,
+        answer.hits,
+        lang,
+        userRegion: userRegion,
+        water: answer.waterTotal?.forModel(lang),
+      ),
       onDone: (s) {
         answer.stats = s;
         lastReadingTime.value = s.timeToFirstToken;
@@ -406,6 +430,7 @@ class GroundedAnswerer {
     List<Hit> hits,
     String lang, {
     String userRegion = 'JP',
+    String? water,
   }) {
     final say = AnswerTexts.of(lang);
     final b = StringBuffer('${say.sources}:\n');
@@ -428,6 +453,10 @@ class GroundedAnswerer {
     if (foreign) {
       // Combine both; only where they disagree does the local one win.
       b.writeln(say.foreignNote);
+      b.writeln();
+    }
+    if (water != null) {
+      b.writeln(water);
       b.writeln();
     }
     b.writeln('${say.question}: $question');

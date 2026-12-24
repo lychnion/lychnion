@@ -1753,6 +1753,29 @@ class AppLocalizationsJa extends AppLocalizations {
   String get answerSafetyLineSpoken => '安全のための注意';
 
   @override
+  String get waterTotalLabel => '飲料水の目安（資料の数字からアプリが計算）';
+
+  @override
+  String waterTotalSum(String rate, int people, int days, String total) {
+    return '${rate}L × $people人 × $days日 = ${total}L';
+  }
+
+  @override
+  String waterTotalPerDay(String rate, int people, String total) {
+    return '${rate}L × $people人 = 1日${total}L';
+  }
+
+  @override
+  String waterTotalSumSpoken(String rate, int people, int days, String total) {
+    return '$rateリットルかける$people人かける$days日で、$totalリットルです。';
+  }
+
+  @override
+  String waterTotalPerDaySpoken(String rate, int people, String total) {
+    return '$rateリットルかける$people人で、1日$totalリットルです。';
+  }
+
+  @override
   String menuWithUpdates(int count) {
     return 'メニューを表示（更新$count件）';
   }

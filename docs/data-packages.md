@@ -25,6 +25,28 @@ bundled files, copy the built files from a `lychnion-data` checkout.
 To compare answers with the model alone, without any package, run with
 `--dart-define=BARE=true`.
 
+## Amounts of drinking water
+
+The small answer models multiply wrongly, so the app does this one sum
+itself (`lib/knowledge/water_total.dart`): litres per person per day ×
+people × days. Without a number of days it gives the amount per day.
+
+- **The figure** is read from the passages found for the question, never
+  built into the app. Write it as 1人1日3リットル or "3 litres per person
+  per day", on a line that says it is for drinking. A range ("2 to 3
+  litres"), water for daily use, or two guides with different figures give
+  no sum. Sources from another country than the user's are not used.
+- **People and days** are read from the question. The app shows no sum
+  when they are not clear: no number of people, adults and children,
+  "4 or 5 people", months, more than 1,000 people or 31 days, or water for
+  something else than drinking at home or in a shelter.
+- **The AI** gets the sum as a fact to repeat. A sentence of its answer
+  with litres that are neither in the question, a local passage nor the
+  sum is not shown; nor is one with another number of bottles.
+- **Nothing is stored or sent for it.** The sum is worked out where an
+  answer is shown, so it also appears in saved conversations and in
+  answers from a base.
+
 ## Signing and trust
 
 Every guide, map and model has a record signed by its publisher. The app

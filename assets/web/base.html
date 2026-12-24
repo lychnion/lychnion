@@ -49,6 +49,9 @@
             border-radius: 18px 18px 6px 18px; padding: 8px 14px; }
   .alert { background: var(--warn-bg); color: var(--warn); border-radius: 12px;
            padding: 10px 12px; margin: 8px 0; font-weight: 700; }
+  .calc { background: rgba(128,128,128,.15); border-radius: 12px;
+    padding: 10px 12px; margin-bottom: 10px; }
+  .calc b { display: block; font-size: 17px; }
   .note { font-size: 13px; color: var(--muted); margin-top: 6px; }
   .src { font-size: 13px; color: var(--muted); margin-top: 8px; }
   .src a { color: inherit; }
@@ -156,6 +159,11 @@
       card.lang = a.lang;
       card.replaceChildren();
       for (const t of a.alerts) card.append(el('div', 'alert', '⚠ ' + t));
+      if (a.calculated) {
+        const c = el('div', 'calc', a.calculated.label);
+        c.append(el('b', null, a.calculated.sum));
+        card.append(c);
+      }
       if (a.no_source) card.append(el('div', null, L.notCovered));
       else if (a.shown) card.append(el('div', null, a.shown));
       if (!a.no_source && !a.grounded) card.append(el('div', 'note', L.unchecked));

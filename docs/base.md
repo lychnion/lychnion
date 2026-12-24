@@ -58,6 +58,9 @@ Phones do not answer each other's questions: phones are too slow for that.
   Wi-Fi can change it: show shelter status and warnings on that screen or
   tell people directly. Phones with the app get facts signed and checked
   (lychnion/lychnion#116; encryption: #109).
+- For a question about an amount of drinking water, the page shows the
+  sum the base's app calculated, above the answer, like the app does
+  ([Amounts of drinking water](data-packages.md#amounts-of-drinking-water)).
 - Opening the page by itself when a phone joins the Wi-Fi is planned
   ([#3](https://github.com/lychnion/lychnion/issues/3)).
 

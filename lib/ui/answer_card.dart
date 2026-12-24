@@ -16,36 +16,31 @@ import '../map/map_labels.dart';
 import '../map/map_screen.dart' show noSiteWarning;
 import '../map/map_state.dart';
 import '../report/report_sheet.dart';
-import 'answer_text.dart';
 import 'source_label_text.dart';
 import 'source_link.dart';
+import 'water_total_line.dart';
 import '../app/brand.dart';
 import 'breathing_light.dart';
 import 'help_screen.dart';
 
 /// What screen readers say when [a] has finished: "The answer is ready"
-/// and its first safety line (the key message), in the answer's language.
+/// and its first safety line (the key message) and the amount of water the
+/// app calculated, in the answer's language.
 /// Said by whoever answers (AskPage), when the answer is complete.
 String answerReadyMessage(GroundedAnswer a) {
-  final l = _textsFor(a);
+  final l = textsFor(a);
   return [
     l.answerReadyAnnounce,
     if (a.alerts.isNotEmpty) a.alerts.first.textIn(a.lang),
+    if (a.waterTotal case final w?)
+      '${l.waterTotalLabel} ${l.waterSumSpoken(w)}',
   ].join(' ');
 }
 
 /// What screen readers say when [a] ended without an answer (the base
 /// could not be reached, or the model failed).
 String answerFailedMessage(GroundedAnswer a) =>
-    _textsFor(a).answerFailedAnnounce;
-
-/// App texts in the answer's language (English when the app has none).
-AppLocalizations _textsFor(GroundedAnswer a) {
-  final supported = AppLocalizations.supportedLocales.any(
-    (l) => l.languageCode == a.lang,
-  );
-  return lookupAppLocalizations(Locale(supported ? a.lang : 'en'));
-}
+    textsFor(a).answerFailedAnnounce;
 
 /// One question with its safety lines, answer and the sources it cites.
 /// Its texts follow the question's language, not the app's.
@@ -175,9 +170,28 @@ class AnswerCard extends StatelessWidget {
                 for (final a in answer.alerts)
                   SafetyLine(alert: a, lang: answer.lang),
                 const SizedBox(height: 12),
+                // Known as soon as the passages are found, before the
+                // AI's first word.
+                if (answer.waterTotal case final w?)
+                  CopyByLine(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        WaterTotalLine(w),
+                        const SizedBox(height: 12),
+                        if (!thinking)
+                          if (_shownText case final t when t.isNotEmpty)
+                            Semantics(
+                              container: true,
+                              child: Text(t, style: theme.textTheme.bodyLarge),
+                            ),
+                      ],
+                    ),
+                  ),
                 if (thinking)
                   AnswerWaiting(answer: answer)
-                else if (_shownText case final t when t.isNotEmpty)
+                else if (_shownText case final t
+                    when t.isNotEmpty && answer.waterTotal == null)
                   // SelectionArea, not SelectableText: screen readers read
                   // plain text, not a read-only text field. Its own node,
                   // so it is not merged with the sources button below.
@@ -230,16 +244,11 @@ class AnswerCard extends StatelessWidget {
 
   /// The answer without citation numbers and without sentences that only
   /// repeat a safety line shown above (the full text is kept for checks).
-  String get _shownText => shownAnswer(answer.text, answer.alerts);
+  String get _shownText => shownTextOf(answer, done: done);
 
-  /// What a report holds: the AI's answer as shown, without a technical
-  /// error. Empty for the app's own notes, which are not AI answers.
-  String get _reportText => answer.fromGuides
-      ? shownAnswer(
-          answer.text.split(answerErrorMark).first,
-          answer.alerts,
-        ).trim()
-      : '';
+  /// What a report holds. Empty for the app's own notes, which are not AI
+  /// answers.
+  String get _reportText => answer.fromGuides ? reportTextOf(answer) : '';
 
   /// Passages to list under "Sources": the cited ones, or all found ones
   /// when the answer only had related material.
@@ -247,21 +256,26 @@ class AnswerCard extends StatelessWidget {
     if (answer.relatedOnly) {
       return [for (var n = 1; n <= answer.hits.length; n++) n];
     }
-    if (answer.saysNoSource) return const [];
+    // The passage the app's calculation takes its figure from, too.
+    final calculated = answer.waterTotal?.passage;
+    if (answer.saysNoSource) return [?calculated];
     return [
-      for (final n in answer.citedNumbers.toList()..sort())
+      for (final n in {...answer.citedNumbers, ?calculated}.toList()..sort())
         if (n >= 1 && n <= answer.hits.length) n,
     ];
   }
 
   /// Short notes when the answer is not fully backed by the sources.
   List<Widget> _notes(ThemeData theme, AppLocalizations l) => [
-    if (answer.relatedOnly)
+    // Only the app's calculation is shown: nothing of the AI's to note.
+    if (answer.waterTotal != null && _shownText.isEmpty)
+      ...[]
+    else if (answer.relatedOnly)
       _note(theme, l.answerRelatedOnly, Icons.info_outline)
     else if (answer.saysNoSource || answer.hits.isEmpty)
       _note(theme, l.answerNotCovered, Icons.info_outline)
     else ...[
-      if (answer.admitsGap)
+      if (showsGap(answer))
         _note(theme, l.answerPartlyCovered, Icons.warning_amber),
       if (!answer.isGrounded || answer.invalidCitations.isNotEmpty)
         _note(theme, l.answerUnchecked, Icons.warning_amber),

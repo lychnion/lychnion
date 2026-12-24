@@ -1846,6 +1846,66 @@ class AppLocalizationsEn extends AppLocalizations {
   String get answerSafetyLineSpoken => 'Safety warning';
 
   @override
+  String get waterTotalLabel =>
+      'Drinking water, as a guide (calculated by the app from the source\'s figure)';
+
+  @override
+  String waterTotalSum(String rate, int people, int days, String total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      people,
+      locale: localeName,
+      other: '$people people',
+      one: '1 person',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+    );
+    return '$rate L × $_temp0 × $_temp1 = $total L';
+  }
+
+  @override
+  String waterTotalPerDay(String rate, int people, String total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      people,
+      locale: localeName,
+      other: '$people people',
+      one: '1 person',
+    );
+    return '$rate L × $_temp0 = $total L a day';
+  }
+
+  @override
+  String waterTotalSumSpoken(String rate, int people, int days, String total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      people,
+      locale: localeName,
+      other: '$people people',
+      one: '1 person',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+    );
+    return '$rate litres times $_temp0 times $_temp1 is $total litres.';
+  }
+
+  @override
+  String waterTotalPerDaySpoken(String rate, int people, String total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      people,
+      locale: localeName,
+      other: '$people people',
+      one: '1 person',
+    );
+    return '$rate litres times $_temp0 is $total litres a day.';
+  }
+
+  @override
   String menuWithUpdates(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
