@@ -13,6 +13,8 @@ app, see the user help in [help/](../help/README.md).
 - [Key custody](key-custody.md): where Lychnion's keys live, how the
   offline root is used, and what to do when a key is lost or stolen.
 - [Versions](versioning.md): app, data and format numbers.
+- [Report relay](../services/report/README.md): the small service that
+  emails reports about answers to the maintainers.
 
 ## Data and distribution
 

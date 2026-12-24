@@ -4,6 +4,7 @@ import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:url_launcher/url_launcher.dart';
 
 import '../ui/help_screen.dart';
+import '../ui/open_link.dart';
 
 import '../download/download_manager.dart';
 import '../download/download_store.dart' show MobileData, UpdateMode;
@@ -208,6 +209,15 @@ class SettingsScreen extends StatelessWidget {
                     ),
                   ),
                 ),
+                // Google Play asks for it inside the app.
+                _NavTile(
+                  icon: Icons.privacy_tip_outlined,
+                  title: l.privacyPolicy,
+                  subtitle: l.privacyPolicyHint,
+                  trailing: Icons.open_in_new_rounded,
+                  onTap: () =>
+                      openLink(context, Brand.privacyUrl(context.lang)),
+                ),
               ],
             ),
           ],
@@ -256,6 +266,7 @@ class _NavTile extends StatelessWidget {
     required this.subtitle,
     this.onTap,
     this.badge,
+    this.trailing = Icons.chevron_right_rounded,
   });
 
   final IconData icon;
@@ -265,6 +276,8 @@ class _NavTile extends StatelessWidget {
 
   /// A count shown on the icon while above zero (e.g. updates).
   final ValueListenable<int>? badge;
+
+  final IconData trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -285,7 +298,7 @@ class _NavTile extends StatelessWidget {
       ),
       title: Text(title),
       subtitle: Text(subtitle),
-      trailing: const Icon(Icons.chevron_right_rounded),
+      trailing: Icon(trailing),
       onTap: onTap,
     );
   }

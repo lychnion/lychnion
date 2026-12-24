@@ -150,7 +150,7 @@ One model covers everything this repository ships *(maintainer, 2026-11)*.
 | `base-server`: base and Share nearby server, browser page, mDNS announcement | `BaseServer._handle` | listening socket, mDNS | in | *(maintainer, 2026-11)* |
 | `base-client`: phone side of a base, discovery, deep links | `BaseClient.ask`, `_openLink` | network, mDNS | in | *(maintainer, 2026-11)* |
 | `facts`: signed current facts and their use on the map | `FactStore.addAll` | file system | in | *(maintainer, 2026-11)* |
-| `device-data`: saved conversations, settings, logs, location | `ThreadStore`, `MapState.locate` | file system, location, system log | in | *(maintainer, 2026-11)* |
+| `device-data`: saved conversations, settings, logs, location, reports about answers | `ThreadStore`, `MapState.locate`, `sendAnswerReport` | file system, location, system log, network (reports) | in | *(maintainer, 2026-11)* |
 | `node`: `packages/lychnion_node` | `serve`, `pull` | listening socket, network, file system | in | *(maintainer, 2026-11)* |
 | `lib/spike/`, `tool/` | bench prompts, build scripts | varies | out (§1.3) | *(maintainer, 2026-11)* |
 | Release and CI machinery | `.github/workflows/ci.yml`, `tool/build_release.sh` | network | out (§1.3) | *(maintainer, 2026-11)* |
@@ -190,6 +190,10 @@ One model covers everything this repository ships *(maintainer, 2026-11)*.
   *(maintainer, 2026-11)*. One related fact: a base that answers phones over
   the network falls under the AGPL network clause *(documented, README.md
   "Licence")*.
+- **The report relay** (`services/report`), a Cloudflare Worker that emails
+  reports about answers to the maintainers. It is not part of the app; the
+  app trusts it only to say whether a report arrived *(documented,
+  services/report/README.md "What a report holds")*.
 - **The radio message reader** (`unpackSigned` in `lib/facts/signing.dart`)
   is not wired into the app *(maintainer, 2026-11)*.
 
@@ -288,7 +292,7 @@ No-surprise side-effects inventory, confirmed by the maintainer
 | Listening sockets | conditional | base on 8642 (desktop) and Share nearby on 8643 (phone), only while switched on |
 | mDNS | conditional | announce `_lychnion._tcp` while a base serves; browse while a phone lists bases |
 | Wake lock | conditional | only on the Share nearby screen |
-| Outbound HTTP(S) | present | catalog, mirror, model and base addresses only |
+| Outbound HTTP(S) | present | catalog, mirror, model and base addresses; a report about an answer to `report.lychnion.com`, only when the user presses "Send" |
 | Native libraries' own network use | absent | llama.cpp (`flutter_edge_ai`, `llamadart_llama_cpp_flutter`), bonsoir, geolocator |
 
 The desktop also writes a key backup file only where the operator saves
@@ -729,7 +733,10 @@ plus phones that also use the internet when they can.
   — 0 hits. *(documented, docs/shelter-results.md "Sharing switch and browser
   page (2026-11-18)")*
 - **`device-egress`** (`device-data`, `base-client`): questions leave the
-  device only to a base the user connected to on the local network; position
+  device only to a base the user connected to on the local network, or in a
+  report about an answer that the user sends: the report holds what the
+  sheet shows, the question only when the user includes it, and goes over
+  HTTPS to Lychnion's relay (`lib/report/answer_report.dart`). Position
   never leaves; release builds do not log questions, answers or position.
   A base address must be on the local network: a private IPv4 address, a
   link-local or private IPv6 address, a `.local` name, or loopback in debug
@@ -964,7 +971,8 @@ data (`freshness`); **flooding** a base from the Wi-Fi (`lan-availability`);
 - A release built in CI, or app store and desktop signing written down
   (today: docs/release-builds.md and docs/key-custody.md "Accounts and
   releases"; iOS and macOS signing not written down yet).
-- Telemetry or issue reports from the app (issue 18).
+- Telemetry from the app, or reports that hold more than the report sheet
+  shows or go out without the user pressing "Send" (issue 18).
 - Any §1.6 default that changes, and any new `lychnion://` link kind.
 - The radio message reader wired into the app.
 - A change in a sibling model to a promise this model relies on:

@@ -16,7 +16,7 @@ void main() {
   ]);
   final r = Retriever(all);
   List<String> sources(String q) => [
-    for (final h in sameAnimal([q], r.search(q, minScore: 0)))
+    for (final h in r.search(q, minScore: 0, keep: sameAnimal([q])))
       h.passage.source.id,
   ];
 

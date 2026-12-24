@@ -29,6 +29,8 @@ void main() {
       'How do I share maps with another phone?',
       'Does the app send my position anywhere?',
       'How do I add a publisher?',
+      'How do I report a bad answer?',
+      '問題のある回答を報告するには？',
     ]) {
       expect(isAppQuestion(q), isTrue, reason: q);
     }
@@ -37,6 +39,8 @@ void main() {
       'けがをして出血しているときは？',
       '非常用の水はどれくらい必要？',
       'How do I stop bleeding?',
+      'How do I report a fire?',
+      '火事を通報するには？',
       'What vegetables keep without a fridge?',
       'Should I share food and water with my neighbours?',
       'Is it safe to stay on the table during an earthquake?',

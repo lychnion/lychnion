@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../knowledge/knowledge_package.dart' show Source;
+import 'open_link.dart';
 
 /// "出典：首相官邸ホームページ ↗": the attribution without its raw URL; tapping
 /// opens the page in the browser (needs internet).
@@ -28,18 +28,7 @@ class SourceLink extends StatelessWidget {
   Future<void> _open(BuildContext context) async {
     final uri = Uri.tryParse(source.url);
     if (uri == null || !(uri.scheme == 'https' || uri.scheme == 'http')) return;
-    final ok = await launchUrl(
-      uri,
-      mode: LaunchMode.externalApplication,
-    ).catchError((_) => false);
-    if (!ok && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(source.url),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-    }
+    await openLink(context, source.url);
   }
 
   @override

@@ -30,8 +30,9 @@ here should be relied on alone in an emergency. Source only; build it as
   unless another answer model was picked, and falls back to the GGUF
   model if it cannot load it. Computers and
   iPhones keep llama.cpp.
-- **Offline maps** for two areas to download: Nishinomiya and Kushimoto.
-  Evacuation sites per hazard, tsunami inundation areas by depth, and
+- **Offline maps** for three areas to download: Nishinomiya, Kushimoto
+  and central Tokyo. Evacuation sites per hazard, tsunami inundation areas
+  by depth (not for Tokyo: the national data has none there), and
   walking routes; tsunami routes keep to higher ground. The evacuation
   sites for Nishinomiya come with the app. The nearest site is on Home.
 - **Home, Ask and Map tabs.** Saved conversations, first steps, a guided
@@ -71,6 +72,13 @@ here should be relied on alone in an emergency. Source only; build it as
   desktop app runs the same check before it signs a guide.
 - **Help inside the app**, in Japanese and English, readable and
   searchable without the AI; the AI also answers questions about the app.
+- **Report an answer.** "Report this answer" under each answer sends it to
+  the maintainers without leaving the app. The user sees everything
+  first; the question goes along only when they include it. No name,
+  contact details or ID. Reports pass through a small relay
+  ([services/report](services/report/README.md)) that emails them and
+  stores nothing. Settings links to the
+  [privacy policy](https://lychnion.com/privacy/).
 - **Settings and About:** language, region, mobile data, sharing on the
   local network, app and data versions.
 - Signed Android release builds (`tool/build_release.sh`).
@@ -104,7 +112,10 @@ here should be relied on alone in an emergency. Source only; build it as
   3.9 and newer native build tools.
 - The data tools moved to
   [lychnion-data](https://github.com/lychnion/lychnion-data). Bundled
-  data is from its release 2026.11.10.
+  data is from its release 2026.12.1, which corrects two English safety
+  lines of the disaster guide: tsunami ("see or hear a tsunami warning or
+  a similar alert", "warnings and advisories may come too late") and bears
+  ("move quietly and slowly", not "move away").
 - The map drags smoothly on slow phones: shapes are drawn once per tile
   as images, only the labels are drawn as vectors. On a Pixel 5a, dragging
   at zoom 15 went from about 12 to 55-58 frames per second. Lines look a

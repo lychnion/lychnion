@@ -30,13 +30,14 @@ const _appWords = [
   'リクニオン', 'アプリ', 'ダウンロード', 'ベース', '共有', '設定', '発行元',
   'カタログ', '使い方', 'ツアー', 'はじめの準備', 'オフラインで使', '履歴',
   'プライバシー', '個人情報', '送信され', 'モバイルデータ', '新しい版',
-  '署名', 'qrコード', 'wi-fi', 'wifi', 'テザリング', 'タブ',
+  '署名', '回答を報告', 'qrコード', 'wi-fi', 'wifi', 'テザリング', 'タブ',
   // English
   'lychnion', 'the app', 'this app', 'download', 'a base', 'the base',
   'share with', 'sharing', 'share maps', 'share guides', 'another phone',
   'other phones', 'settings', 'publisher', 'catalog', 'guided tour',
   'first steps', 'offline', 'privacy', 'mobile data', 'new version',
-  'qr code', 'hotspot',
+  'qr code', 'hotspot', 'report an answer', 'report this answer',
+  'report a bad answer',
 ];
 
 /// True when [question] is about using the app (downloads, base, sharing,

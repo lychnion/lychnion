@@ -10,6 +10,11 @@ abstract final class Brand {
   /// Where the source code is (AGPL: offered to every user).
   static const sourceUrl = 'https://github.com/lychnion/lychnion';
 
+  /// The privacy policy, in Japanese or English.
+  static String privacyUrl(String lang) => lang == 'ja'
+      ? 'https://lychnion.com/ja/privacy/'
+      : 'https://lychnion.com/privacy/';
+
   static const name = 'Lychnion';
   static const nameJa = 'リクニオン';
 

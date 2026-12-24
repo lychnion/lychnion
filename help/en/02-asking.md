@@ -16,6 +16,10 @@ For dangers such as tsunamis, the answer starts with a fixed official safety lin
 
 It does not answer what its guides do not cover, and it says when they only cover part of a question. Lychnion does not replace official warnings or your city's instructions; always follow those first.
 
+## How do I report a bad answer?
+
+Tap "Report this answer" under the answer. Choose what is wrong, add a comment if you like, and press "Send". You see everything before it is sent. Your question is included only if you turn on "Include my question". This needs the internet; without it, open the answer again later in the "Ask" tab.
+
 ## Where are my past questions?
 
 In the "Ask" tab. Swipe right to archive one, left to delete it. They are kept only on this device.

@@ -3410,6 +3410,156 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The latest news from {app} on this device is from {date}. Connect to check for updates when you can.'**
   String downloadsQuiet(String app, String date);
+
+  /// No description provided for @reportAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Report this answer'**
+  String get reportAnswer;
+
+  /// No description provided for @reportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Report an answer'**
+  String get reportTitle;
+
+  /// No description provided for @reportWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'What is wrong with it?'**
+  String get reportWhat;
+
+  /// No description provided for @reportHarmful.
+  ///
+  /// In en, this message translates to:
+  /// **'Harmful or offensive'**
+  String get reportHarmful;
+
+  /// No description provided for @reportWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong or dangerous advice'**
+  String get reportWrong;
+
+  /// No description provided for @reportOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Something else'**
+  String get reportOther;
+
+  /// No description provided for @reportComment.
+  ///
+  /// In en, this message translates to:
+  /// **'Comment (optional)'**
+  String get reportComment;
+
+  /// No description provided for @reportCommentHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Do not write names, addresses or other private details.'**
+  String get reportCommentHint;
+
+  /// No description provided for @reportWithQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Include my question'**
+  String get reportWithQuestion;
+
+  /// No description provided for @reportWithQuestionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'It helps us find the cause.'**
+  String get reportWithQuestionHint;
+
+  /// No description provided for @reportPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'This will be sent, with your choice and comment'**
+  String get reportPreview;
+
+  /// No description provided for @reportQuestionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Question'**
+  String get reportQuestionLabel;
+
+  /// No description provided for @reportAnswerLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer'**
+  String get reportAnswerLabel;
+
+  /// No description provided for @reportAlso.
+  ///
+  /// In en, this message translates to:
+  /// **'Also: the app version, the language, the type of device (such as Android), and whether a base answered.'**
+  String get reportAlso;
+
+  /// No description provided for @reportHow.
+  ///
+  /// In en, this message translates to:
+  /// **'The report goes over the internet by email to the people who run Lychnion. It does not hold your name or contact details, so we cannot reply. Our server at Cloudflare sees your IP address; the email does not hold it.'**
+  String get reportHow;
+
+  /// No description provided for @reportSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get reportSend;
+
+  /// No description provided for @reportSending.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending…'**
+  String get reportSending;
+
+  /// No description provided for @reportSendingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'If you close this now, the report may still arrive.'**
+  String get reportSendingHint;
+
+  /// No description provided for @reportRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'The report was not sent. Please try again in a few minutes.'**
+  String get reportRefused;
+
+  /// No description provided for @reportSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Thank you. Your report was sent.'**
+  String get reportSent;
+
+  /// No description provided for @reportOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not connect, so the report was not sent. The answer stays in the “Ask” tab, so you can report it later.'**
+  String get reportOffline;
+
+  /// No description provided for @reportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'It is not certain that the report arrived. Please try again later.'**
+  String get reportFailed;
+
+  /// No description provided for @privacyPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy policy'**
+  String get privacyPolicy;
+
+  /// No description provided for @privacyPolicyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens in the browser'**
+  String get privacyPolicyHint;
+
+  /// No description provided for @close.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get close;
 }
 
 class _AppLocalizationsDelegate
