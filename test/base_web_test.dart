@@ -56,4 +56,11 @@ void main() {
     expect(page, contains('T.pageUnchecked'));
     expect(page, isNot(contains('d.facts')));
   });
+
+  test('the page shows a sum of the app, and the passage with its lines', () {
+    final page = File('assets/web/base.html').readAsStringSync();
+    expect(page, contains("el('b', null, a.calculated.sum)"));
+    expect(page, contains("a.calculated ? 'quote' : null, a.shown"));
+    expect(page, contains('.quote { white-space: pre-line; }'));
+  });
 }

@@ -30,15 +30,14 @@ here should be relied on alone in an emergency. Source only; build it as
   unless another answer model was picked, and falls back to the GGUF
   model if it cannot load it. Computers and
   iPhones keep llama.cpp.
-- **How much water, multiplied by the app.** For a question such as "How
-  much water for four people for three days?" the answer card shows
-  "3 L × 4 people × 3 days = 36 L" on a line of its own, marked as the
-  app's calculation and as a guide value. The litres per person come from
-  the guide found for the question, never from a source from abroad. It
-  shows only when the app knows every word of the question: "and grandma"
-  or "3 groups" gives no line. The AI is given this total to repeat, and
-  a sentence of it with a wrong amount is not shown: the small models
-  gave 12 L (#85).
+- **How much water, multiplied by the app.** For a plain question such as
+  "How much water for four people for three days?" the answer is
+  "3 L × 4 people × 3 days = 36 L", marked as the app's calculation and as
+  a guide value, and below it the guide passage the litres are from. The
+  AI is not used for it: the small models gave 12 L (#85). The litres never
+  come from a source from abroad. The app must know every word of the
+  question: with "and grandma" or "3 groups" the AI answers as before, and
+  can be wrong.
 - **Offline maps** for three areas to download: Nishinomiya, Kushimoto
   and central Tokyo. Evacuation sites per hazard, tsunami inundation areas
   by depth (not for Tokyo: the national data has none there), and

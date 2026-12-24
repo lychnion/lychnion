@@ -396,10 +396,14 @@ class GroundedAnswerer {
   bool _calculated(GroundedAnswer answer) {
     final w = answer.waterTotal, p = answer.waterPassage;
     if (w == null || p == null) return false;
-    final days = w.days;
+    final days = w.days, total = '${w.total} L';
+    final sum = days != null
+        ? '× $days = $total'
+        : answer.lang == 'ja'
+        ? '= 1日$total'
+        : '= $total a day';
     answer.text =
-        '${w.rate} L × ${w.people}${days == null ? '' : ' × $days'}'
-        ' = ${w.total} L\n\n'
+        '${w.rate} L × ${w.people} $sum\n\n'
         '${p.textIn(answer.lang)} [${w.passage}]';
     return true;
   }

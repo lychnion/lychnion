@@ -451,7 +451,8 @@ void main() {
       for (final (q, sum) in [
         ('飲料水の備蓄は4人で3日分だとどれくらい必要？', '3 L × 4 × 3 = 36 L'),
         ('How much water for 4 people for 3 days?', '3 L × 4 × 3 = 36 L'),
-        ('How much water for a family of four?', '3 L × 4 = 12 L'),
+        ('How much water for a family of four?', '3 L × 4 = 12 L a day\n'),
+        ('飲料水の備蓄は4人だとどれくらい必要？', '3 L × 4 = 1日12 L\n'),
       ]) {
         final (llm, a) = await ask(q);
         expect(llm.prompts, isEmpty, reason: q);
