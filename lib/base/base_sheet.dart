@@ -14,7 +14,7 @@ import '../ui/help_screen.dart';
 class BaseSheetTile extends StatelessWidget {
   const BaseSheetTile({super.key});
 
-  /// The sheet's help topic (help/<lang>/10-base-sheet.md).
+  /// The sheet's help topic (`help/ja`, `help/en`: 10-base-sheet.md).
   static const topic = 'help-10-base-sheet';
 
   /// The same text as one A4 page, made by tool/build_base_sheet.py.
