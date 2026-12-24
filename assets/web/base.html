@@ -144,11 +144,10 @@
   // slept (screen off) does not count: its answer may be here already.
   // Returns how to end it.
   function watchPlace(ticket, line, giveUp) {
-    const start = Date.now();
-    let seen = start, last = start, busy = false, said = null, saidAt = 0, over = false;
+    let start = Date.now(), seen = start, last = start, busy = false, said = null, saidAt = 0, over = false;
     const timer = setInterval(async () => {
       const now = Date.now();
-      if (now - last > 10000) seen = now;
+      if (now - last > 10000) { start += now - last; seen = now; }
       last = now;
       if (now - seen > 120000 || now - start > 720000) return giveUp();
       if (busy) return;

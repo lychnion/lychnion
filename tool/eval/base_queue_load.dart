@@ -4,8 +4,10 @@
 //   flutter test tool/eval/base_queue_load.dart
 //
 // With BASE=http://127.0.0.1:8642 it asks a running base instead (a real
-// model). All clients here share one address, so that base must be built
-// with --dart-define=BASE_QUESTIONS_PER_PHONE=1000.
+// model). All clients here share one address and a base takes one question
+// per address, so build that base with maxQuestionsPerPhone: 1000 for its
+// BaseServer (lib/ask/base_sharing.dart), under a test app id. Never commit
+// that.
 //
 // Prints one line per scenario; the numbers are in docs/shelter-results.md.
 import 'dart:async';

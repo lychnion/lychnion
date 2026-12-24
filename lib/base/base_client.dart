@@ -174,13 +174,14 @@ class BaseClient {
   }
 
   /// Asks for the place in line until [wait] ends or the base does not
-  /// know (an older one: 404). Each answer from the base starts the
-  /// patience of [wait] again.
+  /// know (an older one: 404). While others are ahead, each answer from
+  /// the base starts the patience of [wait] again.
   Future<void> _watchPlace(
     String ticket,
     _Wait wait,
     void Function(int ahead)? onPlace,
   ) async {
+    var turn = false;
     while (true) {
       await wait.pause(placeEvery);
       if (wait.isEnded) return;
@@ -195,7 +196,10 @@ class BaseClient {
         if (wait.isEnded) return;
         // Not in the line (any more): its answer or an error is coming.
         if (ahead is! int || ahead < 0 || ahead > maxAhead) continue;
-        wait.goOn();
+        // Its turn has come: the answer has the usual time from then on,
+        // however long the base says it is at it.
+        if (ahead > 0 || !turn) wait.goOn();
+        turn = ahead == 0;
         onPlace?.call(ahead);
       } on BaseNotFound {
         return;

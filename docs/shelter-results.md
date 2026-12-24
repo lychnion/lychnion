@@ -193,12 +193,18 @@ change, one short question about tsunamis):
 | Gemma 4 E4B | 2 / 6 / 10 | 2 / 12 / 21 | 3 / 42 / 62 |
 
 About 1 s per answer with E2B and 2 to 3 s with E4B. Other programs were
-running on the Mac; an E4B run at a busier moment took up to 95 s for 20
-phones. A typical notebook PC was not measured: the 10 and 20 s rows stand
-in for it.
+running on the Mac, and with 20 phones some could not ask for their place
+(all came from one address, which may have 24 connections). An E4B run at a
+busier moment took up to 95 s for 20 phones. A typical notebook PC was not
+measured: the 10 and 20 s rows stand in for it.
 
 **Do browsers wait that long?** WebKit on macOS kept a request without any
 reply open for 400 s. The base also sends the page a space every 30 s, for
 browsers that end silent requests. Not tested on real phones: a locked
 screen (the page and the app sleep then, and lose their place after 100 s)
 and Wi-Fi with 20 devices.
+
+Tried by hand in the app on an Android emulator, with a base on the Mac and
+three other clients: the place counts down, and Stop gives it up.
+
+![Waiting for a base: 3 people ahead of you](images/base-queue-app.png)

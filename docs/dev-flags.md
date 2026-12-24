@@ -45,7 +45,6 @@ the comment on `DevFlags` in
 |---|---|---|
 | `BASE_SERVER` | `true` | Turn on the base at start, whatever the setting says (desktop). |
 | `BASE_NAME` | `南小学校` | The base's name shown on phones, with `BASE_SERVER`. |
-| `BASE_QUESTIONS_PER_PHONE` | `100` | Questions one address may have waiting at this base. Default `1`. Only for load tests from one computer (`tool/eval/base_queue_load.dart`). |
 | `BASE_URL` | `http://192.168.1.20:8642` | Phone: ask this base first. |
 | `FACTS_EDIT` | `true` | Allow entering current information on the map. On with `BASE_SERVER`. |
 | `DEMO_FACTS` | `true` | Add made-up current information (test data). Needs a map area. |

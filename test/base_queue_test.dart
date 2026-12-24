@@ -261,8 +261,7 @@ void main() {
   });
 
   group('the browser page', () {
-    /// The page's question: a ticket, no nonce. Its whole body, and how
-    /// many times something arrived before the end.
+    /// The page's question: a ticket, no nonce. Its status and whole body.
     Future<(int, String)> page(String ticket) async {
       final c = HttpClient();
       clients.add(c);
@@ -276,13 +275,22 @@ void main() {
 
     test('is kept open with spaces, then gets the answer', () async {
       await start(pageKeepAlive: const Duration(milliseconds: 50));
-      final got = page(t(0));
-      await _until(() => llm.started == 1);
-      await Future<void>.delayed(const Duration(milliseconds: 400));
+      final c = HttpClient();
+      clients.add(c);
+      final req = await c.postUrl(Uri.parse('$url/ask'));
+      req.add(utf8.encode(jsonEncode({'question': question, 'ticket': t(0)})));
+      final res = await req.close();
+      var body = '';
+      final done = Completer<void>();
+      res
+          .transform(utf8.decoder)
+          .listen((s) => body += s, onDone: done.complete);
+      // They arrive while the model still works, not with the answer.
+      await _until(() => body.length >= 3);
+      expect(body.trim(), isEmpty);
       await llm.next(1);
-      final (status, body) = await got;
-      expect(status, 200);
-      expect(body, startsWith('  '));
+      await done.future;
+      expect(res.statusCode, 200);
       expect((jsonDecode(body) as Map)['web'], isA<Map<String, dynamic>>());
     });
 
@@ -521,6 +529,16 @@ void main() {
         client(const Duration(milliseconds: 300)).ask(question),
         throwsA(isA<TimeoutException>()),
       );
+    });
+
+    test('a base that is at it for ever does not hold the phone', () async {
+      await fakeBase(after: const Duration(seconds: 20), place: () => 0);
+      final places = <int>[];
+      await expectLater(
+        client(const Duration(seconds: 1)).ask(question, onPlace: places.add),
+        throwsA(isA<TimeoutException>()),
+      );
+      expect(places, isNotEmpty);
     });
 
     test('a place that is not one is not shown and wins no time', () async {

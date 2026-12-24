@@ -409,6 +409,7 @@ class _AskPageState extends _AskPageBase
             ..text = context.l10n.answerStopped
             ..fromGuides = false;
           setState(() => thread.entries.add(stopped));
+          unawaited(_threads.save());
           _sayAnswerFailed(stopped);
           _answerWaiting();
           return;
