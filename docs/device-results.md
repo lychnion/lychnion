@@ -328,24 +328,32 @@ Mac was not completely idle, so small differences mean nothing. Medians:
   llama.cpp may gain too; not measured.
 - **LiteRT-LM is not faster.** Its runs vary too much (new: 286 to 562
   tokens/s) to call it slower.
-- **LiteRT-LM needs about 0.5 to 0.7 GB more memory.** The app's footprint
-  on the Mac after three answers was 1.2 to 1.7 GB before and 2.0 to
-  2.4 GB now; on the Android emulator its resident memory went from 2.6 GB to 3.3 GB. It does
-  not grow with more questions (40 in a row). With `LLM_CONTEXT=2048` the
-  new version is at 1.6 GB. Check this on a real 6 GB phone before a
-  release: Android may close the app sooner.
+- **LiteRT-LM needs about 0.7 GB more memory.** The app's footprint on
+  the Mac after three answers was 1.2 to 1.7 GB before (median 1.3) and
+  2.0 GB in all three new runs. On the Android emulator its resident
+  memory went from 2.6 GB to 3.2–3.4 GB. It does not grow with more
+  questions (40 in a row). In a separate check on the Mac, a context of
+  2048 tokens (`LLM_CONTEXT=2048`) brought the peak from 2.4 GB down to
+  1.6 GB; the old version was at 1.7 GB there. Check this on a real 6 GB
+  phone before a release: Android may close the app sooner.
 - **Answers** (the 40 questions of [tool/eval](../tool/eval/README.md), not
   judged): with llama.cpp all 40 are word for word the same, and search
   finds the same passages. With LiteRT-LM 13 are the same and 27 are worded
   differently; the retrieved passages and the citations stay valid. The new
-  version answers `lost-stream-en`, which the old one refused.
+  version answers `lost-stream-en`, which the old one refused, and drops
+  a wrong total in `water-family-en`. It also leaves things out:
+  `co-tent-ja` no longer says to give oxygen if available, and
+  `snakebite-tie-en` no longer mentions the bandage.
 - **Android emulator** (API 36, arm64): the new build installs over the old
   app, finds the installed model and answers on LiteRT-LM; a GGUF model
   answers on llama.cpp.
 
-Raw results: `spike-results/macos-engine-update-2026-12-24.jsonl` (speed)
-and `tool/eval/results/2026-12-24/` (answers). The runs marked `dirty` had
-only the version change of this update, not yet committed.
+Raw results: `spike-results/macos-engine-update-2026-12-24.jsonl` (speed
+and footprint of the three runs) and `tool/eval/results/2026-12-24/` (the
+40 answers). The emulator and 2048-token figures were read off the run and
+are not in these files. App at `223e0d2`; in the answer files, `dirty`
+marks the runs with this update, whose version change was not committed
+yet.
 
 ## iPhone simulator (2026-11-05)
 
