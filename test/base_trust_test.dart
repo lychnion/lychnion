@@ -16,23 +16,31 @@ import 'package:material_ui/material_ui.dart';
 
 const _url = 'http://192.168.1.20:8642';
 
-Widget _app(Widget child) => MaterialApp(
-  locale: const Locale('en'),
-  localizationsDelegates: appTextDelegates,
-  supportedLocales: AppLocalizations.supportedLocales,
-  home: Scaffold(body: child),
-);
+Widget _app(Widget child, {String lang = 'en', double scale = 1}) =>
+    MaterialApp(
+      locale: Locale(lang),
+      localizationsDelegates: appTextDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: TextScaler.linear(scale)),
+        child: child!,
+      ),
+      home: Scaffold(body: child),
+    );
 
 /// A button that opens [confirmBase] for [link] and keeps the answer.
 class _Asker extends StatelessWidget {
-  const _Asker(this.link, this.onAnswer);
+  const _Asker(this.link, this.onAnswer, {this.found = false});
 
   final BaseLink link;
+  final bool found;
   final void Function(BaseConsent?) onAnswer;
 
   @override
   Widget build(BuildContext context) => TextButton(
-    onPressed: () async => onAnswer(await confirmBase(context, link)),
+    onPressed: () async =>
+        onAnswer(await confirmBase(context, link, found: found)),
     child: const Text('open'),
   );
 }
@@ -105,6 +113,90 @@ void main() {
       });
       expect(answers.single, (trust: false));
     });
+
+    for (final (lang, body, foundOnly) in [
+      (
+        'ja',
+        'ベース（192.168.1.20:8642）が質問に答え、最新の情報を共有します。'
+            'いま居る場所のコードだけを読み取ってください。',
+        '同じ名前とアドレス',
+      ),
+      (
+        'en',
+        'The base (192.168.1.20:8642) will answer your questions and share '
+            'current information. Only connect to a base where you are.',
+        'this name and address',
+      ),
+    ]) {
+      testWidgets('a scanned code or a link keeps its own text ($lang)', (
+        t,
+      ) async {
+        final link = BaseLink(_url, name: 'Hall', key: base.publicKeyText);
+        await t.pumpWidget(_app(_Asker(link, (_) {}), lang: lang));
+        await t.tap(find.text('open'));
+        await t.pumpAndSettle();
+        expect(find.text(body), findsOneWidget);
+        expect(find.textContaining(foundOnly), findsNothing);
+      });
+    }
+
+    // The title is long with a long name or large text: it must not push
+    // the text or the buttons off a small screen.
+    for (final lang in ['ja', 'en']) {
+      for (final found in [true, false]) {
+        for (final (scale, name) in [
+          (1.3, '中央小学校体育館避難所' * 5),
+          (3.0, '中央小学校'),
+        ]) {
+          testWidgets('fits a small screen ($lang, '
+              '${found ? 'found' : 'link'}, text x$scale)', (t) async {
+            t.view.physicalSize = const Size(320, 640);
+            t.view.devicePixelRatio = 1;
+            addTearDown(t.view.reset);
+            final l = lookupAppLocalizations(Locale(lang));
+            // A found base has no key.
+            final link = BaseLink(
+              _url,
+              name: name,
+              key: found ? null : base.publicKeyText,
+            );
+            final answers = <BaseConsent?>[];
+            await t.pumpWidget(
+              _app(
+                _Asker(link, answers.add, found: found),
+                lang: lang,
+                scale: scale,
+              ),
+            );
+
+            await t.tap(find.text('open'));
+            await t.pumpAndSettle();
+            expect(t.takeException(), isNull);
+            const address = '192.168.1.20:8642';
+            final body = find.text(
+              found
+                  ? l.baseConnectFoundBody(address)
+                  : l.baseConnectBody(address),
+            );
+            await Scrollable.ensureVisible(t.element(body), alignment: 0.5);
+            await t.pumpAndSettle();
+            expect(body.hitTestable(), findsOneWidget);
+            await t.tap(
+              find.widgetWithText(FilledButton, l.baseConnect).hitTestable(),
+            );
+            await t.pumpAndSettle();
+
+            await t.tap(find.text('open'));
+            await t.pumpAndSettle();
+            await t.tap(
+              find.widgetWithText(TextButton, l.cancel).hitTestable(),
+            );
+            await t.pumpAndSettle();
+            expect(answers, [(trust: false), null]);
+          });
+        }
+      }
+    }
   });
 
   testWidgets('a pinned key that is not trusted can be compared in '

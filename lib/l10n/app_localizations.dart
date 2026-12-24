@@ -1521,6 +1521,12 @@ abstract class AppLocalizations {
   /// **'The base ({address}) will answer your questions and share current information. Only connect to a base where you are.'**
   String baseConnectBody(String address);
 
+  /// Asked before connecting to a base picked from the list of bases on the Wi-Fi. No code is shown here; baseScanToTrust follows as its own paragraph.
+  ///
+  /// In en, this message translates to:
+  /// **'The base ({address}) will answer your questions and share current information. Check that the base\'s screen shows this name and address.'**
+  String baseConnectFoundBody(String address);
+
   /// No description provided for @baseConnect.
   ///
   /// In en, this message translates to:

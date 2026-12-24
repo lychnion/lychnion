@@ -631,6 +631,15 @@
       }
     }
   },
+  "baseConnectFoundBody": "The base ({address}) will answer your questions and share current information. Check that the base's screen shows this name and address.",
+  "@baseConnectFoundBody": {
+    "description": "Asked before connecting to a base picked from the list of bases on the Wi-Fi. No code is shown here; baseScanToTrust follows as its own paragraph.",
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
   "baseConnect": "Connect",
   "baseKeyCodeLabel": "Code of this base:",
   "baseTrustCodeMatches": "The base's screen shows the same code: trust its notices",

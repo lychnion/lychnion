@@ -239,9 +239,12 @@ class BaseSettingsTile extends StatelessWidget {
     );
     if (picked == null) return;
     final (link, found) = picked;
-    // A base found on the Wi-Fi: the same question as for a QR code.
+    // A base found on the Wi-Fi: ask first, as for a QR code.
     if (found) {
-      if (!context.mounted || await confirmBase(context, link) == null) return;
+      if (!context.mounted ||
+          await confirmBase(context, link, found: true) == null) {
+        return;
+      }
     }
     // No key: an announcement is not checked in person, so the base's
     // facts are trusted only after its QR code is scanned and its code
@@ -498,69 +501,69 @@ class _AddressDialogState extends State<_AddressDialog> {
     void typed() => Navigator.pop(context, (BaseLink(ok!), false));
     return AlertDialog(
       title: Text(l.baseAddress),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (_looking) ...[
-              Text(
-                l.baseFoundTitle,
-                style: Theme.of(context).textTheme.titleSmall,
-              ),
-              ValueListenableBuilder(
-                valueListenable: _finder.found,
-                builder: (c, found, _) => found.isEmpty
-                    ? ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: _waited
-                            ? const Icon(Icons.wifi_find_rounded)
-                            : const SizedBox.square(
-                                dimension: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
+      // The title scrolls too: with large text it leaves no room below it.
+      scrollable: true,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (_looking) ...[
+            Text(
+              l.baseFoundTitle,
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+            ValueListenableBuilder(
+              valueListenable: _finder.found,
+              builder: (c, found, _) => found.isEmpty
+                  ? ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: _waited
+                          ? const Icon(Icons.wifi_find_rounded)
+                          : const SizedBox.square(
+                              dimension: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
+                      title: Text(
+                        _waited ? l.baseFoundNone : l.baseFoundLooking,
+                      ),
+                    )
+                  : ConstrainedBox(
+                      constraints: const BoxConstraints(maxHeight: 220),
+                      child: SingleChildScrollView(
+                        child: Column(
+                          children: [
+                            for (final b in found)
+                              ListTile(
+                                contentPadding: EdgeInsets.zero,
+                                leading: const Icon(Icons.cell_tower_rounded),
+                                title: Text(b.name ?? l.baseThisBase),
+                                subtitle: Text(
+                                  b.url.replaceFirst('http://', ''),
                                 ),
+                                onTap: () => Navigator.pop(context, (b, true)),
                               ),
-                        title: Text(
-                          _waited ? l.baseFoundNone : l.baseFoundLooking,
-                        ),
-                      )
-                    : ConstrainedBox(
-                        constraints: const BoxConstraints(maxHeight: 220),
-                        child: SingleChildScrollView(
-                          child: Column(
-                            children: [
-                              for (final b in found)
-                                ListTile(
-                                  contentPadding: EdgeInsets.zero,
-                                  leading: const Icon(Icons.cell_tower_rounded),
-                                  title: Text(b.name ?? l.baseThisBase),
-                                  subtitle: Text(
-                                    b.url.replaceFirst('http://', ''),
-                                  ),
-                                  onTap: () =>
-                                      Navigator.pop(context, (b, true)),
-                                ),
-                            ],
-                          ),
+                          ],
                         ),
                       ),
-              ),
-              const SizedBox(height: 12),
-            ],
-            TextField(
-              controller: _ctrl,
-              autofocus: !_looking,
-              keyboardType: TextInputType.url,
-              decoration: InputDecoration(
-                hintText: '192.168.1.20',
-                helperText: l.baseAddressHelper,
-              ),
-              onChanged: (_) => setState(() {}),
-              onSubmitted: (_) => ok == null ? null : typed(),
+                    ),
             ),
+            const SizedBox(height: 12),
           ],
-        ),
+          TextField(
+            controller: _ctrl,
+            autofocus: !_looking,
+            keyboardType: TextInputType.url,
+            decoration: InputDecoration(
+              hintText: '192.168.1.20',
+              helperText: l.baseAddressHelper,
+              // Without this it is cut off after one line; enough lines
+              // for the largest text sizes.
+              helperMaxLines: 10,
+            ),
+            onChanged: (_) => setState(() {}),
+            onSubmitted: (_) => ok == null ? null : typed(),
+          ),
+        ],
       ),
       actions: [
         TextButton(

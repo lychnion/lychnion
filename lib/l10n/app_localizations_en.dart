@@ -917,6 +917,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String baseConnectFoundBody(String address) {
+    return 'The base ($address) will answer your questions and share current information. Check that the base\'s screen shows this name and address.';
+  }
+
+  @override
   String get baseConnect => 'Connect';
 
   @override

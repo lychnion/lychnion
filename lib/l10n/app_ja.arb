@@ -237,6 +237,7 @@
   "baseConnectTo": "{name}に接続しますか？",
   "baseThisBase": "このベース",
   "baseConnectBody": "ベース（{address}）が質問に答え、最新の情報を共有します。いま居る場所のコードだけを読み取ってください。",
+  "baseConnectFoundBody": "ベース（{address}）が質問に答え、最新の情報を共有します。ベースの画面に同じ名前とアドレスが表示されているか、確かめてください。",
   "baseConnect": "接続",
   "baseKeyCodeLabel": "このベースのコード：",
   "baseTrustCodeMatches": "ベースの画面に同じコードが表示されている：お知らせを信頼する",

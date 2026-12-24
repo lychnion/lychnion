@@ -49,16 +49,24 @@ class BaseKeyCodeText extends StatelessWidget {
 /// null when the user cancels. A link with a key also shows the key's
 /// code: only when the user ticks that it matches the base's screen are
 /// its notices trusted ([trustBaseKey]).
-Future<BaseConsent?> confirmBase(BuildContext context, BaseLink link) =>
-    showDialog<BaseConsent>(
-      context: context,
-      builder: (_) => _ConfirmBaseDialog(link),
-    );
+///
+/// [found]: picked from the list of bases on the Wi-Fi, not a scanned code
+/// or a link. Anyone on the Wi-Fi can announce any name, so the text asks to
+/// check the base's screen and says what it takes to trust its notices.
+Future<BaseConsent?> confirmBase(
+  BuildContext context,
+  BaseLink link, {
+  bool found = false,
+}) => showDialog<BaseConsent>(
+  context: context,
+  builder: (_) => _ConfirmBaseDialog(link, found: found),
+);
 
 class _ConfirmBaseDialog extends StatefulWidget {
-  const _ConfirmBaseDialog(this.link);
+  const _ConfirmBaseDialog(this.link, {required this.found});
 
   final BaseLink link;
+  final bool found;
 
   @override
   State<_ConfirmBaseDialog> createState() => _ConfirmBaseDialogState();
@@ -71,33 +79,40 @@ class _ConfirmBaseDialogState extends State<_ConfirmBaseDialog> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final link = widget.link;
+    final address = link.url.replaceFirst('http://', '');
     final code = baseKeyCode(link.key);
     return AlertDialog(
       icon: const Icon(Icons.cell_tower_rounded),
       title: Text(l.baseConnectTo(link.name ?? l.baseThisBase)),
-      content: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(l.baseConnectBody(link.url.replaceFirst('http://', ''))),
-            if (code != null) ...[
-              const SizedBox(height: 16),
-              Text(l.baseKeyCodeLabel),
-              const SizedBox(height: 4),
-              BaseKeyCodeText(code),
-              const SizedBox(height: 8),
-              CheckboxListTile(
-                value: _trust,
-                onChanged: (v) => setState(() => _trust = v ?? false),
-                contentPadding: EdgeInsets.zero,
-                controlAffinity: ListTileControlAffinity.leading,
-                title: Text(l.baseTrustCodeMatches),
-                subtitle: Text(l.baseTrustCodeHint),
-              ),
-            ],
+      // The title scrolls too: a long name or large text would push the
+      // buttons off a small screen.
+      scrollable: true,
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (widget.found) ...[
+            Text(l.baseConnectFoundBody(address)),
+            const SizedBox(height: 12),
+            Text(l.baseScanToTrust),
+          ] else
+            Text(l.baseConnectBody(address)),
+          if (code != null) ...[
+            const SizedBox(height: 16),
+            Text(l.baseKeyCodeLabel),
+            const SizedBox(height: 4),
+            BaseKeyCodeText(code),
+            const SizedBox(height: 8),
+            CheckboxListTile(
+              value: _trust,
+              onChanged: (v) => setState(() => _trust = v ?? false),
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              title: Text(l.baseTrustCodeMatches),
+              subtitle: Text(l.baseTrustCodeHint),
+            ),
           ],
-        ),
+        ],
       ),
       actions: [
         TextButton(

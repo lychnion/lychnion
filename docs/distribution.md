@@ -614,11 +614,11 @@ holds a normal node folder (`lychnion/catalog.json`,
 a base shares on the local network, the desktop app announces it with
 Bonjour (mDNS) as `_lychnion._tcp`, with its name and signing key.
 On a phone, Settings → "Connect to a base" lists the bases on the same
-Wi-Fi above the address field. Tapping one asks the same question as a
-scanned QR code; nothing connects by itself. An announcement is not
-trusted: only private addresses are listed (10/8, 172.16/12,
-192.168/16, 100.64/10), the address is only where to ask, and the
-announced key is not kept. A base found on the Wi-Fi or typed in by its
+Wi-Fi above the address field. Tapping one asks first (to check the
+name and address on the base's screen); nothing connects by itself. An
+announcement is not trusted: only private addresses are listed (10/8,
+172.16/12, 192.168/16, 100.64/10), the address is only where to ask, and
+the announced key is not kept. A base found on the Wi-Fi or typed in by its
 address gives answers and downloads (checked by signature anyway), but
 its signed facts (shelter status and other notices) show as unverified.
 A `lychnion://base` link pins the base's key: a computer at that address
