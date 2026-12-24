@@ -67,8 +67,9 @@ in `pubspec.yaml` before the next upload.
 
 1. In Play Console, create the app with the package name
    `com.lychnion.app`, and choose the testers under Testing → Internal
-   testing. The first bundle doesn't have to be uploaded by hand: the
-   script uploaded it (0.1.0+2, December 2026).
+   testing. The package name can't be changed later. The first bundle
+   doesn't have to be uploaded by hand: the script uploaded it (0.1.0+2,
+   December 2026).
 2. In a Google Cloud project, enable the Google Play Android Developer API
    and the IAM Service Account Credentials API, and create a service
    account. Don't create a key for it.
@@ -78,13 +79,15 @@ in `pubspec.yaml` before the next upload.
    permissions, for this app only, with "View app information", "Edit and
    delete draft apps" and "Release apps to testing tracks".
 5. Set `LYCHNION_PLAY_SERVICE_ACCOUNT` to the service account's email, for
-   example in your shell profile, and sign in with `gcloud auth login`. If
-   that account is not your default one in gcloud, set
-   `CLOUDSDK_CORE_ACCOUNT` to it when you run the script.
+   example in your shell profile. Sign in to gcloud with your own account
+   from step 3 (`gcloud auth login`). If gcloud normally uses another
+   account, set `CLOUDSDK_CORE_ACCOUNT` to your own account's email when
+   you run the script, or `CLOUDSDK_ACTIVE_CONFIG_NAME` to a gcloud
+   configuration that uses it.
 
 Uploading a draft and `--publish-draft` both work while the app itself is
-still a draft in Play Console. Until Google has reviewed the app, testers
-see it as "com.lychnion.app (unreviewed)".
+still a draft in Play Console. Until Google has reviewed the app, Play
+Console shows the temporary name "com.lychnion.app (unreviewed)".
 
 ## iOS and macOS
 
