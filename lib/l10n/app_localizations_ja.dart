@@ -2073,7 +2073,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get reportHow =>
-      '報告は、インターネットを通じて、リクニオンの運営者にメールで届きます。名前や連絡先は含まれないため、お返事はできません。中継するサーバーには IP アドレスが伝わりますが、メールには含まれません。';
+      '報告は、インターネットを通じて、リクニオンの運営者にメールで届きます。名前や連絡先は含まれないため、お返事はできません。Cloudflare にある中継サーバーには IP アドレスが伝わりますが、メールには含まれません。';
 
   @override
   String get reportSend => '送信';
