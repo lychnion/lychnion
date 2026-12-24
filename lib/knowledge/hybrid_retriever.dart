@@ -252,17 +252,26 @@ class HybridRetriever {
   /// carbon monoxide question of the answer eval found only the prevention
   /// passage (0.704); the treatment ones scored 0.689 and 0.695
   /// (lychnion/lychnion#85).
+  ///
+  /// Passages in [leading] go first when they pass [minCosine] too
+  /// ([leadFirst]). [keep]: which passages may be found at all.
   Future<List<RankedHit>> search(
     String query, {
     int limit = 4,
     String? original,
     String? lang,
+    List<int> leading = const [],
+    bool Function(Passage)? keep,
   }) async {
-    final ranked = await rankAll(query, original: original, lang: lang);
-    final hits = ranked
-        .where((h) => h.cosine >= minCosine)
-        .take(limit)
-        .toList();
+    final ranked = [
+      for (final h in await rankAll(query, original: original, lang: lang))
+        if (keep == null || keep(h.passage)) h,
+    ];
+    final hits = leadFirst(
+      ranked.where((h) => h.cosine >= minCosine).toList(),
+      leading,
+      limit,
+    );
     if (hits.isEmpty || hits.length >= limit) return hits;
     final taken = {for (final h in hits) h.passage.id};
     final section = <int>{};

@@ -142,28 +142,67 @@ void main() {
         of('jma-funka-sokuho'),
         of('kantei-jishin'),
         of('gov-online-yama'),
+        of('jma-sekiranun-sign'),
+        of('jma-sekiranun-hinan'),
+        of('jma-kaminari-higai'),
       ]);
+      // The left-out pages leave their places to the next ones.
       expect(sources(a), [
         'jma-kaminari-higai',
         'jma-sekiranun-hinan',
         'gov-online-yama',
+        'jma-sekiranun-sign',
       ]);
     });
 
-    test('are not given twice, and stay within the limit', () async {
-      final yama = merged.passages.where(
-        (p) => p.source.id == 'gov-online-yama',
+    test('lead in keyword search too', () async {
+      final a = GroundedAnswer('山で雷が鳴ってきたら？', lang: 'ja');
+      await GroundedAnswerer(FakeLlm(), merged).answer(a, () {});
+      expect(sources(a).take(2), ['jma-kaminari-higai', 'jma-sekiranun-hinan']);
+    });
+
+    test('do not lead when they are not similar enough', () async {
+      // "sea" and "shak" match the tsunami line by accident.
+      final a = await ask(
+        'My friend fell into the sea and is shaking. How do I warm them up?',
+        [of('kantei-sonae')],
       );
-      final a = await ask('Thunder in the mountains: what should I do?', [
-        ...yama.take(3),
-        of('jma-kaminari-higai'),
+      expect(a.alerts.map((l) => l.id), ['tsunami-go-high']);
+      expect(sources(a), ['kantei-sonae']);
+    });
+
+    test('do not lead for another animal', () async {
+      // "unbearable" and "see " match the bear line by accident.
+      final a = await ask(
+        'My tick bite pain is unbearable, should I see a doctor?',
+        [of('gov-online-kuma'), of('rinya-dani'), of('mhlw-sfts-qa')],
+      );
+      expect(a.alerts.map((l) => l.id), ['bear-move-slowly']);
+      expect(sources(a), ['rinya-dani', 'mhlw-sfts-qa']);
+    });
+
+    test('take at most half the places', () async {
+      final a = await ask('山で道に迷いました。雷も鳴っています。', [
+        for (final p in merged.passages)
+          if (p.source.id == 'kantei-sonae') p,
+        for (final line in merged.alerts) ?merged.passageOf(line),
       ]);
-      expect(sources(a), [
-        'jma-kaminari-higai',
-        'jma-sekiranun-hinan',
-        'gov-online-yama',
-        'gov-online-yama',
-      ]);
+      expect(a.alerts, hasLength(3));
+      final lines = {for (final line in a.alerts) merged.passageOf(line)!.id};
+      expect(a.hits, hasLength(4));
+      final ids = [for (final h in a.hits) h.passage.id];
+      expect(ids.take(2), everyElement(isIn(lines)));
+      // The third line's page has to earn its place like any other.
+      expect(ids[2], of('kantei-sonae').id);
+    });
+
+    test("another publisher's page with the same source id does not lead", () {
+      final foreign = KnowledgePackage.open(
+        'assets/packages/jp.outdoor.hiking.sqlite',
+      );
+      final both = KnowledgePackage.merge([foreign.withoutAlerts(), merged]);
+      final line = merged.alerts.firstWhere((a) => a.id.startsWith('thunder'));
+      expect(both.passageOf(line)!.source, same(line.source));
     });
 
     test('do not make an answer when the search finds nothing', () async {

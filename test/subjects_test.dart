@@ -48,17 +48,17 @@ void main() {
   });
 
   group('other hazards', () {
-    final all = [for (final p in r.package.passages) Hit(p, 1)];
-    Set<String> sources(String q) => {
-      for (final h in sameHazard(
-        [q],
-        r.package.alerts.where((a) => a.matches(q)).toList(),
-        all,
-      ))
-        h.passage.source.id,
-    };
+    final every = {for (final p in r.package.passages) p.source.id};
+    Set<String> sources(String q) {
+      final lines = r.package.alerts.where((a) => a.matches(q)).toList();
+      final keep = sameHazard([q], lines);
+      return {
+        for (final p in r.package.passages)
+          if (keep == null || keep(p)) p.source.id,
+      };
+    }
 
-    test('thunder: no volcano, earthquake or tsunami pages', () {
+    test('thunder: no volcano, earthquake, tsunami or bear pages', () {
       for (final q in ['山で雷が鳴ってきたら？', 'Thunder in the mountains?']) {
         final kept = sources(q);
         expect(
@@ -75,6 +75,7 @@ void main() {
           'kantei-funka',
           'kantei-jishin',
           'kantei-tsunami',
+          'gov-online-kuma',
         ]) {
           expect(kept, isNot(contains(other)), reason: q);
         }
@@ -93,10 +94,31 @@ void main() {
       );
     });
 
-    test('without a safety line, or with one about no hazard: all stay', () {
-      final every = {for (final h in all) h.passage.source.id};
-      expect(sources('噴火速報が出たら？'), every);
-      expect(sources('山でクマに出会ったら？'), every);
+    test('a hazard described without its name stays', () {
+      for (final q in [
+        'Lightning over Sakurajima and ash and rocks are falling: what now?',
+        'Lightning in the ash cloud, rocks are falling on the crater trail.',
+        '雷が光り、灰が降ってきた。',
+      ]) {
+        expect(sources(q), contains('jma-funka-sokuho'), reason: q);
+      }
     });
+
+    test('English words count from their start', () {
+      expect(hazardsIn('A flash of lightning'), {'lightning'});
+      expect(hazardsIn('Snowdonia hiking guide'), isEmpty);
+      expect(hazardsIn('Heavy snowfall and aftershocks'), {
+        'snow',
+        'earthquake',
+      });
+    });
+
+    test(
+      'without a safety line, or with one that names no hazard: all stay',
+      () {
+        expect(sources('噴火速報が出たら？'), every);
+        expect(sources('山で道に迷ったら？'), every);
+      },
+    );
   });
 }

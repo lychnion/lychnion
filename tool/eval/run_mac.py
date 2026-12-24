@@ -165,7 +165,9 @@ def main():
         keep = set(a.only.split(","))
         qs = [q for q in qs if q[0].rsplit("-", 1)[0] in keep]
     by_text = {text.strip(): (qid, lang) for qid, lang, text in qs}  # the app trims each question
-    out = a.out or os.path.join(HERE, "results", datetime.date.today().isoformat(), f"{a.label}.jsonl")
+    # The examples go to a folder of their own: score.py stops at questions that are not in questions.json.
+    folder = datetime.date.today().isoformat() + ("-examples" if a.suggestions else "")
+    out = a.out or os.path.join(HERE, "results", folder, f"{a.label}.jsonl")
     if os.path.exists(out) and not a.force:
         sys.exit(f"{out} exists (and may be graded): choose another --label or --out")
 
