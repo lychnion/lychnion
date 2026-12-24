@@ -50,7 +50,8 @@ class AnswerReport {
     if (question != null) 'question': _cut(question!, 2000),
     if (comment.trim().isNotEmpty) 'comment': _cut(comment.trim(), maxComment),
     if (sources.isNotEmpty) 'sources': _cut(sources.join('\n'), 2000),
-    'lang': lang,
+    // A base names the language itself: only a plain code goes out.
+    'lang': RegExp(r'^[A-Za-z-]{2,10}$').hasMatch(lang) ? lang : 'other',
     'app': app,
     'platform': defaultTargetPlatform.name,
     'answeredBy': fromBase ? 'base' : 'device',
@@ -67,7 +68,18 @@ List<String> reportSources(GroundedAnswer a) => {
     '${h.passage.source.publisher}「${h.passage.source.title}」',
 }.toList();
 
-enum ReportResult { sent, offline, failed }
+enum ReportResult {
+  sent,
+
+  /// No connection was made.
+  offline,
+
+  /// Something answered, but did not take the report.
+  refused,
+
+  /// The connection broke: the report may have arrived.
+  failed,
+}
 
 /// Where reports go: the relay in services/report.
 const reportUrl = 'https://report.lychnion.com/v1/answer';
@@ -82,7 +94,7 @@ Future<ReportResult> sendAnswerReport(
   final url = to ?? Uri.parse(reportUrl);
   // Never in clear text over the internet.
   if (!url.isScheme('https') && !(kDebugMode && url.host == '127.0.0.1')) {
-    return ReportResult.failed;
+    return ReportResult.refused;
   }
   final client = HttpClient()..connectionTimeout = const Duration(seconds: 10);
   try {
@@ -112,5 +124,5 @@ Future<ReportResult> _post(HttpClient client, Uri url, List<int> body) async {
   // Wi-Fi answers 200 or a redirect.
   return res.statusCode == HttpStatus.noContent
       ? ReportResult.sent
-      : ReportResult.failed;
+      : ReportResult.refused;
 }

@@ -225,11 +225,23 @@ class _ReportSheetState extends State<ReportSheet> {
           child: Semantics(
             liveRegion: true,
             child: Text(
-              r == ReportResult.offline ? l.reportOffline : l.reportFailed,
+              switch (r) {
+                ReportResult.offline => l.reportOffline,
+                ReportResult.refused => l.reportRefused,
+                _ => l.reportFailed,
+              },
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: theme.colorScheme.error,
               ),
             ),
+          ),
+        ),
+      if (_sending)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Semantics(
+            liveRegion: true,
+            child: Text(l.reportSendingHint, style: muted),
           ),
         ),
       Row(
@@ -237,7 +249,8 @@ class _ReportSheetState extends State<ReportSheet> {
           Expanded(
             child: OutlinedButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: Text(l.cancel),
+              // Closing does not call back what is on its way.
+              child: Text(_sending ? l.close : l.cancel),
             ),
           ),
           const SizedBox(width: 12),

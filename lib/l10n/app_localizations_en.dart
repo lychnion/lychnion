@@ -2186,7 +2186,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reportHow =>
-      'The report goes over the internet by email to the people who run Lychnion. It has no name or address, so we cannot reply.';
+      'The report goes over the internet by email to the people who run Lychnion. It does not hold your name or contact details, so we cannot reply. Our server sees your IP address while it passes the report on; the email does not hold it.';
 
   @override
   String get reportSend => 'Send';
@@ -2195,11 +2195,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reportSending => 'Sending…';
 
   @override
+  String get reportSendingHint =>
+      'If you close this now, the report may still arrive.';
+
+  @override
+  String get reportRefused =>
+      'The report was not sent. Please try again in a few minutes.';
+
+  @override
   String get reportSent => 'Thank you. Your report was sent.';
 
   @override
   String get reportOffline =>
-      'No internet connection, so the report was not sent. The answer stays in the “Ask” tab, so you can report it later.';
+      'Could not connect, so the report was not sent. The answer stays in the “Ask” tab, so you can report it later.';
 
   @override
   String get reportFailed =>

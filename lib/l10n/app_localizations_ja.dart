@@ -2073,7 +2073,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get reportHow =>
-      '報告は、インターネットを通じて、リクニオンの運営者にメールで届きます。名前や連絡先は含まれないため、お返事はできません。';
+      '報告は、インターネットを通じて、リクニオンの運営者にメールで届きます。名前や連絡先は含まれないため、お返事はできません。中継するサーバーには IP アドレスが伝わりますが、メールには含まれません。';
 
   @override
   String get reportSend => '送信';
@@ -2082,11 +2082,17 @@ class AppLocalizationsJa extends AppLocalizations {
   String get reportSending => '送信中…';
 
   @override
+  String get reportSendingHint => 'ここで閉じても、報告は届くことがあります。';
+
+  @override
+  String get reportRefused => '報告は送信されませんでした。数分後にもう一度お試しください。';
+
+  @override
   String get reportSent => 'ありがとうございます。報告を送信しました。';
 
   @override
   String get reportOffline =>
-      'インターネットにつながらないため、送信できませんでした。回答は「質問」タブに残るので、あとで報告できます。';
+      '接続できなかったため、報告を送信できませんでした。回答は「質問」タブに残るので、あとで報告できます。';
 
   @override
   String get reportFailed => '報告が届いたか確認できませんでした。あとでもう一度お試しください。';

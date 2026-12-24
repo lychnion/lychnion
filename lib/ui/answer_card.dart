@@ -197,7 +197,7 @@ class AnswerCard extends StatelessWidget {
                     labelOf: _labelOf,
                     onTap: () => _showSources(context, sources),
                   ),
-                if (done && _shownText.isNotEmpty)
+                if (done && _reportText.isNotEmpty)
                   TextButton.icon(
                     style: TextButton.styleFrom(
                       padding: EdgeInsets.zero,
@@ -208,7 +208,7 @@ class AnswerCard extends StatelessWidget {
                     icon: const Icon(Icons.flag_outlined, size: 18),
                     label: Text(l.reportAnswer),
                     onPressed: () =>
-                        ReportSheet.open(context, answer, _shownText),
+                        ReportSheet.open(context, answer, _reportText),
                   ),
                 if (showStats && s != null)
                   Padding(
@@ -231,6 +231,15 @@ class AnswerCard extends StatelessWidget {
   /// The answer without citation numbers and without sentences that only
   /// repeat a safety line shown above (the full text is kept for checks).
   String get _shownText => shownAnswer(answer.text, answer.alerts);
+
+  /// What a report holds: the AI's answer as shown, without a technical
+  /// error. Empty for the app's own notes, which are not AI answers.
+  String get _reportText => answer.fromGuides
+      ? shownAnswer(
+          answer.text.split(answerErrorMark).first,
+          answer.alerts,
+        ).trim()
+      : '';
 
   /// Passages to list under "Sources": the cited ones, or all found ones
   /// when the answer only had related material.

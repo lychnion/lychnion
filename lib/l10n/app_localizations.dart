@@ -3498,7 +3498,7 @@ abstract class AppLocalizations {
   /// No description provided for @reportHow.
   ///
   /// In en, this message translates to:
-  /// **'The report goes over the internet by email to the people who run Lychnion. It has no name or address, so we cannot reply.'**
+  /// **'The report goes over the internet by email to the people who run Lychnion. It does not hold your name or contact details, so we cannot reply. Our server sees your IP address while it passes the report on; the email does not hold it.'**
   String get reportHow;
 
   /// No description provided for @reportSend.
@@ -3513,6 +3513,18 @@ abstract class AppLocalizations {
   /// **'Sending…'**
   String get reportSending;
 
+  /// No description provided for @reportSendingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'If you close this now, the report may still arrive.'**
+  String get reportSendingHint;
+
+  /// No description provided for @reportRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'The report was not sent. Please try again in a few minutes.'**
+  String get reportRefused;
+
   /// No description provided for @reportSent.
   ///
   /// In en, this message translates to:
@@ -3522,7 +3534,7 @@ abstract class AppLocalizations {
   /// No description provided for @reportOffline.
   ///
   /// In en, this message translates to:
-  /// **'No internet connection, so the report was not sent. The answer stays in the “Ask” tab, so you can report it later.'**
+  /// **'Could not connect, so the report was not sent. The answer stays in the “Ask” tab, so you can report it later.'**
   String get reportOffline;
 
   /// No description provided for @reportFailed.

@@ -2,7 +2,7 @@
 # Regenerate after every change to threat-model.md.
 schema: threat-model-sidecar/v2
 project: lychnion
-prose_version: threat-model.md@sha256:e0f9c2984a5be7bd40ea97657b3e42b7a1bbcd1a8b8fd0437104771c4ee35345
+prose_version: threat-model.md@sha256:510fe8035cda0c11b6e88f590fb3dbbb3937f85f2e53fd83cd1dcf22d3b8e3d2
 model_status: accepted
 triage_policy: strict
 confidence:
@@ -160,6 +160,7 @@ host_side_effects:
   components:
   - downloads
   - base-client
+  - device-data
   conditions: catalog, mirror, model and base addresses; a report about an answer to report.lychnion.com,
     only when the user presses "Send"
   provenance: *id001

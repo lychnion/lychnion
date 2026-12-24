@@ -150,7 +150,7 @@ One model covers everything this repository ships *(maintainer, 2026-11)*.
 | `base-server`: base and Share nearby server, browser page, mDNS announcement | `BaseServer._handle` | listening socket, mDNS | in | *(maintainer, 2026-11)* |
 | `base-client`: phone side of a base, discovery, deep links | `BaseClient.ask`, `_openLink` | network, mDNS | in | *(maintainer, 2026-11)* |
 | `facts`: signed current facts and their use on the map | `FactStore.addAll` | file system | in | *(maintainer, 2026-11)* |
-| `device-data`: saved conversations, settings, logs, location | `ThreadStore`, `MapState.locate` | file system, location, system log | in | *(maintainer, 2026-11)* |
+| `device-data`: saved conversations, settings, logs, location, reports about answers | `ThreadStore`, `MapState.locate`, `sendAnswerReport` | file system, location, system log, network (reports) | in | *(maintainer, 2026-11)* |
 | `node`: `packages/lychnion_node` | `serve`, `pull` | listening socket, network, file system | in | *(maintainer, 2026-11)* |
 | `lib/spike/`, `tool/` | bench prompts, build scripts | varies | out (§1.3) | *(maintainer, 2026-11)* |
 | Release and CI machinery | `.github/workflows/ci.yml`, `tool/build_release.sh` | network | out (§1.3) | *(maintainer, 2026-11)* |

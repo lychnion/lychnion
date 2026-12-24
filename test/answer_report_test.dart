@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -70,6 +71,18 @@ void main() {
       expect(j['answeredBy'], 'base');
     });
 
+    test('a language code from a base is checked', () {
+      String? lang(String l) => AnswerReport(
+        reason: ReportReason.other,
+        answer: 'a',
+        lang: l,
+        fromBase: true,
+      ).toJson(app: '1')['lang'];
+      expect(lang('zh-Hans'), 'zh-Hans');
+      expect(lang('My name is long'), 'other');
+      expect(lang(''), 'other');
+    });
+
     test('each source once', () {
       expect(reportSources(answer()), ['Kantei「Tsunami」']);
     });
@@ -115,7 +128,7 @@ void main() {
     test('a Wi-Fi sign-in page or an error is not "sent"', () async {
       for (final status in [200, 302, 400, 429, 502]) {
         final (result, got) = await against(status);
-        expect(result, ReportResult.failed, reason: '$status');
+        expect(result, ReportResult.refused, reason: '$status');
         expect(got, hasLength(2), reason: 'no redirect followed');
       }
     });
@@ -146,7 +159,7 @@ void main() {
     test('never in clear text to another host; the relay is https', () async {
       expect(
         await send(Uri.parse('http://192.0.2.1/v1/answer')),
-        ReportResult.failed,
+        ReportResult.refused,
       );
       expect(Uri.parse(reportUrl).scheme, 'https');
     });
@@ -226,12 +239,128 @@ void main() {
       await t.pump();
       await t.tap(find.text('Send'));
       await t.pumpAndSettle();
-      expect(find.textContaining('No internet connection'), findsOneWidget);
+      expect(find.textContaining('Could not connect'), findsOneWidget);
       await t.tap(find.text('Send'));
       await t.pumpAndSettle();
       expect(sent, hasLength(2));
       expect(sent.last.comment, 'Not true');
       expect(find.textContaining('Thank you'), findsOneWidget);
+    });
+
+    testWidgets('closing while sending says it may still arrive', (t) async {
+      final pending = Completer<ReportResult>();
+      var calls = 0;
+      await t.pumpWidget(
+        app(
+          Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => showModalBottomSheet<void>(
+                  context: context,
+                  isScrollControlled: true,
+                  builder: (_) => ReportSheet(
+                    answer: answer()..answeredBy = 'Shelter',
+                    shownText: 'One wave only.',
+                    send: (r) {
+                      calls++;
+                      expect(r.fromBase, isTrue);
+                      return pending.future;
+                    },
+                  ),
+                ),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await t.tap(find.text('open'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Something else'));
+      await t.pump();
+      await t.ensureVisible(find.text('Send'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Send'));
+      await t.pumpAndSettle();
+      expect(find.textContaining('may still arrive'), findsOneWidget);
+      expect(find.text('Cancel'), findsNothing);
+      await t.ensureVisible(find.text('Sending…'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Sending…'));
+      await t.pump();
+      expect(calls, 1, reason: 'not sent twice');
+      await t.tap(find.text('Close'));
+      await t.pumpAndSettle();
+      expect(find.byType(ReportSheet), findsNothing);
+      pending.complete(ReportResult.sent);
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+    });
+
+    for (final result in ReportResult.values) {
+      testWidgets('fits at text size 2 with the keyboard: $result', (t) async {
+        t.view.physicalSize = const Size(1080, 2340);
+        t.view.devicePixelRatio = 3;
+        t.view.viewInsets = const FakeViewPadding(bottom: 900);
+        addTearDown(t.view.reset);
+        await t.pumpWidget(
+          app(
+            MediaQuery.withClampedTextScaling(
+              minScaleFactor: 2,
+              child: Scaffold(
+                resizeToAvoidBottomInset: false,
+                body: ReportSheet(
+                  answer: answer(),
+                  shownText: 'One wave only.',
+                  send: (_) async => result,
+                ),
+              ),
+            ),
+          ),
+        );
+        await t.ensureVisible(find.text('Something else'));
+        await t.tap(find.text('Something else'));
+        await t.pump();
+        await t.ensureVisible(find.text('Send'));
+        await t.pumpAndSettle();
+        await t.tap(find.text('Send'));
+        await t.pumpAndSettle();
+        expect(t.takeException(), isNull);
+        expect(
+          find.text('Send'),
+          result == ReportResult.sent ? findsNothing : findsOneWidget,
+        );
+      });
+    }
+
+    testWidgets('the app\'s own notes cannot be reported', (t) async {
+      Future<void> card(GroundedAnswer a) => t.pumpWidget(
+        app(
+          Scaffold(
+            body: ListView(
+              children: [
+                AnswerCard(
+                  key: UniqueKey(),
+                  answer: a,
+                  grounded: a.fromGuides,
+                  done: true,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await card(answer()..fromGuides = false);
+      expect(find.text('Report this answer'), findsNothing);
+      await card(answer()..text = '$answerErrorMark/Users/someone/x]');
+      expect(find.text('Report this answer'), findsNothing);
+
+      // Broke off: the AI's part can be reported, without the error.
+      await card(answer()..text = 'One wave$answerErrorMark/Users/someone/x]');
+      await t.tap(find.text('Report this answer'));
+      await t.pumpAndSettle();
+      final sheet = t.widget<ReportSheet>(find.byType(ReportSheet));
+      expect(sheet.shownText, 'One wave');
     });
 
     testWidgets('opens from a finished answer only', (t) async {

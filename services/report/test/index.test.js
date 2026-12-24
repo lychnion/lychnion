@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import worker, { MAX_BODY_BYTES, emailText, parseReport } from "../src/index.js";
+import worker, { MAX_BODY_BYTES, emailText, parseReport, senderKey } from "../src/index.js";
 
 const report = {
   reason: "wrong",
@@ -15,13 +15,15 @@ const report = {
 function env({ sender = true, overall = true, fail } = {}) {
   const sent = [];
   const keys = [];
+  const overallKeys = [];
   return {
     sent,
     keys,
+    overallKeys,
     REPORT_FROM: "reports@example.org",
     REPORT_TO: "team@example.org",
     PER_SENDER: { limit: async ({ key }) => (keys.push(key), { success: sender }) },
-    OVERALL: { limit: async () => ({ success: overall }) },
+    OVERALL: { limit: async ({ key }) => (overallKeys.push(key), { success: overall }) },
     EMAIL: {
       send: async (m) => {
         if (fail) throw fail;
@@ -103,6 +105,7 @@ test("a body that is too large or not a report sends nothing", async () => {
   assert.equal((await worker.fetch(post("x".repeat(MAX_BODY_BYTES + 1)), e)).status, 413);
   assert.equal((await worker.fetch(post("{}"), e)).status, 400);
   assert.equal(e.sent.length, 0);
+  assert.equal(e.overallKeys.length, 0, "junk does not use up the shared limit");
 });
 
 test("the largest report the app can send fits", async () => {
@@ -119,6 +122,15 @@ test("the largest report the app can send fits", async () => {
     e,
   );
   assert.equal(res.status, 204);
+});
+
+test("an IPv6 network counts as one sender", () => {
+  assert.equal(senderKey("192.0.2.1"), "192.0.2.1");
+  assert.equal(senderKey("2001:db8:1:2:aaaa::1"), "2001:db8:1:2");
+  assert.equal(senderKey("2001:0DB8:1:2:3:4:5:6"), "2001:db8:1:2");
+  assert.equal(senderKey("2001:db8::1"), "2001:db8:0:0");
+  assert.equal(senderKey("2001:db8::"), "2001:db8:0:0");
+  assert.equal(senderKey("::1"), "0:0:0:0");
 });
 
 test("both limits are kept", async () => {

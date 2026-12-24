@@ -1,5 +1,5 @@
 // Relay for reports about AI answers: the app sends one report, this
-// Worker emails it to the maintainers and keeps nothing. See README.md.
+// Worker emails it to the maintainers and stores nothing. See README.md.
 
 export const MAX_BODY_BYTES = 64 * 1024;
 
@@ -68,6 +68,19 @@ export function emailText(r) {
   ].join("\n");
 }
 
+/** One key per sender: an IPv6 customer has at least a whole /64. */
+export function senderKey(ip) {
+  if (!ip.includes(":")) return ip;
+  const [head, tail] = ip.toLowerCase().split("::");
+  const groups = head ? head.split(":") : [];
+  if (tail !== undefined) {
+    const end = tail ? tail.split(":") : [];
+    while (groups.length + end.length < 8) groups.push("0");
+    groups.push(...end);
+  }
+  return groups.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, "")).join(":");
+}
+
 /** Reads at most MAX_BODY_BYTES; null when there is more, or not UTF-8. */
 async function readBody(request) {
   if (!request.body) return "";
@@ -103,13 +116,14 @@ export default {
     if (type.split(";")[0].trim().toLowerCase() !== "application/json") return reply(415);
 
     const ip = request.headers.get("CF-Connecting-IP") ?? "unknown";
-    if (!(await env.PER_SENDER.limit({ key: ip })).success) return reply(429);
-    if (!(await env.OVERALL.limit({ key: "all" })).success) return reply(429);
+    if (!(await env.PER_SENDER.limit({ key: senderKey(ip) })).success) return reply(429);
 
     const body = await readBody(request);
     if (body === null) return reply(413);
     const report = parseReport(body);
     if (!report) return reply(400);
+    // Last, so junk cannot use up the limit for real reports.
+    if (!(await env.OVERALL.limit({ key: "all" })).success) return reply(429);
 
     try {
       await env.EMAIL.send({
