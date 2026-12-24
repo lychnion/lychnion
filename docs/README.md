@@ -38,7 +38,6 @@ app, see the user help in [help/](../help/README.md).
   of the maintainers and their answers.
 - [Threat-model notes](threat-model-notes.md): how the model was made, and
   candidate issues.
-
 - [When someone reports harmful content](abuse-response.md): who decides,
   what Lychnion can do and what it cannot, and a
   [practice run](abuse-response-dry-run.md).

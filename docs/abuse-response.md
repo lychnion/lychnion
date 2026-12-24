@@ -13,14 +13,16 @@ base keys change. It was tried once on paper:
 
 ## How to report
 
-- **Someone is in danger now:** call 119 or 110, and tell the staff on
+- **Someone is in danger now:** call 119 or 110 (in Japan), and tell the staff on
   site. Lychnion is not an emergency service.
 - **Public:** the form
   [Report harmful content](https://github.com/lychnion/lychnion/issues/new?template=harmful-content.yml).
   No personal data.
 - **Private** (it names a person, or is sensitive):
   [hello@lychnion.com](mailto:hello@lychnion.com), or GitHub's
-  [private reporting](https://github.com/lychnion/lychnion/security/advisories/new).
+  [private reporting](https://github.com/lychnion/lychnion/security/advisories/new)
+  (a form made for security bugs, but it works). Email is not end-to-end
+  encrypted.
 - **An answer in the app:** "Report this answer" under the answer. It
   needs no account, and we cannot reply to it.
 
@@ -37,15 +39,16 @@ not a promise to people who report.
 
 ## Steps, from mild to strong
 
-Start with step 1. Skip ahead when people may be harmed now. Steps 2 and 3
-need no key and often help first.
+Always do step 1 first, also in a hurry: a wrong accusation does harm too.
+After that, skip ahead when people may be harmed now. Steps 2 to 5 need no
+key.
 
 | # | Step | What it does | What it does not do |
 | --- | --- | --- | --- |
-| 1 | **Check the report.** Look at the guide or link on a test device, compare it with the official source, note the publisher name and key code | Shows whether it is wrong, fake or a misunderstanding | |
+| 1 | **Check the report.** Look at the guide or link on a test device, compare it with the official source, note the publisher name, key code and full link | Shows whether it is wrong, fake or a misunderstanding | |
 | 2 | **Tell the place.** Shelter or city staff take the poster down, and remove the publisher on the base's computer | Stops new scans, and new answers from that base | Phones that added the publisher keep it |
-| 3 | **Contact the publisher**, with contact details from its official website, never from the link. Ask for a corrected version, or for "Revoke the key" if the key was stolen | A new version replaces the old one. A revocation makes phones stop using everything that key signed | Only the publisher can do either |
-| 4 | **Warn in public**, in a GitHub issue and on lychnion.com: name, key code, what is wrong, how to remove it | Reaches people who read it there | The app cannot show such a warning |
+| 3 | **Contact the publisher**, with contact details from its official website, never from the link. Ask for a corrected version, or for "Revoke the key" if the key was stolen | A new version replaces the old one. A revocation makes phones that learn of it stop using everything that key signed | Only the publisher can do either. A revocation also stops its good guides, until the user adds the new link: hand out the new QR code at the same time |
+| 4 | **Warn in public**, in a GitHub issue and on lychnion.com (which has no place for this yet): name, key code, full key, what is wrong, how to remove it | Reaches people who read it there | The app cannot show such a warning |
 | 5 | **Ask the host** (GitHub, a web host) to take the files down | Stops downloads from there | Copies elsewhere still work |
 | 6 | **Withdraw the attestation**, if there is one ([attestations.md](attestations.md)) | The app shows "Lychnion took back its check" in red | Only a label: the guides stay and are still used in answers. A publisher that never had an attestation cannot be marked at all |
 
@@ -55,26 +58,37 @@ Lychnion controls was misused, follow
 
 **What the user can do at any time, also offline:** remove the publisher in
 Settings → "Offline data" → "Publishers". This deletes its guides and maps
-from that device. For a base: "Disconnect" and "Stop trusting" in Settings
-→ "Base". It is the only step that surely removes the content from a phone.
+from that device, and is the only step that surely does.
+
+**If it is a base:** staff correct a wrong notice on the base's computer, or
+mark it "No longer true". A computer that only pretends to be the shelter's
+base is turned off or taken off the Wi-Fi by the staff. Each user taps
+"Disconnect" and "Stop trusting" in Settings → "Base". Notices already
+received then show as unconfirmed until they end (at most 3 days), and
+guides downloaded from the base stay.
 
 ## How fast a step reaches phones
 
 A withdrawal or a corrected Lychnion guide goes out with the next catalog
 in lychnion-data. The maintainer signs it by hand.
 
-| Phone | A withdrawal or a revocation | A corrected guide |
+| Phone | A withdrawal | A corrected Lychnion guide |
 | --- | --- | --- |
-| **Online** | When the app reads the catalog: at start, when the connection comes back, and every 30 minutes while it runs. While it runs, not over mobile data unless the user allows that | The same, but the user must tap "Update", unless "Updates" is set to "Automatic" |
+| **Online** | When the app reads the catalog: at start, when the connection comes back, and every 30 minutes while it runs. While it runs, not over mobile data unless the user allows that | The same, but the user must tap "Update", unless "Updates" is set to "Automatic" (then only on Wi-Fi) |
 | **Online, "Updates" set to "Off"** | Only when the user opens "Downloads" (a computer that keeps everything for phones still checks) | As above |
-| **Offline** | When it meets a base, a nearby phone or a USB stick that already has the news. No time can be promised | The same, and the file must be there too |
+| **Offline** | When it connects (again) to a base or a phone nearby that already has the news. A USB stick brings the news to a base, not to a phone. No time can be promised | The same, and the file must be there too |
 
-A publisher's own revocation travels in the publisher's catalog, not in
-Lychnion's, and is passed on in the same way. A carrier can hold news back.
-Phones then show only that their news is old
+**A publisher's own revocation or corrected guide is slower.** It is in the
+publisher's catalog, not in Lychnion's, so the publisher must put it there.
+It reaches only phones that follow that catalog, or that connect to a base
+or phone that has it. Adding a publisher does not follow its catalog.
+
+A carrier can hold news back. Phones then show only that their news is old
 ([distribution.md](distribution.md#freshness-publisher-status)).
 
 ## Who is told
+
+All of this is a **(proposal)**.
 
 - **The city or shelter concerned**, by telephone, at the number on its
   official website. First of all when its name is misused or people there
@@ -82,8 +96,7 @@ Phones then show only that their news is old
 - **The publisher**, unless that could put someone in danger.
 - **Users**, by the public warning (step 4).
 - **The person who reported it**, if we can reach them: what we did, and why.
-- **The police**, when it looks like a crime. The maintainer decides
-  **(proposal)**.
+- **The police**, when it looks like a crime. The maintainer decides.
 
 ## What is written down
 
@@ -92,11 +105,13 @@ Phones then show only that their news is old
   record and its hash, each decision with its reason, and times in JST.
   Names of people only when needed, and deleted after 90 days
   **(proposal)**.
-- **Public summary**, in the issue, once the case is closed and if users
-  were affected. No personal data.
-- **A public report that holds personal data:** delete the issue. Editing
-  is not enough, because GitHub keeps the old text, and emails already
-  sent cannot be called back. Then go on in private.
+- **Public summary (proposal)**, in the issue, once the case is closed and
+  if users were affected. No personal data.
+- **A public report that holds personal data:** save what is needed in the
+  private record, then delete the issue. Editing alone is not enough,
+  because GitHub keeps the old text. Emails already sent cannot be called
+  back. Only an owner of the GitHub organisation can delete issues, so a
+  stand-in would need that right.
 - **Afterwards**, within 2 weeks **(proposal)**: what was slow or missing,
   and an issue for each. Update the threat model when a case shows a misuse
   or a limit that §1.12 to §1.14 do not name.

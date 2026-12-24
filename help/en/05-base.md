@@ -18,7 +18,9 @@ Settings → "Base" lists the bases whose codes you compared, under "Trusted bas
 
 ## How do I stop using a base?
 
-In Settings → "Base", tap "Disconnect" (the broken link) next to the base. Your questions then no longer go to it. If it is listed under "Trusted bases", also tap "Stop trusting": its notices then show as unconfirmed. If a base gives false information, tell the staff on site, and report it to hello@lychnion.com.
+In Settings → "Base", tap "Disconnect" (the broken link) next to the base. Your questions then no longer go to it. If it is listed under "Trusted bases", also tap "Stop trusting" (the shield). Notices you already have from it stay, shown as unconfirmed, until they end (at most 3 days). Guides you downloaded from it stay too; you can delete them in "Downloads".
+
+If a base gives false information, tell the staff on site, and report it to hello@lychnion.com.
 
 ## How do I make my computer a base?
 

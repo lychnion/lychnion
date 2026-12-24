@@ -16,9 +16,9 @@ If a base gives answers from this publisher, the publisher must also be removed 
 
 ## What if a publisher or a QR code is harmful?
 
-In danger, call 119 or 110, and follow official warnings and the staff on site. Remove the publisher from your device, and tell the staff if a poster or a QR code is fake. Then report it to Lychnion: write to hello@lychnion.com, or use the public form at github.com/lychnion/lychnion/issues/new/choose (it needs a GitHub account; do not write personal data there). For one wrong answer, tap "Report this answer" under it.
+In danger, call 119 or 110 (in Japan), and follow official warnings and the staff on site. Remove the publisher from your device, and tell the staff if a poster or a QR code is fake. Then report it to Lychnion: write to hello@lychnion.com, or use the public form at github.com/lychnion/lychnion/issues/new/choose (it needs a GitHub account; do not write personal data there). For one wrong answer, tap "Report this answer" under it.
 
-Lychnion can take back its check and warn people, but it cannot delete anything from your device. Only you can do that.
+If Lychnion checked this publisher, it can take back its check. It can also post a warning on the web, but the app does not show it. Lychnion cannot delete anything from your device. Only you can do that.
 
 ## What does "Checked by Lychnion" mean?
 

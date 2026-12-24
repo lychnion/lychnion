@@ -11,15 +11,16 @@ has not taken part yet. All times are JST and are assumptions.
 
 An earthquake hits the made-up city of Kaigan (海岸市). In a shelter, a
 poster says "Official shelter information, scan here". Its QR code adds the
-publisher `jp.example.kaigan-bousai`, shown as 「海岸市防災」. Its guide
-says that the North School shelter is open and safe. In fact the school is
+publisher `jp.example.kaigan-bousai`, shown as 「海岸市防災」. A second QR
+code adds its catalog, on a web server, with one guide. The guide says that the North School shelter is open and safe. In fact the school is
 in the tsunami area and closed. Lychnion never checked this publisher, and
 the city knows nothing about it.
 
 A volunteer scans the code. The app warns in red that the name looks like a
 public body, and asks for a tick at "I compared the code". The volunteer
-ticks it without comparing. The staff also add the publisher to the
-shelter's base, which has no internet.
+ticks it without comparing, and downloads the guide. The staff do the same
+on the shelter's base while it still has internet. Then the base's
+connection fails.
 
 ## What the plan says to do
 
@@ -47,11 +48,16 @@ stolen. Two more steps work:
   answers.
 - **The city revokes its key**, on its computer or from its key backup.
   This is the strongest step: phones stop using everything the key signed,
-  once the news reaches them. A city that has neither its key nor a backup
+  once the news reaches them, the good guides too. A city that has neither its key nor a backup
   cannot do it.
 
 The base in the shelter learns of both only from a USB stick, or when
-it has internet again.
+it has internet again. Phones learn of the withdrawal from Lychnion's
+catalog. They learn of the revocation only if they follow the city's
+catalog, or from a base or phone that has it. The city must publish a
+catalog with the revocation, sign its good guides with the new key, and hand
+out a new QR code. Until a user adds that, the phone has no guide from the
+city at all, in the middle of the disaster.
 
 ## What was missing
 
@@ -65,7 +71,9 @@ it has internet again.
 | 6 | **Base keys cannot be revoked** | lychnion/lychnion#120 |
 | 7 | **No contacts ready.** Looking up the city took time | Before the first city uses Lychnion: a private list with a day and a night number |
 | 8 | **The staff had no instructions** for a fake poster | A line for the shelter setup sheet |
-| 9 | **The website has no link** to the report form | A separate change to the website |
+| 9 | **The website has no link** to the report form, and no place for warnings | A separate change to the website |
+| 10 | **A revocation misses many online phones.** Adding a publisher does not follow its catalog | Offer to follow the catalog when a publisher is added, or carry other publishers' revocations in Lychnion's catalog |
+| 11 | **A phone that stays connected to a base does not get newer news from it.** It reads the base's catalog only when it connects | Read it again from time to time |
 
 ## Still to do
 

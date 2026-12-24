@@ -7,13 +7,13 @@ body:
       value: |
         **危険が迫っているときは、119 番か 110 番に電話し、その場の職員にも伝えてください。** リクニオンは緊急通報の窓口ではありません。
 
-        **この報告は誰でも読めます。** 名前、電話番号、メールアドレス、住所、人が写った写真など、個人に関する情報は書かないでください。個人に関わる内容は、公開せずに [hello@lychnion.com](mailto:hello@lychnion.com) か [GitHub の非公開の報告](https://github.com/lychnion/lychnion/security/advisories/new) で知らせてください。
+        **この報告は、GitHub のアカウント名も添付ファイルも含めて、誰でも読めます。** 名前、電話番号、メールアドレス、住所、人が写った写真など、個人に関する情報は書かないでください。個人に関わる内容は、公開せずに [hello@lychnion.com](mailto:hello@lychnion.com) か [GitHub の非公開の報告](https://github.com/lychnion/lychnion/security/advisories/new) で知らせてください。メールは暗号化されないことがあります。
 
         ---
 
         **If someone is in danger, call 119 or 110 (in Japan) and tell the staff on site.** Lychnion is not an emergency service.
 
-        **Everyone can read this report.** Do not write personal data: no names, phone numbers, email or home addresses, and no photos of people. If it is about a person, tell us in private: [hello@lychnion.com](mailto:hello@lychnion.com) or [GitHub's private reporting](https://github.com/lychnion/lychnion/security/advisories/new).
+        **Everyone can read this report, with your GitHub account name and any attached files.** Do not write personal data: no names, phone numbers, email or home addresses, and no photos of people. If it is about a person, tell us in private: [hello@lychnion.com](mailto:hello@lychnion.com) or [GitHub's private reporting](https://github.com/lychnion/lychnion/security/advisories/new). Email is not end-to-end encrypted.
 
         [報告の後の流れ（英語） / What happens next](https://github.com/lychnion/lychnion/blob/main/docs/abuse-response.md)
   - type: dropdown
