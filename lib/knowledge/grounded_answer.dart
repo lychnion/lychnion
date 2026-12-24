@@ -402,8 +402,9 @@ class GroundedAnswerer {
         : answer.lang == 'ja'
         ? '= 1日$total'
         : '= $total a day';
+    final by = answer.lang == 'ja' ? 'アプリが計算' : 'Calculated by the app';
     answer.text =
-        '${w.rate} L × ${w.people} $sum\n\n'
+        '$by: ${w.rate} L × ${w.people} $sum\n\n'
         '${p.textIn(answer.lang)} [${w.passage}]';
     return true;
   }

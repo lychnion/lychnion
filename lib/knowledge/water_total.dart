@@ -34,8 +34,10 @@ class WaterTotal {
   /// The sum for [question], when it is a plain question for an amount of
   /// drinking water ([readWaterQuestion]) and one of [hits] gives an
   /// amount per person per day. Passages from abroad (for [userRegion])
-  /// are never used: the US Army's figure for soldiers is not one for a
-  /// family.
+  /// are left out, and never stop a sum either: the US Army's figure for
+  /// soldiers is not one for a family in Japan. A figure in any other
+  /// passage counts, also one for babies or the elderly: if it is not the
+  /// same plain figure, there is no sum.
   static WaterTotal? of(
     String question,
     List<Hit> hits, {
@@ -52,16 +54,18 @@ class WaterTotal {
     for (final (i, h) in hits.indexed) {
       final p = h.passage;
       if (localityLevel(p.source.region, userRegion) == 0) continue;
-      if (_forSome.hasMatch(plainText('${p.heading}\n${p.headingIn(lang)}'))) {
-        continue;
-      }
-      final shown = waterRatesIn(p.textIn(lang));
+      final heading = '${p.heading}\n${p.headingIn(lang)}';
+      final shown = readWaterRates(p.textIn(lang), heading: heading);
+      final original = readWaterRates(p.text, heading: heading);
+      // "In summer 4 litres": a figure the app cannot read may be the one
+      // that counts.
+      if (shown.other || original.other) return null;
       rates
-        ..addAll(shown)
-        ..addAll(waterRatesIn(p.text));
+        ..addAll(shown.rates)
+        ..addAll(original.rates);
       // The shortest passage says it most plainly: the line about water
       // before the whole list of supplies.
-      if (shown.isNotEmpty &&
+      if (shown.rates.isNotEmpty &&
           (from == null ||
               p.textIn(lang).length < hits[from].passage.textIn(lang).length)) {
         from = i;
@@ -96,7 +100,7 @@ final _around = RegExp(
   r'should|of|have)\b)*$',
 );
 
-/// People whose amount is not the one for a household of adults, in the
+/// People whose amount is not the one for a household of adults, in a
 /// heading or the line above: "For babies:".
 final _forSome = RegExp(
   '子ども|子供|こども|乳|幼|児|赤ちゃん|歳|妊|高齢|年寄り|老人|患者|病|障|'
@@ -106,24 +110,53 @@ final _forSome = RegExp(
   r'troops?|workers?|pets?|dogs?|cats?)\b',
 );
 
+/// A line that is a heading: it counts for all lines below it.
+final _headingLine = RegExp(r'^\s*[#【■□●◆◇<]|(?::|場合)\s*$');
+
+/// An amount of water per day, in whatever words.
+final _amount = RegExp(
+  r'リットル|リッター|ガロン|\d\s?(?:cc|m?l)(?![a-z])|'
+  r'\b(?:millilit|lit)(?:re|er)s?\b|\b(?:gallon|quart)s?\b',
+);
+final _aDay = RegExp(r'[1一]日|毎日|\b(?:day|daily)\b|24\s?(?:時間|h)');
+final _drinking = RegExp('飲|drink');
+
 /// The amounts of drinking water per person per day that [text] plainly
 /// gives, in hundredths of a litre. Outside 2 to 5 litres it is not an
-/// amount to prepare for a day.
-Set<int> waterRatesIn(String text) {
-  final out = <int>{};
-  var above = '';
+/// amount to prepare for a day. `other` is true when a line gives an amount
+/// per day in any other way: "4 to 6 litres", "at least 4", for babies.
+({Set<int> rates, bool other}) readWaterRates(
+  String text, {
+  String heading = '',
+}) {
+  final rates = <int>{};
+  final title = plainText(heading);
+  var other = false, forSome = _forSome.hasMatch(title), above = title;
   for (final line in plainText(text).split('\n')) {
     if (line.trim().isEmpty) continue;
-    final m = _rate.firstMatch(line);
-    if (m != null &&
-        line.length <= 200 &&
-        (line.contains('飲') || line.contains('drink')) &&
-        _around.hasMatch(line.replaceRange(m.start, m.end, ' ')) &&
-        !_forSome.hasMatch(above)) {
-      final r = (double.parse(m[1] ?? m[2]!) * 100).round();
-      if (r >= 200 && r <= 500) out.add(r);
+    if (_amount.hasMatch(line) &&
+        _aDay.hasMatch(line) &&
+        (_drinking.hasMatch(line) ||
+            _drinking.hasMatch(above) ||
+            _drinking.hasMatch(title))) {
+      final r = forSome || _forSome.hasMatch(above) ? null : _plainRate(line);
+      r == null ? other = true : rates.add(r);
     }
+    forSome =
+        forSome || (_headingLine.hasMatch(line) && _forSome.hasMatch(line));
     above = line;
   }
-  return out;
+  return (rates: rates, other: other);
+}
+
+int? _plainRate(String line) {
+  final m = _rate.firstMatch(line);
+  if (m == null ||
+      line.length > 200 ||
+      !_drinking.hasMatch(line) ||
+      !_around.hasMatch(line.replaceRange(m.start, m.end, ' '))) {
+    return null;
+  }
+  final r = (double.parse(m[1] ?? m[2]!) * 100).round();
+  return r >= 200 && r <= 500 ? r : null;
 }

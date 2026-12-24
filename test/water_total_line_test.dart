@@ -267,7 +267,7 @@ void main() {
     // A phone that does not know this kind of answer, or is in another
     // country, shows the text the base wrote.
     testWidgets('without a sum of its own, a phone shows the text', (t) async {
-      final sent = GroundedAnswer('飲料水の備蓄は4人で3日分だと？');
+      final sent = GroundedAnswer('飲料水の備蓄は4人で3日分だとどれくらい？');
       await GroundedAnswerer(FakeLlm(), pkg).answer(sent, () {});
       final got = received(sent)..userRegion = 'US';
       expect(got.waterTotal, isNull);

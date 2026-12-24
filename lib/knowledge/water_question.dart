@@ -1,8 +1,9 @@
-// Reads "how much water for 4 people for 3 days?" by an allow-list: every
-// word of the question must be one the app knows. One word left over (a
-// baby, a grandmother, three groups, washing, a wound) can change the
-// amount, so then nothing is read. Losing a good question is fine; too
-// little water is not.
+// Reads "how much water for 4 people for 3 days?" by allow-lists. Every
+// word must be one the app knows: one word left over (a baby, a
+// grandmother, three groups, washing, a wound) can change the amount. And
+// the question must ask for an amount: "Can we drink the water? We are 4"
+// holds only known words too. When in doubt nothing is read: the answer is
+// then the AI's, as for any other question.
 
 import 'plain_numbers.dart';
 
@@ -12,116 +13,184 @@ const maxWaterQuestion = 200;
 /// More people or days than this is no household or shelter question.
 const _maxPeople = 1000, _maxDays = 31;
 
-/// The people and days [question] names, when it asks for drinking water
-/// for them and says nothing else. Days are null when it names none (or
-/// asks per day); null when the question is anything else.
+/// The people and days [question] names, when it asks for an amount of
+/// drinking water for them and says nothing else. Days are null when it
+/// names none (or asks per day); null when the question is anything else.
+///
+/// It is either only a bare phrase ("water for 4 people for 3 days", no
+/// verb), or has one sentence that asks how much water ([_asks]). Sentences
+/// next to that one may only say who, how long and why ("We are 4.").
 ({int people, int? days})? readWaterQuestion(String question) {
   if (question.length > maxWaterQuestion) return null;
-  final q = plainText(question);
-  int? people, days;
-  var water = false, perDay = false;
-  for (var at = 0; at < q.length;) {
-    final m = _known.matchAsPrefix(q, at) as RegExpMatch?;
-    if (m == null || m.end == at) return null;
-    at = m.end;
-    if (m.namedGroup('water') != null) {
-      water = true;
-    } else if (m.namedGroup('perDay') != null) {
-      perDay = true;
-    } else if (m.namedGroup('alone') != null) {
-      if (people != null) return null;
-      people = 1;
-    } else if (_first(m, const ['pJa', 'pEn', 'pOf', 'pWe']) case final n?) {
-      // A second number of people: which one counts is a guess.
-      if (people != null) return null;
-      people = wholeNumber(n);
-      if (people == null) return null;
-    } else if (_first(m, const ['dJa', 'dEn']) case final n?) {
-      if (days != null) return null;
-      final unit = m.namedGroup('uJa') ?? m.namedGroup('uEn')!;
-      days = n == 'a' ? 1 : wholeNumber(n);
-      if (days == null) return null;
-      if (unit == '週間' || unit == 'week') days *= 7;
-    }
+  final sentences = [
+    for (final m in _sentence.allMatches(plainText(question)))
+      if (m[1]!.trim().isNotEmpty) (text: m[1]!, end: m[2]!),
+  ];
+  final asking = sentences.where((s) => _asks.hasMatch(s.text)).length;
+  if (asking > 1) return null;
+  final read = _Read();
+  for (final s in sentences) {
+    final asks = _asks.hasMatch(s.text);
+    // "We are 4? How much water?": a second question.
+    if (!asks && asking == 1 && s.end.contains('?')) return null;
+    final known = asks
+        ? _inAsking
+        : asking == 1
+        ? _inContext
+        : _inPhrase;
+    if (!read.all(s.text, known)) return null;
+    // "How long do we stay? 4 people, water": how much of what?
+    if (asks && !_water.hasMatch(s.text)) return null;
   }
+  final _Read(:people, :days, :water, :perDay) = read;
   if (!water || people == null || (perDay && days != null)) return null;
   if (people < 1 || people > _maxPeople) return null;
   if (days != null && (days < 1 || days > _maxDays)) return null;
   return (people: people, days: days);
 }
 
-String? _first(RegExpMatch m, List<String> groups) {
-  for (final g in groups) {
-    if (m.namedGroup(g) case final s?) return s;
+class _Read {
+  int? people, days;
+  var water = false, perDay = false;
+
+  /// Reads [s] from start to end; false when a piece is not [known], or a
+  /// second number of people or days comes (which one counts is a guess).
+  bool all(String s, RegExp known) {
+    for (var at = 0; at < s.length;) {
+      final m = known.matchAsPrefix(s, at) as RegExpMatch?;
+      if (m == null || m.end == at) return false;
+      at = m.end;
+      // Not every kind of sentence has every group.
+      String? named(String g) =>
+          m.groupNames.contains(g) ? m.namedGroup(g) : null;
+      String? first(List<String> groups) =>
+          groups.map(named).nonNulls.firstOrNull;
+      water = water || named('water') != null;
+      perDay = perDay || named('perDay') != null;
+      if (first(const ['pJa', 'pEn', 'pOf', 'pWe', 'alone']) case final n?) {
+        if (people != null) return false;
+        people = named('alone') != null ? 1 : wholeNumber(n);
+        if (people == null) return false;
+      } else if (first(const ['dJa', 'dEn']) case final n?) {
+        final count = n == 'a' ? 1 : wholeNumber(n);
+        if (days != null || count == null) return false;
+        final unit = first(const ['uJa', 'uEn']);
+        days = unit == '週間' || unit == 'week' ? count * 7 : count;
+      }
+    }
+    return true;
   }
-  return null;
 }
+
+/// A sentence and its end. A dot before a digit is part of a number (1.5
+/// days, .5 days), which nothing below takes.
+final _sentence = RegExp(r'((?:[^。!?;.\n]|\.(?=\d))+)([。!?;.\n]*)');
+
+const _kind = '(?:drinking |emergency |bottled )?';
+const _size =
+    r'\d{1,2}(?:\.\d)?\s?(?:リットル|l)の?(?=ペットボトル|ボトル)|'
+    r'(?:\d{1,2}(?:\.\d)?|one|two)[\s-]?(?:l|lit(?:re|er)s?)[\s-](?=bottles?\b)';
+
+const _howMuchJa = '(?:どれ(?:くらい|ぐらい|だけ|ほど)|どの(?:くらい|ぐらい)|何(?:リットル|l|本))';
+
+/// What asks for an amount of water, and nothing else: not "how long",
+/// "how many days", いくら (a price), "how much is" (a price), 何日分.
+final _asks = RegExp(
+  '$_howMuchJa|'
+  // 量は？, 目安を教えて; not 量は必要ですか.
+  '(?:量|目安)(?=は?[\\s、]*\$|[はを]?(?:教えて|知りたい))|'
+  '\\bhow much ${_kind}water\\b|'
+  '\\bhow many (?:$_size)?(?:lit(?:re|er)s|bottles)\\b|'
+  r'\bwhat (?:is the )?(?:amount|quantity) of\b',
+);
+
+final _water = RegExp('水|water');
+
+/// Who, how long, and water: in every kind of sentence.
+final _basics = [
+  r'\s+|[、,:・]',
+  '(?:お)?(?<pJa>$jaNumber)\\s?[人名](?:家族|世帯|暮らし|分)?',
+  '(?<pEn>$enNumber)[\\s-]?(?:people|persons?|adults?|family members|of us)\\b',
+  '(?:family|household) of (?<pOf>$enNumber)(?:\\s(?:people|persons|adults))?\\b',
+  // "1日(に)": per day. "7日は", "7日に", "7日の地震": a date.
+  '(?<perDay>[1一]日(?![間分はがも])(?:あたり|当たり|に)?|'
+      r'(?:per|a|each|every) day\b|daily\b)',
+  '(?<dJa>$jaNumber)\\s?(?<uJa>週間|日(?=[間分])|日(?!\\s?[はにがも]|[の、\\s]{0,2}(?:大?地震|災害)))'
+      '間?分?(?:続(?:いています|いている|いたら|いた|いて|く))?',
+  '(?<dEn>$enNumber|a)[\\s-]?(?<uEn>day|week)s?(?:\'s?)?',
+  '(?<water>飲料水|飲み水|飲用水|飲む水|お水|水|${_kind}water\\b)',
+  _anyOf('家族|世帯|大人|成人|我が家|わが家|非常用|災害用|備蓄用|防災用|緊急用|備蓄|の'),
+  '(?<=[人名族帯らし日分間])で(?!す)',
+  '(?:${_anyOf('for|of|the|a|an|my|our|family|household|storage|supply')})\\b',
+];
+
+/// "4人で3日分の水は？", "water for 4 people for 3 days": nothing that makes
+/// it a sentence of its own. は only at the end: 水は非常用 asks something.
+final _inPhrase = _oneOf([
+  ..._basics,
+  r'は(?=[\s、]*$)',
+  '(?:震度[0-7][強弱]?の)?(?:大?地震|災害|停電|断水)に備えて',
+  r'(?:amount|quantity|lit(?:re|er)s) of\b',
+]);
+
+/// Next to the sentence that asks: who, how long and why. No other verb.
+final _context = [
+  // Before the basics: "the water is off" starts like "the water".
+  "(?:we are|we're|there are) (?<pWe>$enNumber)"
+      r'(?=\s*(?:,|$)| in total\b| at home\b)',
+  r"(?<alone>i live alone|(?:i am|i'm) (?:living )?alone|living alone|just me)\b",
+  // The water is off: not the water asked for.
+  '(?:断水|停電)(?:と(?=断水|停電))?',
+  r"(?:the )?(?:tap )?water(?: supply)? (?:has been|is|was) (?:off|cut off)\b",
+  _size,
+  '震度[0-7][強弱]?',
+  r'(?:in case of|in|during|after|for) (?:an? |the )?'
+      r'(?:disaster|emergency|earthquake|power cut|blackout|outage)s?\b',
+  ..._basics,
+  _anyOf(
+    'に備えます|に備えています|に備えて|避難しています|避難します|避難所|避難生活|自宅|'
+    '災害|大地震|地震|ペットボトル|全員|全部で|合計|です|だと|なら|で|に|は|が',
+  ),
+  "(?:${_anyOf("we are|we're|i am|i'm|there are|will shelter|are sheltering|"
+  'in total|at home|hello|hi')})\\b",
+];
+
+final _inContext = _oneOf(_context);
+
+/// Next to "how much": words that ask for what is needed. Not of having,
+/// costing, lasting or being allowed: "how much water do we have".
+final _inAsking = _oneOf([
+  _asks.pattern.replaceAll('${_kind}water', '(?<water>${_kind}water)'),
+  ..._context,
+  // "How much water do we have", "do we get at a shelter": not what is
+  // needed. After "should" or "to" it is.
+  r'(?<=\b(?:should|to)\b.*)(?:have|store|stock|stockpile|keep|get|buy|prepare|drink)\b',
+  r'will (?=.*\bneed\b)|worth of\b|(?:can|could) you tell me\b|tell me\b',
+  // Not "my family and 4 people".
+  r'and(?=\s(?:we need|how much|how many)\b)',
+  // How much is right, not "is a shelter all right?".
+  '(?<=ば|たら|$_howMuchJa[でが]?|(?:分量|量)[でが])(?:いいですか|いいでしょうか|いい)',
+  '(?<=$_howMuchJa(?:が)?)あれば',
+  // Of the question itself, at its end: not "do we flee, how much ...".
+  '(?<!避難し(?:ます|ています))(?:でしょうか|ですか|ますか|か)(?=[ねな\\s、]*(?:\$|教えて|知りたい))',
+  _anyOf(
+    '時|とき|場合|ため|ボトル|分量|総量|量|目安|必要|要りますか|要ります|要る|'
+    'いりますか|いります|いるの|いる|用意|準備|ストック|'
+    'しておけば|しておく|すれば|すべき|したい|備えれば|備える|備えたい|備え|'
+    '買えば|買う|'
+    '教えてください|教えて|知りたい|最低限|最低|少なくとも|'
+    // Not と, も, や: they add people or things.
+    'でしょう|になります|なの|だったら|を|ね|よ|な',
+  ),
+  // Not with, plus, other, more, each, me: they add or split people.
+  '(?:${_anyOf('do|does|should|would|be|is|are|we|i|to|if|so|please|need|needs|'
+  'needed|required|recommended|require|enough|people|adults|litres|liters|'
+  'bottles')})\\b',
+]);
 
 /// Longest first, so that the whole word counts.
 String _anyOf(String words) =>
     (words.split('|')..sort((a, b) => b.length.compareTo(a.length))).join('|');
 
-/// One known piece of a question. The order counts: the first that fits.
-final _known = RegExp(
-  [
-    // A dot before a digit is part of a number (1.5 days, .5 days); a
-    // comma in one (1,004) leaves a digit nothing else takes.
-    r'\s+|[、。,!?;:・]|\.(?!\d)',
-    // --- people
-    '(?:お)?(?<pJa>$jaNumber)\\s?[人名](?:家族|世帯|暮らし|分)?',
-    '(?<pEn>$enNumber)[\\s-]?(?:people|persons?|adults?|family members|of us)\\b',
-    '(?:family|household) of (?<pOf>$enNumber)(?:\\s(?:people|persons|adults))?\\b',
-    "(?:we are|we're|there are) (?<pWe>$enNumber)"
-        r'(?=\s*(?:[.,;!?]\s|[.,;!?]?$| in total\b| at home\b))',
-    r"(?<alone>i live alone|(?:i am|i'm) (?:living )?alone|living alone|just me)\b",
-    // --- days. "7日は", "7日に", "7日の地震": a date. "1日(に)": per day.
-    '(?<perDay>[1一]日(?![間分はがも])(?:あたり|当たり|に)?|'
-        r'(?:per|a|each|every) day\b|daily\b)',
-    '(?<dJa>$jaNumber)\\s?(?<uJa>週間|日(?=[間分])|日(?!\\s?[はにがも]|[の、。\\s]{0,2}(?:大?地震|災害)))[間]?(?:分)?',
-    '(?<dEn>$enNumber|a)[\\s-]?(?<uEn>day|week)s?(?:\'s?)?',
-    // --- bottles, by their size only
-    r'\d{1,2}(?:\.\d)?\s?(?:リットル|l)の?(?=ペットボトル|ボトル)',
-    r'(?:\d{1,2}(?:\.\d)?|one|two)[\s-]?(?:l|lit(?:re|er)s?)[\s-](?=bottles?\b)',
-    // --- the water is off (not the water asked for)
-    '(?:断水|停電)(?:と(?=断水|停電))?',
-    r"(?:the )?(?:tap )?water(?: supply)? (?:has been|is|was) (?:off|cut off)\b",
-    // --- water to drink
-    '(?<water>飲料水|飲み水|飲用水|飲む水|お水|水|'
-        r'(?:drinking |emergency |bottled )?water\b)',
-    // --- where and why
-    '震度[0-7][強弱]?',
-    'に(?=備え|必要|要[りる])',
-    r'(?:in case of|in|during|after|for) (?:an? |the )?'
-        r'(?:disaster|emergency|earthquake|power cut|blackout|outage)s?\b',
-    // Not "my family and 4 people".
-    r'and(?=\s(?:we need|how much|how many)\b)',
-    'in total\\b|at home\\b|can you tell me\\b|tell me\\b',
-    _anyOf(_jaWords),
-    '(?:${_anyOf(_enWords)})\\b',
-  ].join('|'),
-);
-
-/// Not と, も, や: they add people or things.
-const _jaWords =
-    '家族|世帯|大人|成人|全員|合計|全部で|我が家|わが家|自宅|避難所に|'
-    '避難所|避難生活|避難|ペットボトル|ボトル|非常用|災害用|備蓄用|防災用|'
-    '緊急用|非常時|災害時|災害|大地震|地震|防災|に備えて|のために|ため|'
-    'の場合|場合|とき|時|続いています|続いている|続いて|続く|続いた|'
-    '続いたら|です|どれくらい|どれぐらい|どのくらい|どのぐらい|どれだけ|'
-    'どれほど|何リットル|何l|何本|いくら|量|分量|総量|目安|必要|いりますか|'
-    'いります|いるの|いる|要りますか|要ります|要る|用意|準備|備蓄|備えます|'
-    '備えたい|したい|備えれば|備える|備えて|備え|ストック|蓄え|買えば|買う|'
-    '置いておけば|しておけば|しておく|すれば|すべき|したら|あれば|'
-    'いいですか|いい|良い|よい|足ります|足りる|過ごす|教えてください|'
-    '教えて|知りたい|最低限|最低|少なくとも|でしょうか|でしょう|ですか|'
-    'ますか|しますか|します|する|になりますか|なの|なら|だと|だったら|では|'
-    'には|は|が|を|の|で|か|ね|よ|な';
-
-/// Not with, plus, other, more, each, me: they add or split people.
-const _enWords =
-    'how much|how many|what|is|are|do|does|should|would|will|can|there are|'
-    'we|i|it|the|a|an|my|our|of|for|to|if|so|please|hello|hi|have|need|'
-    'needs|needed|required|require|enough|amount|quantity|worth|store|'
-    'storing|storage|stock|stockpile|supply|keep|get|buy|prepare|drink|'
-    'shelter|sheltering|stay|evacuate|family|household|people|adults|home|'
-    'total|litres|litre|liters|liter|bottles|bottle';
+/// One known piece. The order counts: the first that fits.
+RegExp _oneOf(List<String> pieces) => RegExp(pieces.join('|'));

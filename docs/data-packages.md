@@ -38,12 +38,25 @@ word, and its source. The AI model is not run and no AI text is shown.
   per day", on a line of its own that says it is for drinking. The app
   must know every word of that line (目安, 必要, "a guide", "for 3 days" and
   a few more). Any other word, such as a second amount, cooking, "up to",
-  "not enough" or 高齢者, means no sum. So does a heading or a line above it
-  that names children, the elderly, the sick, soldiers and the like. Only 2
-  to 5 litres count. Two different figures give no sum. Sources from
-  another country than the user's are not used.
+  "not enough" or 高齢者, means no sum. So does a heading above it, or the line
+  just before it, that names children, the elderly, the sick, soldiers and
+  the like. Only 2 to 5 litres count.
+- **Two different figures give no sum**, also when the app cannot read one
+  of them. If any passage found has another amount of drinking water per
+  day ("4 to 6 litres", "in summer 4 litres", "at least 4 litres", 2 litres
+  for babies), the app does not choose. One kind of passage is left out:
+  those from another country than the user's. Otherwise the US Army's
+  figure for soldiers, in the first-aid guide, would stop the sum for
+  families in Japan. A figure without a word for drinking on its line, in
+  the line before or in the heading is not noticed.
 - **The passage** shown is the shortest one found that has the figure, so
   give the line about water a passage of its own.
+- **The question must ask for an amount.** Either one sentence asks how
+  much water ("how much water", "how many litres", どれくらい, 何リットル,
+  何本, 量は), or the whole question is a phrase without a verb ("water for
+  4 people for 3 days", 4人で3日分の水は). Other sentences may only say who,
+  how long and why ("We are 4."). "Can we drink the water?", "how long",
+  いくら (a price) and "how much water do we have" get no sum.
 - **People and days** are read by an allow-list too
   (`lib/knowledge/water_question.dart`): one number of people, one number
   of days or weeks, words for water, asking, storing and the household, and
@@ -58,7 +71,8 @@ word, and its source. The AI model is not run and no AI text is shown.
   base. With such an answer, a saved conversation keeps the user's country
   (`JP`), to know which sources are from abroad. Conversations saved
   without it show the text they were saved with. A report holds the
-  passage, and the sum only when the question is sent too.
+  line "calculated by the app", the passage and its source. It holds the
+  sum, with the people and days, only when the question is sent too.
 
 ## Signing and trust
 

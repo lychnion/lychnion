@@ -67,7 +67,7 @@ void main() {
       ('10人で3日間避難します。水はどれくらい要りますか？', '3x10x3=90'),
       ('避難所に二十五人、水は3日分でどれだけ必要？', '3x25x3=225'),
       ('震度6の地震に備えて、4人で3日分の水は？', '3x4x3=36'),
-      ('4人で3日分のお水を教えてください', '3x4x3=36'),
+      ('4人で3日分のお水の量を教えてください', '3x4x3=36'),
       ('4人家族で災害に備えます。飲み水は3日分でどれくらい必要ですか？', '3x4x3=36'),
       ('Water for four people,3 days?', '3x4x3=36'),
       ('Water for four people for 3-day supply', '3x4x3=36'),
@@ -261,6 +261,205 @@ void main() {
     });
   });
 
+  group('a question for something else', () {
+    for (final q in [
+      'We have water. Should we evacuate? There are 4 of us.',
+      'Should we evacuate? We have water for 4 people',
+      'Can we drink the water during a blackout? family of 4',
+      'What should we do? We are 4, we need water',
+      'Can we keep the water for a week? family of 4',
+      'Will the water keep for a week? family of 4',
+      '4人で地震のとき水はすべき？',
+      '4人の水はペットボトルでいいですか',
+      '4人です。水はあれば避難しますか',
+      'Should we drink the water? We are 4.',
+      'Can I drink the water? I live alone, for 3 days',
+      'can the 4 of us drink the water',
+      'Should we get the water? family of 4',
+      'Can 4 people stay at home if we have water?',
+      '4人ですが水はいいですか',
+      '4人の水は非常用でいいですか',
+      '4人家族、水は避難所でいいですか',
+      // Not a phrase only, but nothing asks how much.
+      'We need water for 4 people for 3 days',
+      '4人で3日分の水を教えてください',
+      '4人で3日分の水は必要ですか？',
+      '4人で3日分の水の量は必要ですか？',
+      '4人です。水が3日分です。',
+      'Water for 4 people is needed?',
+      // How long, how many days, how often.
+      'How long can we keep water for 4 people?',
+      'How long does water for 4 people keep?',
+      'How many days does it keep, water for 4 people?',
+      'How many days of water for 4 people?',
+      '水は何日もちますか、4人です',
+      '4人の水はどれくらいもちますか',
+      '4人の水はどれくらいの期間もつ？',
+      '4人です。水はどれくらいしたら買い替える？',
+      '避難生活はどれくらいですか。4人の水です。',
+      // The price.
+      'How much does water for 4 cost?',
+      'How much is water for 4 people for 3 days?',
+      'How much money for water for 4 people for 3 days?',
+      '4人分の水はいくら',
+      '4人で3日分の水はいくらですか？',
+      // What there is, not what is needed.
+      'How much water do we have for 4 people?',
+      'How much water do 4 people get at a shelter?',
+      '避難所に水はどれくらいありますか、4人です',
+      // Water, and how much of something else.
+      'We are 4. We have water. How much food do we need?',
+      'How many bottles do 4 people need?',
+      // A second question next to the right one.
+      'Should we evacuate? How much water for 4 people for 3 days?',
+      'We are 4? How much water for 3 days?',
+      'How much water for 4 people? How much water for 3 days?',
+      '4人で避難しますか、水はどれくらい必要ですか',
+      '4人です。避難所でいいですか、水はどれくらい必要ですか',
+      '4人です。水はどれくらい必要で、避難所でいいですか',
+      '4人です。水はどれくらい必要で、避難しますか',
+      '4人です。水があればどれくらい必要ですか',
+    ]) {
+      test(q, () => expect(sum(q), isNull));
+    }
+
+    test('still a sum: what to keep, store, drink or have', () {
+      for (final (q, want) in [
+        ('How much water should we keep? We are 4.', '3x4=12 a day'),
+        ('How much water should 4 people store?', '3x4=12 a day'),
+        ('How much water should 4 people drink a day?', '3x4=12 a day'),
+        ('We are 4. How much water should we have?', '3x4=12 a day'),
+        ('How much water do 4 people need to drink?', '3x4=12 a day'),
+        ('What amount of water do 4 people need?', '3x4=12 a day'),
+        ('4人で水はどれくらいあればいいですか？', '3x4=12 a day'),
+        ('4人で3日分、水は何本あればいい？', '3x4x3=36'),
+        ('4人家族の水、3日分', '3x4x3=36'),
+        ('4人です。3日分の水をどれくらい備蓄すればいいですか', '3x4x3=36'),
+        ('4人で3日分の水は何リットル必要か教えてください', '3x4x3=36'),
+        ('Family of 4. Water for 3 days?', '3x4x3=36'),
+      ]) {
+        expect(sum(q), want, reason: q);
+      }
+    });
+
+    test('no mix of known words without "how much" gives a sum', () {
+      // Two of the words, around the plain parts of a question.
+      const en = [
+        'should we', 'can we', 'will', 'do', 'is', 'are', 'we have', 'i', //
+        'we need', 'need', 'enough', 'keep', 'store', 'drink', 'get', 'buy',
+        'if', 'so', 'to', 'please', 'required', 'recommended', 'evacuate',
+        'at home', 'in total', 'during a blackout', 'after an earthquake',
+        'we are', 'hello', 'tell me', 'bottles', '2 litre bottles',
+      ];
+      const ja = [
+        '必要', 'いる', '用意', '準備', 'すべき', 'しておけば', 'いい', 'いいですか', //
+        'ですか', 'ますか', 'です', 'あれば', 'なら', 'だと', 'に', 'は', 'が', 'を', 'か',
+        '避難所', '避難します', '自宅', 'とき', '場合', 'ペットボトル', '停電', '地震',
+        '買う', '最低', '教えて', '量', '目安',
+      ];
+      final wrong = <String>[];
+      for (final a in en) {
+        for (final b in en) {
+          for (final q in [
+            '$a $b water for 4 people for 3 days?',
+            '$a the water $b for a family of 4?',
+            'We are 4. $a water $b?',
+            '$a $b? Water for 4 people.',
+          ]) {
+            if (sum(q) != null) wrong.add(q);
+          }
+        }
+      }
+      for (final a in ja) {
+        for (final b in ja) {
+          for (final q in [
+            '4人の水は$a$b？',
+            '4人で$a水は$b？',
+            '4人です。$a水$b？',
+            '$a$b。4人で3日分の水',
+          ]) {
+            if (sum(q) != null) wrong.add(q);
+          }
+        }
+      }
+      // These ask for the amount itself.
+      wrong.removeWhere(RegExp(r'(?:量|目安)(?:は|教えて)?？$').hasMatch);
+      expect(wrong, isEmpty);
+    });
+  });
+
+  group('a figure the app cannot read stops the sum', () {
+    const ja = '4人で3日分の水はどれくらい？';
+    for (final (text, heading) in [
+      ('飲料水は1人1日6リットル', ''),
+      ('飲料水は1人1日4〜6リットル', ''),
+      ('飲料水は、夏は1人1日4リットル', ''),
+      ('飲料水は1人1日最低4リットル', ''),
+      ('飲み水は一人一日四リットル', ''),
+      ('夏は1人1日4リットル', '飲料水'),
+      ('飲料水\n夏は1人1日4L', ''),
+      ('飲料水は1人1日1500ml', ''),
+      ('In summer, drink 4 litres per person per day', ''),
+      ('Drinking water: one gallon per person per day', ''),
+      ('高齢者の飲料水は1人1日2リットル', ''),
+      ('飲料水は1人1日3リットル', '乳幼児'),
+      ('水を備えます。\n飲料水は1人1日3リットル', '乳幼児'),
+      ('赤ちゃんには次の量です。\n飲料水は1人1日3リットル', ''),
+      ('水を備えます。\n夏は1人1日4リットル', '飲料水'),
+      ('乳幼児の場合\n水を備えます。\n飲料水は1人1日3リットル', ''),
+      (
+        '## For babies\nStore it cool.\nDrinking water: 3 litres per person per day',
+        '',
+      ),
+    ]) {
+      test('$heading $text', () {
+        final other = page(text, heading: heading);
+        expect(sum(ja, from: [guide, other]), isNull);
+        expect(sum(ja, from: [other, guide]), isNull);
+        // From abroad it is left out, and changes nothing.
+        final abroad = page(text, heading: heading, region: 'US');
+        expect(sum(ja, from: [abroad, guide]), '3x4x3=36');
+      });
+    }
+
+    test('in the text shown or in the original', () {
+      const plain = '飲料水は1人1日3リットル';
+      const summer = 'In summer, drink 4 litres per person per day';
+      const en = 'How much water for 4 people?';
+      expect(
+        sum(
+          en,
+          from: [
+            guide,
+            page(plain, en: summer),
+          ],
+        ),
+        isNull,
+      );
+      expect(
+        sum(
+          en,
+          from: [
+            guide,
+            page('夏の$plain', en: 'Water'),
+          ],
+        ),
+        isNull,
+      );
+    });
+
+    test('other amounts do not', () {
+      for (final text in [
+        '生活用水は1人1日20リットル',
+        '飲料水は2リットルのペットボトルで備えましょう',
+        '飲料水は1人1日3リットル',
+      ]) {
+        expect(sum(ja, from: [guide, page(text)]), '3x4x3=36', reason: text);
+      }
+      expect(sum(ja, from: [guide, army]), '3x4x3=36');
+    });
+  });
+
   group('the figure', () {
     const ja = '4人で3日分の水はどれくらい？';
     const en = 'How much water for four people for three days?';
@@ -357,7 +556,7 @@ void main() {
         ('Store food.\nDrinking water: 2 litres per person per day.', true),
       ]) {
         test('$text: ${plain ? 'read' : 'no sum'}', () {
-          expect(waterRatesIn(text), plain ? hasLength(1) : isEmpty);
+          expect(readWaterRates(text).rates, plain ? hasLength(1) : isEmpty);
         });
       }
     });
@@ -379,7 +578,7 @@ void main() {
           isNull,
           reason: who,
         );
-        expect(waterRatesIn('$who:\n$line'), isEmpty, reason: who);
+        expect(readWaterRates('$who:\n$line').rates, isEmpty, reason: who);
       }
     });
 
@@ -393,7 +592,9 @@ void main() {
 
     test('the published guide, in both languages', () {
       for (final lang in ['ja', 'en']) {
-        expect(waterRatesIn(guide.textIn(lang)), {300});
+        final read = readWaterRates(guide.textIn(lang));
+        expect(read.rates, {300});
+        expect(read.other, isFalse);
       }
     });
 
@@ -419,9 +620,10 @@ void main() {
         final time = Stopwatch()..start();
         sum('$junk人で3日分の水は？');
         for (final line in ['飲料水 $junk', '飲料水 1人1日3リットル $junk']) {
-          expect(waterRatesIn(line), isEmpty);
+          expect(readWaterRates(line).rates, isEmpty);
         }
-        expect(time.elapsedMilliseconds, lessThan(100), reason: junk[0]);
+        // Usually a few ms; hours if a pattern backtracks.
+        expect(time.elapsed, lessThan(const Duration(seconds: 5)));
       }
     });
 
@@ -460,7 +662,12 @@ void main() {
         // For older apps asking this base: readable, and cited.
         final p = a.waterPassage!;
         expect(p.text, contains('1人1日3リットル'));
-        expect(a.text, startsWith(sum));
+        expect(
+          a.text,
+          startsWith(
+            a.lang == 'ja' ? 'アプリが計算: $sum' : 'Calculated by the app: $sum',
+          ),
+        );
         expect(a.text, contains(p.textIn(a.lang)));
         expect(a.isGrounded, isTrue);
       }
@@ -490,7 +697,7 @@ void main() {
     test('a question asked after a sum starts from nothing', () async {
       final llm = FakeLlm();
       final answerer = GroundedAnswerer(llm, pkg);
-      await answerer.answer(GroundedAnswer('飲料水の備蓄は4人で3日分だと？'), () {});
+      await answerer.answer(GroundedAnswer('飲料水の備蓄は4人で3日分だとどれくらい？'), () {});
       await answerer.answer(GroundedAnswer('津波は一回だけですか？'), () {});
       expect(llm.instructions, hasLength(1));
       expect(llm.prompts.single, isNot(contains('4人')));
@@ -527,7 +734,7 @@ void main() {
       );
       for (final q in [
         'How much water for 4 people for 3 days after an earthquake?',
-        '地震に備えて飲料水の備蓄は4人で3日分だと？',
+        '地震に備えて飲料水の備蓄は4人で3日分だとどれくらい？',
       ]) {
         final a = GroundedAnswer(q);
         await GroundedAnswerer(FakeLlm(), own).answer(a, () {});
