@@ -826,7 +826,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get askTooLong =>
-      'The question and the guide pages for it are too long to read at once here. Please ask again in fewer words.';
+      'The question and the guide pages for it are too long to read at once here. Please ask again in fewer or different words.';
 
   @override
   String get askHint => 'Ask a question';

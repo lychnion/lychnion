@@ -1362,7 +1362,7 @@ abstract class AppLocalizations {
   /// No description provided for @askTooLong.
   ///
   /// In en, this message translates to:
-  /// **'The question and the guide pages for it are too long to read at once here. Please ask again in fewer words.'**
+  /// **'The question and the guide pages for it are too long to read at once here. Please ask again in fewer or different words.'**
   String get askTooLong;
 
   /// No description provided for @askHint.

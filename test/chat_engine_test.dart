@@ -53,6 +53,12 @@ void main() {
     expect(LocalLlm.contextFor('/models/gemma-4-E2B-it-Q4_0.gguf'), 4096);
   });
 
+  test('a prompt must leave room for the longest answer', () {
+    expect(LocalLlm.fitsContext(1258, 512, 2048), isTrue);
+    expect(LocalLlm.fitsContext(1504, 512, 2048), isTrue);
+    expect(LocalLlm.fitsContext(1505, 512, 2048), isFalse);
+  });
+
   test('the chat file is the .litertlm, else the .gguf', () {
     expect(liteRt.chatFile, 'e2b.litertlm');
     expect(gguf.chatFile, 'e2b.gguf');

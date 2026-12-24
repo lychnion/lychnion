@@ -102,6 +102,12 @@ class LocalLlm {
   /// of our guides fit; [PromptTooLong] says when a prompt does not.
   static int contextFor(String path) => isLiteRtFile(path) ? 2048 : 4096;
 
+  /// Whether a prompt (with its instruction) of [size] tokens leaves room
+  /// for the longest answer in [context]. The turn markers of the chat
+  /// template are not in [size]: 32 tokens are more than they take.
+  static bool fitsContext(int size, int maxOutput, int context) =>
+      size + 32 + maxOutput <= context;
+
   /// Loads a model file that is already in app storage: GGUF (llama.cpp)
   /// or `.litertlm` (LiteRT-LM).
   Future<void> loadFile(String path) =>
@@ -154,6 +160,10 @@ class LocalLlm {
       topK: 40,
       topP: .9,
       maxOutputTokens: maxOutputTokens,
+      // Each question has its own chat, so no room is kept for a next one:
+      // the chat would start a new session after a long prompt, and the
+      // answer's figures would be lost.
+      tokenBuffer: 0,
     );
     _instruction = systemInstruction;
     _maxOutput = maxOutputTokens;
@@ -173,7 +183,7 @@ class LocalLlm {
     // The engines only refuse a prompt that leaves no room at all: with a
     // little left, the answer would stop in the middle of a sentence.
     final size = await chat.session.sizeInTokens('$_instruction\n$prompt');
-    if (size + _maxOutput > _context) {
+    if (!fitsContext(size, _maxOutput, _context)) {
       throw PromptTooLong('$size tokens, context $_context');
     }
     await chat.addQueryChunk(edge.Message.text(text: prompt, isUser: true));

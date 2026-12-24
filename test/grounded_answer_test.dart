@@ -83,22 +83,17 @@ void main() {
 
       test('the lowest score, wherever it stands', () {
         // The last one can be the best match (see arrange).
-        expect(left(GroundedAnswerer.fewer(hits([2, 1, 3, 9]), 'ja')), [
-          0,
-          2,
-          3,
-        ]);
+        expect(left(GroundedAnswerer.fewer(hits([2, 1, 3, 9]))), [0, 2, 3]);
       });
 
       test('the page of a safety line only when nothing else is left', () {
         final h = hits([1, 5, 6]);
         final lead = [alike[0].id];
-        expect(left(GroundedAnswerer.fewer(h, 'ja', leading: lead)), [0, 2]);
+        expect(left(GroundedAnswerer.fewer(h, leading: lead)), [0, 2]);
         expect(
           left(
             GroundedAnswerer.fewer(
               hits([1, 5]),
-              'ja',
               leading: [alike[0].id, alike[1].id],
             ),
           ),
@@ -109,19 +104,37 @@ void main() {
       test('never the only passage about the animal asked about', () {
         bool fits(Passage p) => p == alike[2];
         final h = hits([5, 6, 1]);
-        expect(left(GroundedAnswerer.fewer(h, 'ja', fits: fits)), [1, 2]);
-        expect(left(GroundedAnswerer.fewer(h.sublist(1), 'ja', fits: fits)), [
-          2,
-        ]);
-        expect(GroundedAnswerer.fewer([h.last], 'ja', fits: fits), isNull);
+        expect(left(GroundedAnswerer.fewer(h, fits: fits)), [1, 2]);
+        expect(left(GroundedAnswerer.fewer(h.sublist(1), fits: fits)), [2]);
+        expect(GroundedAnswerer.fewer([h.last], fits: fits), isNull);
       });
 
-      test('a passage much longer than the others first', () {
-        final short = byLength.take(2).toList();
-        final h = [Hit(byLength.last, 9), Hit(short[0], 2), Hit(short[1], 1)];
-        expect(byLength.last.text.length, greaterThan(300));
-        expect(GroundedAnswerer.fewer(h, 'ja'), [h[1], h[2]]);
+      test('the closest in meaning after the others', () {
+        // Few of the question's words, so a low score, but the best match.
+        RankedHit h(int i, double score, double cosine) =>
+            RankedHit(alike[i], score, cosine: cosine, keyword: 0);
+        final h3 = [h(0, 3, .4), h(1, 2, .5), h(2, 1, .8)];
+        expect(left(GroundedAnswerer.fewer(h3)), [0, 2]);
       });
+    });
+
+    test('a passage too long on its own is left out for the others', () async {
+      final (all, llm) = await ask(null);
+      // Longer than any other: with it alone the prompt is refused.
+      final longest = all.hits.reduce(
+        (a, b) => b.passage.text.length > a.passage.text.length ? b : a,
+      );
+      final shortest = all.hits.reduce(
+        (a, b) => b.passage.text.length < a.passage.text.length ? b : a,
+      );
+      final rest =
+          llm.prompt!.length -
+          all.hits.fold<int>(0, (n, h) => n + h.passage.text.length);
+      final (a, again) = await ask(rest + shortest.passage.text.length);
+      expect(a.text, isNotEmpty);
+      expect(a.hits, isNotEmpty);
+      expect(a.hits, isNot(contains(longest)));
+      expect(again.prompts.length, lessThanOrEqualTo(10));
     });
 
     test('fails when even one passage does not fit', () async {

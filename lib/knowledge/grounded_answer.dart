@@ -339,38 +339,40 @@ class GroundedAnswerer {
   }
 
   /// [hits] without the one the answer needs least, for a prompt that is
-  /// too long; null when none can go. That is a passage more than three
-  /// times as long as the others on average (it is the problem), else the
-  /// one with the lowest score, the pages of the safety lines ([leading])
-  /// last. The only passage that
-  /// [fits] the question's animal always stays: the others alone are no
-  /// answer.
+  /// too long; null when none can go. That is the one with the lowest
+  /// score, but the closest in meaning ([RankedHit.cosine], see [arrange])
+  /// and the pages of the safety lines ([leading]) only after the others.
+  /// The only passage that [fits] the question's animal always stays: the
+  /// others alone are no answer.
   @visibleForTesting
   static List<Hit>? fewer(
-    List<Hit> hits,
-    String lang, {
+    List<Hit> hits, {
     List<int> leading = const [],
     bool Function(Passage)? fits,
   }) {
     if (hits.length < 2) return null;
-    bool fit(Hit h) => fits?.call(h.passage) ?? true;
-    int length(Hit h) => h.passage.textIn(lang).length;
-    final fitting = hits.where(fit).toList();
-    final free = [
+    final fitting = [
+      for (final h in hits)
+        if (fits?.call(h.passage) ?? true) h,
+    ];
+    final closest = hits.whereType<RankedHit>().fold<RankedHit?>(
+      null,
+      (a, b) => a == null || b.cosine > a.cosine ? b : a,
+    );
+    int keep(Hit h) => leading.contains(h.passage.id)
+        ? 2
+        : h == closest
+        ? 1
+        : 0;
+    // Typed: [hits] can be a list of RankedHit, whose reduce takes only those.
+    final free = <Hit>[
       for (final h in hits)
         if (fitting.length != 1 || h != fitting.single) h,
     ];
-    final all = hits.fold(0, (n, h) => n + length(h));
-    final notLeading = [
-      for (final h in free)
-        if (!leading.contains(h.passage.id)) h,
-    ];
-    bool huge(Hit h) => length(h) * (hits.length - 1) > 3 * (all - length(h));
-    final drop =
-        free.where(huge).firstOrNull ??
-        (notLeading.isEmpty ? free : notLeading).reduce(
-          (a, b) => b.score <= a.score ? b : a,
-        );
+    final drop = free.reduce((a, b) {
+      final byKind = keep(a).compareTo(keep(b));
+      return (byKind != 0 ? byKind : a.score.compareTo(b.score)) < 0 ? a : b;
+    });
     return [
       for (final h in hits)
         if (h != drop) h,
@@ -385,6 +387,8 @@ class GroundedAnswerer {
     List<int> leading = const [],
     bool Function(Passage)? fits,
   }) async {
+    // The passages that may be used: all, less those too long on their own.
+    var usable = answer.hits;
     while (true) {
       await llm.newChat(systemInstruction: say.instruction);
       try {
@@ -402,10 +406,18 @@ class GroundedAnswerer {
       } on PromptTooLong {
         // Long passages (another publisher's guide) or a long question:
         // answer from fewer passages rather than not at all.
-        final less = answer.text.isEmpty
-            ? fewer(answer.hits, lang, leading: leading, fits: fits)
-            : null;
-        if (less == null) rethrow;
+        if (answer.text.isNotEmpty) rethrow;
+        var less = fewer(answer.hits, leading: leading, fits: fits);
+        if (less == null) {
+          // The last one does not fit even alone: try the others.
+          final alone = answer.hits.single;
+          usable = [
+            for (final h in usable)
+              if (h != alone) h,
+          ];
+          if (!usable.any((h) => fits?.call(h.passage) ?? true)) rethrow;
+          less = usable;
+        }
         answer.hits = less;
         onUpdate();
       }
