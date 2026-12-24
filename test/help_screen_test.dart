@@ -34,6 +34,17 @@ void main() {
       book.search('give maps to another phone', 'en').first.$1.id,
       'help-06-share-nearby',
     );
+    // Removing a harmful publisher or base (lychnion/lychnion#124).
+    for (final (q, lang, heading) in [
+      ('発行元を削除するには？', 'ja', '発行元を削除するには？'),
+      ('有害な QR コード', 'ja', '発行元や QR コードが有害なときは？'),
+      ('ベースを使うのをやめる', 'ja', 'ベースを使うのをやめるには？'),
+      ('remove a publisher', 'en', 'How do I remove a publisher?'),
+      ('harmful QR code', 'en', 'What if a publisher or a QR code is harmful?'),
+      ('stop using a base', 'en', 'How do I stop using a base?'),
+    ]) {
+      expect(book.search(q, lang).first.$2.inLang(lang).$1, heading);
+    }
     expect(book.search('xyzzy', 'en'), isEmpty);
   });
 

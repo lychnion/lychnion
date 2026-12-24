@@ -19,6 +19,23 @@ Say what you found, how to reproduce it, and which version or commit you
 used. We will answer as soon as we can and tell you before anything is
 made public.
 
+## Report harmful content
+
+For example a guide with false shelter information, a publisher that
+pretends to be a city, or a fake QR code. This is not a security bug, so
+it has its own way:
+
+- **In public:** the form
+  [Report harmful content](https://github.com/lychnion/lychnion/issues/new?template=harmful-content.yml)
+  (Japanese and English). Do not write personal data in it.
+- **In private**, when it names a person or is sensitive: write to
+  [hello@lychnion.com](mailto:hello@lychnion.com), or use GitHub's
+  private reporting (the link above).
+
+If someone is in danger, call 119 or 110 (in Japan) and tell the staff on
+site first. What we do with a report, and what we cannot do:
+[docs/abuse-response.md](docs/abuse-response.md).
+
 ## Supported versions
 
 Lychnion is a prototype (0.x) and has no releases yet. Only the `main`

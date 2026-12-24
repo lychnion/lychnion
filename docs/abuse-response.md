@@ -1,0 +1,112 @@
+# When someone reports harmful content
+
+What Lychnion does when a guide, a publisher, a base or a QR code may
+harm people (lychnion/lychnion#124). A signature says who published
+something, not that it is true
+([threat-model.md](../threat-model.md) §1.12 `signed-means-true`), so
+harmful content from a valid key is a case to expect.
+
+Values marked **(proposal)** are not decided yet. This page describes the
+app as of 2026-12-25; check it again when attestations, key scopes or
+base keys change. It was tried once on paper:
+[practice run](abuse-response-dry-run.md).
+
+## How to report
+
+- **Someone is in danger now:** call 119 or 110, and tell the staff on
+  site. Lychnion is not an emergency service.
+- **Public:** the form
+  [Report harmful content](https://github.com/lychnion/lychnion/issues/new?template=harmful-content.yml).
+  No personal data.
+- **Private** (it names a person, or is sensitive):
+  [hello@lychnion.com](mailto:hello@lychnion.com), or GitHub's
+  [private reporting](https://github.com/lychnion/lychnion/security/advisories/new).
+- **An answer in the app:** "Report this answer" under the answer. It
+  needs no account, and we cannot reply to it.
+
+## Who looks, and who decides
+
+Today one person does both: Daniel Kastl, the maintainer, who is also the
+only holder of Lychnion's key. **There is no stand-in.** If the maintainer
+cannot be reached, nobody reads the reports and nobody can sign. This is open
+(see also [key-custody.md](key-custody.md)).
+
+First look **(proposal)**: within 4 hours, between 7:00 and 22:00 JST,
+when people may be harmed now; otherwise within 3 days. These are goals,
+not a promise to people who report.
+
+## Steps, from mild to strong
+
+Start with step 1. Skip ahead when people may be harmed now. Steps 2 and 3
+need no key and often help first.
+
+| # | Step | What it does | What it does not do |
+| --- | --- | --- | --- |
+| 1 | **Check the report.** Look at the guide or link on a test device, compare it with the official source, note the publisher name and key code | Shows whether it is wrong, fake or a misunderstanding | |
+| 2 | **Tell the place.** Shelter or city staff take the poster down, and remove the publisher on the base's computer | Stops new scans, and new answers from that base | Phones that added the publisher keep it |
+| 3 | **Contact the publisher**, with contact details from its official website, never from the link. Ask for a corrected version, or for "Revoke the key" if the key was stolen | A new version replaces the old one. A revocation makes phones stop using everything that key signed | Only the publisher can do either |
+| 4 | **Warn in public**, in a GitHub issue and on lychnion.com: name, key code, what is wrong, how to remove it | Reaches people who read it there | The app cannot show such a warning |
+| 5 | **Ask the host** (GitHub, a web host) to take the files down | Stops downloads from there | Copies elsewhere still work |
+| 6 | **Withdraw the attestation**, if there is one ([attestations.md](attestations.md)) | The app shows "Lychnion took back its check" in red | Only a label: the guides stay and are still used in answers. A publisher that never had an attestation cannot be marked at all |
+
+**If the content is Lychnion's own:** publish a corrected version. If a key
+Lychnion controls was misused, follow
+[key-custody.md](key-custody.md#when-a-key-is-lost-or-stolen).
+
+**What the user can do at any time, also offline:** remove the publisher in
+Settings → "Offline data" → "Publishers". This deletes its guides and maps
+from that device. For a base: "Disconnect" and "Stop trusting" in Settings
+→ "Base". It is the only step that surely removes the content from a phone.
+
+## How fast a step reaches phones
+
+A withdrawal or a corrected Lychnion guide goes out with the next catalog
+in lychnion-data. The maintainer signs it by hand.
+
+| Phone | A withdrawal or a revocation | A corrected guide |
+| --- | --- | --- |
+| **Online** | When the app reads the catalog: at start, when the connection comes back, and every 30 minutes while it runs. While it runs, not over mobile data unless the user allows that | The same, but the user must tap "Update", unless "Updates" is set to "Automatic" |
+| **Online, "Updates" set to "Off"** | Only when the user opens "Downloads" (a computer that keeps everything for phones still checks) | As above |
+| **Offline** | When it meets a base, a nearby phone or a USB stick that already has the news. No time can be promised | The same, and the file must be there too |
+
+A publisher's own revocation travels in the publisher's catalog, not in
+Lychnion's, and is passed on in the same way. A carrier can hold news back.
+Phones then show only that their news is old
+([distribution.md](distribution.md#freshness-publisher-status)).
+
+## Who is told
+
+- **The city or shelter concerned**, by telephone, at the number on its
+  official website. First of all when its name is misused or people there
+  may be harmed.
+- **The publisher**, unless that could put someone in danger.
+- **Users**, by the public warning (step 4).
+- **The person who reported it**, if we can reach them: what we did, and why.
+- **The police**, when it looks like a crime. The maintainer decides
+  **(proposal)**.
+
+## What is written down
+
+- **Private record**, as a draft security advisory on GitHub: when the
+  report came, what was checked, the publisher name and key, the signed
+  record and its hash, each decision with its reason, and times in JST.
+  Names of people only when needed, and deleted after 90 days
+  **(proposal)**.
+- **Public summary**, in the issue, once the case is closed and if users
+  were affected. No personal data.
+- **A public report that holds personal data:** delete the issue. Editing
+  is not enough, because GitHub keeps the old text, and emails already
+  sent cannot be called back. Then go on in private.
+- **Afterwards**, within 2 weeks **(proposal)**: what was slow or missing,
+  and an issue for each. Update the threat model when a case shows a misuse
+  or a limit that §1.12 to §1.14 do not name.
+
+## What Lychnion cannot do
+
+- Remove a publisher or its guides from someone's phone.
+- Revoke another publisher's key, or a base's key. Base keys cannot be
+  revoked at all yet (lychnion/lychnion#120).
+- Stop someone from adding the same link again. There is no block list.
+- Reach phones that stay offline, or send a warning into the app.
+- Judge whether every guide is right. An attestation says who a publisher
+  is, not that its content is true.
