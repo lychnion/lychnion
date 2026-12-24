@@ -105,6 +105,9 @@ Future<ReportResult> sendAnswerReport(
     return await _post(client, url, body).timeout(limit);
   } on SocketException {
     return ReportResult.offline;
+  } on HandshakeException {
+    // Such as a Wi-Fi sign-in page in between: nothing was sent yet.
+    return ReportResult.offline;
   } on Object {
     return ReportResult.failed;
   } finally {

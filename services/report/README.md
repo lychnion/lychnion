@@ -11,7 +11,7 @@ keeps its own delivery records (such as time, sender, receiver, subject).
 What is wrong (one of three choices), the answer, the titles of its
 sources, the app version, the language, the type of device (such as
 `android`), and whether a base answered. The question and a comment only
-if the user adds them. No name, address, position or ID.
+if the user adds them. No name, contact details, position or ID.
 
 The Worker uses the sender's IP address for a moment to limit how many
 reports come in (an IPv6 network counts as one sender), and does not put

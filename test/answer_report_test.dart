@@ -143,6 +143,20 @@ void main() {
       );
     });
 
+    test('no secure connection: nothing was sent', () async {
+      final s = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+      s.listen((c) {
+        c
+          ..write('HTTP/1.1 200 OK\r\n\r\n')
+          ..close();
+      });
+      expect(
+        await send(Uri.parse('https://127.0.0.1:${s.port}/v1/answer')),
+        ReportResult.offline,
+      );
+      await s.close();
+    });
+
     test('no answer in time: not certain, so not "sent"', () async {
       final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
       server.listen((_) {});

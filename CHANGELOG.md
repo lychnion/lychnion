@@ -74,7 +74,7 @@ here should be relied on alone in an emergency. Source only; build it as
 - **Report an answer.** "Report this answer" under each answer sends it to
   the maintainers without leaving the app. The user sees everything
   first; the question goes along only when they include it. No name,
-  address or ID. Reports pass through a small relay
+  contact details or ID. Reports pass through a small relay
   ([services/report](services/report/README.md)) that emails them and
   stores nothing. Settings links to the
   [privacy policy](https://lychnion.com/privacy/).
