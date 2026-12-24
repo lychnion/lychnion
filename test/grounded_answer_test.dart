@@ -3,6 +3,7 @@ import 'package:lychnion/knowledge/hybrid_retriever.dart';
 import 'package:lychnion/knowledge/knowledge_package.dart';
 import 'package:lychnion/knowledge/retriever.dart';
 import 'package:lychnion/llm/local_embedder.dart';
+import 'package:lychnion/llm/local_llm.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/fake_llm.dart';
@@ -37,6 +38,44 @@ void main() {
   test('language of the question', () {
     expect(questionLanguage('津波は一回だけですか？'), 'ja');
     expect(questionLanguage('Is a tsunami only one wave?'), 'en');
+  });
+
+  group('a prompt too long for the model', () {
+    const q = '海の近くで強い揺れを感じました。津波警報を待ちますか？';
+
+    Future<(GroundedAnswer, FakeLlm)> ask(int? maxPrompt) async {
+      final llm = FakeLlm(['津波は何度も来ます [1]。'], maxPrompt);
+      final a = GroundedAnswer(q, lang: 'ja');
+      await GroundedAnswerer(llm, pkg).answer(a, () {});
+      return (a, llm);
+    }
+
+    test('is asked again with the best passages only', () async {
+      final (all, llm) = await ask(null);
+      final full = llm.prompt!.length;
+      expect(all.hits.length, greaterThan(2));
+      final (fewer, again) = await ask(full - 1);
+      expect(again.prompts, hasLength(2));
+      expect(again.prompt!.length, lessThan(full));
+      expect(again.instructions, hasLength(2), reason: 'a new chat each time');
+      expect(
+        [for (final h in fewer.hits) h.passage.id],
+        [for (final h in all.hits.take(all.hits.length - 1)) h.passage.id],
+        reason: 'the sources shown are the ones the model read',
+      );
+      expect(fewer.isGrounded, isTrue);
+    });
+
+    test('fails when even one passage does not fit', () async {
+      final llm = FakeLlm(['x'], 1);
+      final a = GroundedAnswer(q, lang: 'ja');
+      await expectLater(
+        GroundedAnswerer(llm, pkg).answer(a, () {}),
+        throwsA(isA<PromptTooLong>()),
+      );
+      expect(a.hits, hasLength(1));
+      expect(a.text, isEmpty);
+    });
   });
 
   group('GroundedAnswerer when the sources do not answer', () {

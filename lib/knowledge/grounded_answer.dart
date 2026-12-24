@@ -344,16 +344,27 @@ class GroundedAnswerer {
     AnswerTexts say,
     void Function() onUpdate,
   ) async {
-    await llm.newChat(systemInstruction: say.instruction);
-    await for (final t in llm.ask(
-      _prompt(answer.question, answer.hits, lang, userRegion: userRegion),
-      onDone: (s) {
-        answer.stats = s;
-        lastReadingTime.value = s.timeToFirstToken;
-      },
-    )) {
-      answer.text += t;
-      onUpdate();
+    while (true) {
+      await llm.newChat(systemInstruction: say.instruction);
+      try {
+        await for (final t in llm.ask(
+          _prompt(answer.question, answer.hits, lang, userRegion: userRegion),
+          onDone: (s) {
+            answer.stats = s;
+            lastReadingTime.value = s.timeToFirstToken;
+          },
+        )) {
+          answer.text += t;
+          onUpdate();
+        }
+        return;
+      } on PromptTooLong {
+        // Long passages (another publisher's guide) or a long question:
+        // answer from fewer passages, the best ones, rather than not at all.
+        if (answer.hits.length <= 1 || answer.text.isNotEmpty) rethrow;
+        answer.hits = answer.hits.sublist(0, answer.hits.length - 1);
+        onUpdate();
+      }
     }
   }
 

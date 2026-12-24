@@ -5,6 +5,8 @@ import 'package:flutter_edge_ai/flutter_edge_ai.dart' as edge;
 import 'package:flutter_edge_ai_litertlm/flutter_edge_ai_litertlm.dart';
 import 'package:flutter_edge_ai_llama/flutter_edge_ai_llama.dart';
 
+import 'engines.dart';
+
 /// Timing and memory figures for one answer.
 class AnswerStats {
   AnswerStats({
@@ -56,10 +58,18 @@ final _preferredBackend = switch (_llmBackend) {
 };
 
 /// Developer flag `--dart-define=LLM_CONTEXT=2048`: the model's context in
-/// tokens (prompt plus answer; default 4096). On the GPU, LiteRT-LM runs
-/// Gemma 4 with 32-bit numbers above 2048 and with faster 16-bit ones at
-/// 2048 or less.
+/// tokens (prompt plus answer), instead of [LocalLlm.contextFor].
 const _llmContext = int.fromEnvironment('LLM_CONTEXT');
+
+/// The prompt does not fit the model's context. The model has not read any
+/// of it, so the same question can be asked again with less.
+class PromptTooLong implements Exception {
+  const PromptTooLong(this.message);
+  final String message;
+
+  @override
+  String toString() => 'PromptTooLong: $message';
+}
 
 class LocalLlm {
   edge.InferenceModel? _model;
@@ -79,23 +89,25 @@ class LocalLlm {
   bool get isLoaded => _model != null;
   String get backend => _model?.activeBackend?.name.toUpperCase() ?? '-';
 
+  /// The context in tokens (prompt plus answer) a model file is opened
+  /// with. LiteRT-LM, the engine of Android phones, gets 2048: with 4096 it
+  /// takes about 0.8 GB more memory (docs/device-results.md). Four passages
+  /// of our guides fit; [PromptTooLong] says when a prompt does not.
+  static int contextFor(String path) => isLiteRtFile(path) ? 2048 : 4096;
+
   /// Loads a model file that is already in app storage: GGUF (llama.cpp)
   /// or `.litertlm` (LiteRT-LM).
-  Future<void> loadFile(String path, {int contextTokens = 4096}) =>
-      _load(contextTokens, (i) => i.fromFile(path), path: path);
+  Future<void> loadFile(String path) =>
+      _load((i) => i.fromFile(path), path: path);
 
   /// Downloads a GGUF file once (Android, iOS), then loads it.
-  Future<void> loadUrl(
-    String url, {
-    int contextTokens = 4096,
-    void Function(int percent)? onProgress,
-  }) => _load(contextTokens, (i) {
-    final b = i.fromNetwork(url);
-    return onProgress == null ? b : b.withProgress(onProgress);
-  }, path: Uri.parse(url).path);
+  Future<void> loadUrl(String url, {void Function(int percent)? onProgress}) =>
+      _load((i) {
+        final b = i.fromNetwork(url);
+        return onProgress == null ? b : b.withProgress(onProgress);
+      }, path: Uri.parse(url).path);
 
   Future<void> _load(
-    int contextTokens,
     edge.InferenceInstallationBuilder Function(
       edge.InferenceInstallationBuilder,
     )
@@ -104,7 +116,7 @@ class LocalLlm {
   }) async {
     await close();
     final sw = Stopwatch()..start();
-    final liteRt = path.toLowerCase().endsWith('.litertlm');
+    final liteRt = isLiteRtFile(path);
     // LiteRT-LM reads the chat template from the file, but the type picks
     // the order of media and the turn markers; all our .litertlm models
     // are Gemma 4.
@@ -115,7 +127,7 @@ class LocalLlm {
     );
     await source(installation).install();
     _model = await edge.FlutterEdgeAi.getActiveModel(
-      maxTokens: _llmContext > 0 ? _llmContext : contextTokens,
+      maxTokens: _llmContext > 0 ? _llmContext : contextFor(path),
       preferredBackend:
           _preferredBackend ?? (liteRt ? edge.PreferredBackend.cpu : null),
     );
@@ -138,6 +150,7 @@ class LocalLlm {
   }
 
   /// Streams the answer. [onDone] gets the figures after the last token.
+  /// Fails with [PromptTooLong] when [prompt] does not fit the context.
   Stream<String> ask(
     String prompt, {
     void Function(AnswerStats)? onDone,
@@ -151,7 +164,11 @@ class LocalLlm {
     // Thinking is off (openChat default), but some models (Qwen3) may still
     // emit a <think>…</think> block; drop it from the answer.
     var thinking = false;
-    await for (final r in chat.generateChatResponseAsync()) {
+    final replies = chat.generateChatResponseAsync().handleError(
+      (Object e) => throw PromptTooLong('$e'),
+      test: (e) => e is edge.ContextLimitException,
+    );
+    await for (final r in replies) {
       if (r is edge.TextResponse) {
         first ??= sw.elapsed;
         tokens++;
