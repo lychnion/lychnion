@@ -110,6 +110,17 @@ void main() {
       );
     });
 
+    test('leaves the free version before it installed and shared', () async {
+      final free = await signed({});
+      putOnStick(free);
+      final s = store('here');
+      expect((await loadFromStick(s, stick)).added, 1);
+      putOnStick(await signed({'format': 2, 'version': '2'}));
+      expect((await loadFromStick(s, stick)).added, 0);
+      expect(s.installed(ItemKind.package, id)!.version, '1');
+      expect(BaseLibrary(s).catalog()['records'], [free]);
+    });
+
     // As a newer version of the app would leave it, before a downgrade.
     test('is not used or passed on when it is installed already', () async {
       final s = store('here');
