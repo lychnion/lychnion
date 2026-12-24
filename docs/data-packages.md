@@ -55,11 +55,16 @@ word, and its source. The AI model is not run and no AI text is shown.
   much water ("how much water", "how many litres", どれくらい, 何リットル,
   何本, 量は), or the whole question is a phrase without a verb ("water for
   4 people for 3 days", 4人で3日分の水は). Other sentences may only say who,
-  how long and why ("We are 4."). "Can we drink the water?", "how long",
+  how long and why ("We are 4."), or be polite (教えてください). "Can we drink the water?", "how long",
   いくら (a price) and "how much water do we have" get no sum.
+  An amount per day together with a number of days ("per day for 4 people
+  for 3 days") gets none either: the app cannot tell which is asked for.
+  `test/support/water_questions.dart` has about 250 natural questions with
+  a sum and 160 without, and those the app does not read yet. Add to it
+  before changing the word lists.
 - **People and days** are read by an allow-list too
   (`lib/knowledge/water_question.dart`): one number of people, one number
-  of days or weeks, words for water, asking, storing and the household, and
+  of days, weeks or whole days in hours (72 hours), words for water, asking, storing and the household, and
   little more. Any other word ("and grandma", "3 groups of", ミルク) means
   no sum, because it could change the amount. So do more than 200
   characters, more than 1,000 people and more than 31 days. Some plain

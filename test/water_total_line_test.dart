@@ -272,7 +272,7 @@ void main() {
       final got = received(sent)..userRegion = 'US';
       expect(got.waterTotal, isNull);
       await pump(t, got);
-      expect(find.textContaining('3 L × 4 × 3 = 36 L'), findsOneWidget);
+      expect(find.textContaining('3 L × 4人 × 3日 = 36 L'), findsOneWidget);
       expect(find.textContaining('1人1日3リットル'), findsOneWidget);
       final l = AppLocalizations.of(t.element(find.byType(AnswerCard)));
       expect(find.text(l.answerUnchecked), findsNothing);

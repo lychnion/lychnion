@@ -396,16 +396,21 @@ class GroundedAnswerer {
   bool _calculated(GroundedAnswer answer) {
     final w = answer.waterTotal, p = answer.waterPassage;
     if (w == null || p == null) return false;
-    final days = w.days, total = '${w.total} L';
-    final sum = days != null
-        ? '× $days = $total'
-        : answer.lang == 'ja'
-        ? '= 1日$total'
-        : '= $total a day';
-    final by = answer.lang == 'ja' ? 'アプリが計算' : 'Calculated by the app';
+    final passage = '${p.textIn(answer.lang)} [${w.passage}]';
+    final ja = answer.lang == 'ja', days = w.days;
+    String count(int n, String one) => ja
+        ? '$n${one == 'day' ? '日' : '人'}'
+        : n == 1
+        ? '1 $one'
+        : '$n ${one == 'day' ? 'days' : 'people'}';
+    final sum =
+        '${w.rate} L × ${count(w.people, 'person')}'
+        '${days == null ? '' : ' × ${count(days, 'day')}'} = '
+        '${ja && days == null ? '1日' : ''}${w.total} L'
+        '${!ja && days == null ? ' a day' : ''}';
     answer.text =
-        '$by: ${w.rate} L × ${w.people} $sum\n\n'
-        '${p.textIn(answer.lang)} [${w.passage}]';
+        '${ja ? '目安（アプリが計算）' : 'As a guide, calculated by the app'}: '
+        '$sum\n\n$passage';
     return true;
   }
 

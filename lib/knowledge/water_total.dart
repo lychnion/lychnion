@@ -116,9 +116,11 @@ final _headingLine = RegExp(r'^\s*[#【■□●◆◇<]|(?::|場合)\s*$');
 /// An amount of water per day, in whatever words.
 final _amount = RegExp(
   r'リットル|リッター|ガロン|\d\s?(?:cc|m?l)(?![a-z])|'
-  r'\b(?:millilit|lit)(?:re|er)s?\b|\b(?:gallon|quart)s?\b',
+  r'\b(?:millilit|lit)(?:re|er)s?\b|\b(?:gallon|quart|pint)s?\b',
 );
-final _aDay = RegExp(r'[1一]日|毎日|\b(?:day|daily)\b|24\s?(?:時間|h)');
+final _aDay = RegExp(
+  r'[1一]日|毎日|/\s?日|日(?:あたり|当たり)|\b(?:day|daily)\b|24\s?(?:時間|h)',
+);
 final _drinking = RegExp('飲|drink');
 
 /// The amounts of drinking water per person per day that [text] plainly

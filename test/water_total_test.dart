@@ -8,9 +8,11 @@ import 'package:lychnion/base/base_protocol.dart';
 import 'package:lychnion/knowledge/grounded_answer.dart';
 import 'package:lychnion/knowledge/knowledge_package.dart';
 import 'package:lychnion/knowledge/retriever.dart';
+import 'package:lychnion/knowledge/water_question.dart';
 import 'package:lychnion/knowledge/water_total.dart';
 
 import 'support/fake_llm.dart';
+import 'support/water_questions.dart';
 
 void main() {
   final pkg = KnowledgePackage.open('assets/packages/jp.bousai.core.sqlite');
@@ -216,8 +218,8 @@ void main() {
       // How many days, not how much.
       '4人家族で水は何日分必要？',
       // Hours and months: no line, not one per day.
-      '4人で72時間分の水は？',
-      'Water for four people for 72 hours?',
+      '4人で36時間分の水は？',
+      'Water for four people for 36 hours?',
       'Water for 4 people for 72h?',
       'Water for 4 people, 3d?',
       '4人で1か月分の水は？',
@@ -319,6 +321,15 @@ void main() {
       '4人です。水はどれくらい必要で、避難所でいいですか',
       '4人です。水はどれくらい必要で、避難しますか',
       '4人です。水があればどれくらい必要ですか',
+      '4人分の水、断水はどれくらい？',
+      '4人です。断水はどれくらい？',
+      '4人分の水です。断水中、どれくらい？',
+      'How much water for 4 people and my family?',
+      'I am with 4 people, how much water for 3 days?',
+      '夫婦4人の水はどれくらい？',
+      '4人の避難所の備蓄の水はどれくらい',
+      '4人です。水はどれくらい必要で、避難所ですか',
+      'I would like to know how much water we have for 4 people',
     ]) {
       test(q, () => expect(sum(q), isNull));
     }
@@ -388,6 +399,24 @@ void main() {
     });
   });
 
+  test('natural questions for an amount: the right people and days', () {
+    for (final (q, people, days) in asksForAmount) {
+      final want = (people: people, days: days);
+      expect(readWaterQuestion(q), want, reason: q);
+    }
+  });
+
+  test('natural questions without a sum', () {
+    for (final q in noAmount) {
+      expect(readWaterQuestion(q), isNull, reason: q);
+    }
+    // These may get one, but never a wrong one.
+    for (final (q, people, days) in asksForAmountNotRead) {
+      final want = (people: people, days: days);
+      expect(readWaterQuestion(q), anyOf(isNull, want), reason: q);
+    }
+  });
+
   group('a figure the app cannot read stops the sum', () {
     const ja = '4人で3日分の水はどれくらい？';
     for (final (text, heading) in [
@@ -400,6 +429,10 @@ void main() {
       ('飲料水\n夏は1人1日4L', ''),
       ('飲料水は1人1日1500ml', ''),
       ('In summer, drink 4 litres per person per day', ''),
+      ('飲料水は1人につき4リットル/日', ''),
+      ('飲料水は1人4リットル／日', ''),
+      ('飲料水は1日あたり、大人4リットル', ''),
+      ('Drinking water: 7 pints per person per day', ''),
       ('Drinking water: one gallon per person per day', ''),
       ('高齢者の飲料水は1人1日2リットル', ''),
       ('飲料水は1人1日3リットル', '乳幼児'),
@@ -651,10 +684,16 @@ void main() {
 
     test('a sum: the model is never run, not even to translate', () async {
       for (final (q, sum) in [
-        ('飲料水の備蓄は4人で3日分だとどれくらい必要？', '3 L × 4 × 3 = 36 L'),
-        ('How much water for 4 people for 3 days?', '3 L × 4 × 3 = 36 L'),
-        ('How much water for a family of four?', '3 L × 4 = 12 L a day\n'),
-        ('飲料水の備蓄は4人だとどれくらい必要？', '3 L × 4 = 1日12 L\n'),
+        ('飲料水の備蓄は4人で3日分だとどれくらい必要？', '3 L × 4人 × 3日 = 36 L'),
+        (
+          'How much water for 4 people for 3 days?',
+          '3 L × 4 people × 3 days = 36 L',
+        ),
+        (
+          'How much water for a family of four?',
+          '3 L × 4 people = 12 L a day\n',
+        ),
+        ('飲料水の備蓄は4人だとどれくらい必要？', '3 L × 4人 = 1日12 L\n'),
       ]) {
         final (llm, a) = await ask(q);
         expect(llm.prompts, isEmpty, reason: q);
@@ -665,7 +704,9 @@ void main() {
         expect(
           a.text,
           startsWith(
-            a.lang == 'ja' ? 'アプリが計算: $sum' : 'Calculated by the app: $sum',
+            a.lang == 'ja'
+                ? '目安（アプリが計算）: $sum'
+                : 'As a guide, calculated by the app: $sum',
           ),
         );
         expect(a.text, contains(p.textIn(a.lang)));
