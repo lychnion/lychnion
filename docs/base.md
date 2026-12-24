@@ -7,7 +7,9 @@ says "base" since 2026-11-19. QR codes say `lychnion://base?…`; older
 `lychnion://shelter?…` codes still work.
 
 How to set up and use a base, step by step:
-[help/en/05-base.md](../help/en/05-base.md). Sharing between phones
+[help/en/05-base.md](../help/en/05-base.md). One page to print for shelter
+staff: [help/en/10-base-sheet.md](../help/en/10-base-sheet.md), as PDF in
+`assets/help/`. Sharing between phones
 without a base: [help/en/06-share-nearby.md](../help/en/06-share-nearby.md).
 
 ## What a base serves

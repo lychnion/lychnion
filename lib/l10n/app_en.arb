@@ -655,6 +655,8 @@
   "baseTrustSame": "Same code",
   "baseCompareToTrust": "Its notices show as unconfirmed. Tap to compare its code with the base's screen.",
   "baseKeyCodeOnBase": "Phones show this code. People compare it before they trust this base's notices:",
+  "baseSheet": "Base setup sheet for shelter staff",
+  "baseSheetSave": "Save the sheet as a PDF to print",
   "baseTrustedTitle": "Trusted bases",
   "baseTrustedRemove": "Stop trusting",
   "baseTrustedRemoveTitle": "Stop trusting {name}?",

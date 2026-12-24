@@ -246,6 +246,8 @@
   "baseTrustSame": "同じコード",
   "baseCompareToTrust": "お知らせは「未確認」と表示されます。タップして、ベースの画面のコードと見比べてください。",
   "baseKeyCodeOnBase": "スマートフォンにはこのコードが表示されます。このベースのお知らせを信頼する前に見比べてもらいます：",
+  "baseSheet": "避難所スタッフ用 ベースの始め方",
+  "baseSheetSave": "印刷用の PDF を保存",
   "baseTrustedTitle": "信頼しているベース",
   "baseTrustedRemove": "信頼をやめる",
   "baseTrustedRemoveTitle": "{name}の信頼をやめますか？",

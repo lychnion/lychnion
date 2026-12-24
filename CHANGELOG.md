@@ -53,6 +53,11 @@ here should be relied on alone in an emergency. Source only; build it as
   warnings) and passes on guides, maps and models. Phones connect by QR
   code or find the base on the Wi-Fi; phones without the app use a web
   page.
+- **Base setup sheet for shelter staff.** One page, in Japanese and
+  English, for people who have never seen Lychnion: what to prepare, how
+  to start a base, what to tell people, and what to check when phones
+  cannot connect. In Settings → "Base", offline; a computer can save it
+  as a PDF to print (#152).
 - **Phone to phone.** Share downloads with a phone nearby on the same
   Wi-Fi or a phone's hotspot, without internet.
 - **USB stick (desktop).** The desktop app copies downloads to and from a
