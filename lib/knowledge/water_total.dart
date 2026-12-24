@@ -110,7 +110,8 @@ class WaterTotal {
           ..._amountsIn(h.passage.text),
         },
     };
-    final bottles = _bottlesIn(question);
+    final bottles = _bottlesIn(question)..remove(_unread);
+    known.remove(_unread);
     final sentences = [for (final m in _sentence.allMatches(text)) m.group(0)!];
     if (!done &&
         sentences.isNotEmpty &&
@@ -126,14 +127,18 @@ class WaterTotal {
     ].join().trim();
   }
 
+  /// "Nine hundred litres", "four and a half bottles": never a known
+  /// amount, as the app cannot read it.
+  static const _unread = -1;
+
   static Set<int> _bottlesIn(String text) => {
     for (final m in _bottles.allMatches(_plain(text)))
-      ?_hundredths(m.group(1)!),
+      _hundredths(m.group(1)!) ?? _unread,
   };
 
   static Set<int> _amountsIn(String text) => {
     for (final m in _amount.allMatches(_plain(text)))
-      ?_hundredths(m.group(1)!.replaceAll(',', '')),
+      _hundredths(m.group(1)!.replaceAll(',', '')) ?? _unread,
   };
 }
 

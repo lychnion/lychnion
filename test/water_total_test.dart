@@ -252,6 +252,15 @@ void main() {
       expect(shown(ja, '合計は十二リットルです。'), '');
     });
 
+    test('so does an amount in words that the app cannot read', () {
+      expect(
+        shown(en, 'They need nine hundred liters. Store it.'),
+        'Store it.',
+      );
+      expect(shown(en, 'That is four and a half 2-liter bottles.'), '');
+      expect(shown('4人で3日、水は何リットル？', '何リットルでも'), '');
+    });
+
     test('the amount for soldiers goes too', () {
       expect(shown(en, 'Soldiers need 3.5 liters. Store it.'), 'Store it.');
     });

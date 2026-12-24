@@ -42,7 +42,8 @@ people × days. Without a number of days it gives the amount per day.
   something else than drinking at home or in a shelter.
 - **The AI** gets the sum as a fact to repeat. A sentence of its answer
   with litres that are neither in the question, a local passage nor the
-  sum is not shown; nor is one with another number of bottles.
+  sum is not shown; nor is one with another number of bottles, or one
+  that says the sources give no amount.
 - **Nothing is stored or sent for it.** The sum is worked out where an
   answer is shown, so it also appears in saved conversations and in
   answers from a base.
