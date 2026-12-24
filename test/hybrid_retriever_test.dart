@@ -1,5 +1,8 @@
+import 'dart:convert';
+import 'dart:io';
 import 'dart:math';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lychnion/knowledge/hybrid_retriever.dart';
 import 'package:lychnion/knowledge/knowledge_package.dart';
@@ -15,6 +18,15 @@ class _FakeEmbedder implements LocalEmbedder {
 
   @override
   Future<List<double>> query(String text) async => queryVector;
+
+  /// How often passages were embedded.
+  int runs = 0;
+
+  @override
+  Future<List<List<double>>> documents(List<String> texts) async {
+    runs++;
+    return [for (final _ in texts) queryVector];
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -162,6 +174,92 @@ void main() {
           merged.passages[core.passages.length].id,
         ]),
       );
+    });
+  });
+
+  // Vectors the app makes itself (a package that ships none).
+  group('vectors cache', () {
+    const longVersion = '2026.12.2+2026.12.2+2026.11.10+2026.11.10';
+
+    test('a short name stays readable, for lychnion-data/tool', () {
+      expect(
+        vectorCacheName('jp.a+intl.b', '2026.11.4+2026.11.1', 'm.gguf@en'),
+        'jp.a+intl.b-2026.11.4+2026.11.1-m.gguf@en.vectors.json',
+      );
+    });
+
+    test('a name of 255 bytes stays, a longer one is hashed', () {
+      final fits = 'a' * (255 - '-1-m.vectors.json'.length);
+      expect(vectorCacheName(fits, '1', 'm'), '$fits-1-m.vectors.json');
+      final hashed = vectorCacheName('${fits}a', '1', 'm');
+      expect(hashed, matches(r'^sha256-[0-9a-f]{64}\.vectors\.json$'));
+      // Bytes count, not characters.
+      expect(vectorCacheName('あ' * 90, '1', 'm'), startsWith('sha256-'));
+    });
+
+    test('hashed names differ by packages, versions and model', () {
+      final id = 'jp.example.guide+' * 20;
+      final names = {
+        vectorCacheName(id, longVersion, 'm.gguf'),
+        vectorCacheName('${id}x', longVersion, 'm.gguf'),
+        vectorCacheName(id, '${longVersion}1', 'm.gguf'),
+        vectorCacheName(id, longVersion, 'm.gguf@en'),
+      };
+      expect(names, hasLength(4));
+      expect(names.first, vectorCacheName(id, longVersion, 'm.gguf'));
+    });
+
+    group('on disk', () {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      const channel = MethodChannel('plugins.flutter.io/path_provider');
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      late Directory dir;
+      setUp(() {
+        dir = Directory.systemTemp.createTempSync('vectors-cache');
+        messenger.setMockMethodCallHandler(channel, (_) async => dir.path);
+      });
+      tearDown(() {
+        messenger.setMockMethodCallHandler(channel, null);
+        dir.deleteSync(recursive: true);
+      });
+
+      /// [n] guides that ship no vectors.
+      KnowledgePackage guides(int n) => KnowledgePackage.merge([
+        for (var i = 0; i < n; i++)
+          KnowledgePackage.open('assets/packages/intl.firstaid.basics.sqlite')
+            ..vectors.clear(),
+      ]);
+
+      test('many guides: embedded once, then read from the cache', () async {
+        final pkg = guides(12);
+        final plain = '${pkg.id}-${pkg.version}-fake.gguf.vectors.json';
+        expect(utf8.encode(plain).length, greaterThan(255));
+        final embedder = _FakeEmbedder([1, 0]);
+        await HybridRetriever(pkg, embedder).index();
+        expect(embedder.runs, 1);
+        expect(Directory('${dir.path}/packages').listSync(), hasLength(1));
+        await HybridRetriever(pkg, embedder).index();
+        expect(embedder.runs, 1);
+      });
+
+      test('a cache that cannot be written does not stop the app', () async {
+        final pkg = guides(1);
+        // A folder stands where the cache file should go.
+        final name = vectorCacheName(pkg.id, pkg.version, 'fake.gguf');
+        Directory('${dir.path}/packages/$name').createSync(recursive: true);
+        final r = HybridRetriever(pkg, _FakeEmbedder([1, 0]));
+        await r.index();
+        expect(await r.search('出血を止めるには？', lang: 'ja'), isNotEmpty);
+      });
+
+      test('nor does a folder that cannot be made', () async {
+        // A file stands where the folder should go.
+        File('${dir.path}/packages').writeAsStringSync('');
+        final r = HybridRetriever(guides(1), _FakeEmbedder([1, 0]));
+        await r.index();
+        expect(await r.search('出血を止めるには？', lang: 'ja'), isNotEmpty);
+      });
     });
   });
 

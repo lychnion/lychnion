@@ -2,12 +2,29 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../llm/local_embedder.dart';
 import 'knowledge_package.dart';
 import 'retriever.dart';
+
+/// The file name of the vectors cache for the package(s) [id] in [version]
+/// and the model [key].
+///
+/// `<ids>-<versions>-<key>.vectors.json`, which lychnion-data's
+/// tool/split_vectors.py reads. The ids and versions of all installed
+/// packages are joined in it, so with many packages it would pass the 255
+/// bytes a file system allows: a long one becomes its SHA-256 (which that
+/// tool cannot split, so make vectors with few packages installed).
+@visibleForTesting
+String vectorCacheName(String id, String version, String key) {
+  final name = '$id-$version-$key';
+  const suffix = '.vectors.json';
+  if (utf8.encode('$name$suffix').length <= 255) return '$name$suffix';
+  return 'sha256-${sha256.convert(utf8.encode(name))}$suffix';
+}
 
 final _japanese = RegExp(r'[\u3040-\u30ff\u4e00-\u9fff]');
 
@@ -136,9 +153,8 @@ class HybridRetriever {
     final dir = Directory(
       '${(await getApplicationSupportDirectory()).path}/packages',
     );
-    await dir.create(recursive: true);
     final cache = File(
-      '${dir.path}/${package.id}-${package.version}-$key.vectors.json',
+      '${dir.path}/${vectorCacheName(package.id, package.version, key)}',
     );
     if (await cache.exists()) {
       // A cache: one that cannot be read is made again.
@@ -154,7 +170,20 @@ class HybridRetriever {
     if (!embed) return null;
     final embedded = await embedder.documents(texts);
     final vectors = fill == null ? embedded : fill(embedded);
-    await cache.writeAsString(jsonEncode(vectors));
+    // Only a cache: without it (no space left, say) the app still answers,
+    // and makes the vectors again at the next start.
+    try {
+      await dir.create(recursive: true);
+      await cache.writeAsString(jsonEncode(vectors));
+    } on FileSystemException catch (e) {
+      debugPrint('vectors cache not written: $e');
+      // Half a file would only take up space.
+      try {
+        await cache.delete();
+      } on FileSystemException {
+        // Nothing was written.
+      }
+    }
     return vectors;
   }
 
