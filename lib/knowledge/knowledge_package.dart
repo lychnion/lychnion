@@ -310,6 +310,22 @@ class KnowledgePackage {
           parts: parts,
         );
 
+  /// The passage [line] was taken from: the first one of its source with the
+  /// line's first sentence (a line may join sentences of several passages).
+  /// Null when none has it.
+  Passage? passageOf(Alert line) {
+    String flat(String s) => s.replaceAll(RegExp(r'\s'), '');
+    final first = flat(line.text).split('。').first;
+    if (first.isEmpty) return null;
+    for (final p in passages) {
+      // The same object, not the same id: another package may use the id too.
+      if (identical(p.source, line.source) && flat(p.text).contains(first)) {
+        return p;
+      }
+    }
+    return null;
+  }
+
   /// One package searched as a whole: all passages, sources, safety lines
   /// and synonyms together. Passage ids are renumbered so they stay unique.
   /// Shipped vectors are kept for a model only when every package has them

@@ -1,6 +1,8 @@
 import 'package:lychnion/knowledge/grounded_answer.dart';
+import 'package:lychnion/knowledge/hybrid_retriever.dart';
 import 'package:lychnion/knowledge/knowledge_package.dart';
 import 'package:lychnion/knowledge/retriever.dart';
+import 'package:lychnion/llm/local_embedder.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/fake_llm.dart';
@@ -91,4 +93,255 @@ void main() {
       expect(llm.prompts, hasLength(1), reason: 'only the translation');
     });
   });
+
+  // The app's own example question got the volcano page's advice below the
+  // thunder lines: the search found that page and not the lightning one.
+  group('the pages of the safety lines', () {
+    final merged = KnowledgePackage.merge([
+      pkg,
+      KnowledgePackage.open('assets/packages/jp.outdoor.hiking.sqlite'),
+    ]);
+
+    /// Asks [q] with a search that finds [found] only, in that order.
+    Future<GroundedAnswer> ask(String q, List<Passage> found) async {
+      double sim(Passage p) {
+        final i = found.indexWhere((f) => f.id == p.id);
+        return i < 0 ? 0 : 0.9 - i / 100;
+      }
+
+      final hybrid = HybridRetriever(merged, _FakeEmbedder(), minCosine: 0.7)
+        ..useVectors([
+          for (final p in merged.passages) [sim(p)],
+        ]);
+      final a = GroundedAnswer(q);
+      await GroundedAnswerer(
+        FakeLlm(),
+        merged,
+        hybrid: hybrid,
+      ).answer(a, () {});
+      return a;
+    }
+
+    Passage of(String source) =>
+        merged.passages.firstWhere((p) => p.source.id == source);
+    List<String> sources(GroundedAnswer a) => [
+      for (final h in a.hits) h.passage.source.id,
+    ];
+
+    test('every bundled safety line is found in its source', () {
+      for (final file in ['jp.bousai.core', 'jp.outdoor.hiking']) {
+        final p = KnowledgePackage.open('assets/packages/$file.sqlite');
+        for (final line in p.alerts) {
+          expect(p.passageOf(line)?.source.id, line.source.id, reason: line.id);
+        }
+      }
+    });
+
+    test('come first, before pages about another hazard', () async {
+      final a = await ask('Thunder in the mountains: what should I do?', [
+        of('jma-funka-sokuho'),
+        of('kantei-jishin'),
+        of('gov-online-yama'),
+        of('jma-sekiranun-sign'),
+        of('jma-sekiranun-hinan'),
+        of('jma-kaminari-higai'),
+      ]);
+      // The others fill all places, so the volcano page gets none.
+      expect(sources(a), [
+        'jma-kaminari-higai',
+        'jma-sekiranun-hinan',
+        'gov-online-yama',
+        'jma-sekiranun-sign',
+      ]);
+    });
+
+    test('lead in keyword search too', () async {
+      final a = GroundedAnswer('山で雷が鳴ってきたら？', lang: 'ja');
+      await GroundedAnswerer(FakeLlm(), merged).answer(a, () {});
+      expect(sources(a).take(2), ['jma-kaminari-higai', 'jma-sekiranun-hinan']);
+      // 高い場所へ避難 is what the tsunami page says.
+      final b = GroundedAnswer('雷のとき、すぐに高い場所へ避難する？', lang: 'ja');
+      await GroundedAnswerer(FakeLlm(), merged).answer(b, () {});
+      expect(sources(b), hasLength(4));
+      expect(sources(b), isNot(contains('kantei-tsunami')));
+    });
+
+    test('leave free places to pages about another danger', () async {
+      // Nothing here names a bee: its page must not get lost.
+      final a = await ask(
+        'I was stung during a thunderstorm and my throat is swelling',
+        [of('rinya-hachi')],
+      );
+      expect(a.alerts, isNotEmpty);
+      expect(sources(a).toSet(), {'rinya-hachi'});
+    });
+
+    test(
+      'give the last place to a much better page on another danger',
+      () async {
+        final others = [
+          of('jma-kaminari-higai'),
+          of('jma-sekiranun-hinan'),
+          of('jma-sekiranun-sign'),
+          of('kantei-sonae'),
+        ];
+        final bee = of('rinya-hachi');
+        const q = 'Thunder, and my throat is closing up';
+        // One step of the list is 0.01; the margin is 0.03.
+        final a = await ask(q, [bee, bee, bee, bee, bee, ...others]);
+        expect(sources(a), hasLength(4));
+        expect(sources(a).last, 'rinya-hachi');
+        final b = await ask(q, [bee, bee, ...others]);
+        expect(sources(b), hasLength(4));
+        expect(sources(b), isNot(contains('rinya-hachi')));
+      },
+    );
+
+    test('and in keyword search', () async {
+      Future<List<String>> found(String q) async {
+        final a = GroundedAnswer(q, lang: 'ja');
+        await GroundedAnswerer(FakeLlm(), merged).answer(a, () {});
+        return sources(a);
+      }
+
+      // Signs of an avalanche without the word. One: the snow page has 1.13
+      // times the score of the best thunder page. Two: more than 1.2 times.
+      expect(
+        await found('雷が鳴っています。０度以下の気温が続きます。'),
+        isNot(contains('kantei-setsugai')),
+      );
+      final b = await found('雷が鳴っています。０度以下の気温が続き、斜面が平らになっています。');
+      expect(b, hasLength(4));
+      expect(b.last, 'kantei-setsugai');
+    });
+
+    test('leave room for the animal ranked below other pages', () async {
+      final a = await ask('雷が鳴る山でクマに出会ったら？', [
+        of('jma-sekiranun-sign'),
+        for (final p in merged.passages)
+          if (p.source.id == 'kantei-sonae') p,
+        of('gov-online-kuma'),
+      ]);
+      expect(sources(a), contains('gov-online-kuma'));
+    });
+
+    test('are no answer about an animal with no page', () async {
+      final a = await ask('A snake bit me and there is thunder', [
+        of('jma-kaminari-higai'),
+        of('jma-sekiranun-hinan'),
+      ]);
+      expect(a.alerts, isNotEmpty);
+      expect(a.hits, isEmpty);
+      expect(a.text, AnswerTexts.of('en').noSource);
+    });
+
+    test('are used next to the animal the question names', () async {
+      final a = await ask('雷が鳴る山でクマに出会ったら？', [
+        of('gov-online-kuma'),
+        of('jma-kaminari-higai'),
+        of('kantei-sonae'),
+      ]);
+      expect(
+        sources(a),
+        containsAll(['gov-online-kuma', 'jma-kaminari-higai']),
+      );
+      expect(sources(a), isNot(contains('kantei-sonae')));
+    });
+
+    test('do not lead when they are not similar enough', () async {
+      // "sea" and "shak" match the tsunami line by accident.
+      final a = await ask(
+        'My friend fell into the sea and is shaking. How do I warm them up?',
+        [of('kantei-sonae')],
+      );
+      expect(a.alerts.map((l) => l.id), ['tsunami-go-high']);
+      expect(sources(a), ['kantei-sonae']);
+    });
+
+    test('do not lead for another animal', () async {
+      // "unbearable" and "see " match the bear line by accident.
+      final a = await ask(
+        'My tick bite pain is unbearable, should I see a doctor?',
+        [
+          merged.passageOf(
+            merged.alerts.firstWhere((l) => l.id == 'bear-move-slowly'),
+          )!,
+          of('rinya-dani'),
+          of('mhlw-sfts-qa'),
+        ],
+      );
+      expect(a.alerts.map((l) => l.id), ['bear-move-slowly']);
+      expect(sources(a), ['rinya-dani', 'mhlw-sfts-qa']);
+    });
+
+    test('take at most half the places', () async {
+      final a = await ask('山で道に迷いました。雷も鳴っています。', [
+        for (final p in merged.passages)
+          if (p.source.id == 'kantei-sonae') p,
+        for (final line in merged.alerts) ?merged.passageOf(line),
+      ]);
+      expect(a.alerts, hasLength(3));
+      final lines = {for (final line in a.alerts) merged.passageOf(line)!.id};
+      expect(a.hits, hasLength(4));
+      final ids = [for (final h in a.hits) h.passage.id];
+      expect(ids.take(2), everyElement(isIn(lines)));
+      // The third line's page has to earn its place like any other.
+      expect(ids[2], of('kantei-sonae').id);
+    });
+
+    test("another publisher's page with the same source id does not lead", () {
+      final foreign = KnowledgePackage.open(
+        'assets/packages/jp.outdoor.hiking.sqlite',
+      );
+      final both = KnowledgePackage.merge([foreign.withoutAlerts(), merged]);
+      final line = merged.alerts.firstWhere((a) => a.id.startsWith('thunder'));
+      expect(both.passageOf(line)!.source, same(line.source));
+    });
+
+    test('do not make an answer when the search finds nothing', () async {
+      final a = await ask('Is lightning in this film real?', []);
+      expect(a.alerts, isNotEmpty);
+      expect(a.hits, isEmpty);
+      expect(a.text, AnswerTexts.of('en').noSource);
+    });
+
+    test(
+      'without a line, places the animal check empties stay empty',
+      () async {
+        final bear = [
+          for (final p in merged.passages)
+            if (p.source.id == 'gov-online-kuma') p,
+        ];
+        final a = await ask('What do bears eat?', [
+          ...bear.take(3),
+          of('kantei-sonae'),
+          ...bear.skip(3),
+        ]);
+        expect(a.alerts, isEmpty);
+        expect(a.hits.map((h) => h.passage.id), [
+          for (final p in bear.take(3)) p.id,
+        ]);
+      },
+    );
+
+    test('are not used for questions without a safety line', () async {
+      final a = await ask('What should I do after an eruption alert?', [
+        of('jma-funka-sokuho'),
+        of('kantei-jishin'),
+      ]);
+      expect(sources(a), ['jma-funka-sokuho', 'kantei-jishin']);
+    });
+  });
+}
+
+/// Every question has the vector [1]: a passage's vector is its similarity.
+class _FakeEmbedder implements LocalEmbedder {
+  @override
+  String modelName = 'fake.gguf';
+
+  @override
+  Future<List<double>> query(String text) async => [1];
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

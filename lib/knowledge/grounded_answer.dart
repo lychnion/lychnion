@@ -276,12 +276,49 @@ class GroundedAnswerer {
     answer.alerts = alerts;
     retriever.userRegion = userRegion;
     hybrid?.userRegion = userRegion;
-    answer.hits = sameAnimal(
-      [q, search],
-      hybrid != null
-          ? await hybrid!.search(search, limit: topK, original: q, lang: lang)
-          : retriever.search(search, limit: topK),
-    );
+    final asked = [q, search];
+    // The pages the safety lines come from lead, before pages about another
+    // danger. The lines match on the hazard's own words; the search also
+    // weighs the rest of the question: "Thunder in the mountains: what
+    // should I do?" found the volcano page's "What should I do when…" and
+    // not the lightning page, and the answer below the thunder lines was
+    // about eruptions.
+    final linePageFits = sameAnimal(asked, orNone: true);
+    final leading = [
+      for (final line in alerts)
+        if (package.passageOf(line) case final p? when linePageFits(p)) p.id,
+    ];
+    final fits = sameAnimal(asked);
+    bool keep(Passage p) => fits(p) || leading.contains(p.id);
+    final other = otherDanger(asked, alerts);
+    // Without a line the animal check comes after the search, and the
+    // places it empties stay empty: with a fourth snake passage in place of
+    // one about something else, the model found "no answer" to a snake bite.
+    final early = alerts.isEmpty ? null : keep;
+    final found = hybrid != null
+        ? await hybrid!.search(
+            search,
+            limit: topK,
+            original: q,
+            lang: lang,
+            leading: leading,
+            keep: early,
+            other: other,
+          )
+        : retriever.search(
+            search,
+            limit: topK,
+            leading: leading,
+            keep: early,
+            other: other,
+          );
+    // A line's page alone is no answer about the animal: a snake bite in a
+    // thunderstorm must not be answered from the lightning page.
+    answer.hits = [
+      if (found.any((h) => fits(h.passage)))
+        for (final h in found)
+          if (keep(h.passage)) h,
+    ];
     onUpdate();
     if (answer.hits.isEmpty) {
       // Nothing relevant in the package: do not let the model guess.
