@@ -1,14 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lychnion/knowledge/bundled_packages.dart';
 import 'package:lychnion/knowledge/knowledge_package.dart';
 import 'package:lychnion/knowledge/retriever.dart';
 
 void main() {
   final infos = [
-    for (final id in [
-      'jp.bousai.core',
-      'jp.outdoor.hiking',
-      'intl.firstaid.basics',
-    ])
+    for (final id in bundledPackages)
       KnowledgePackage.readInfo('assets/packages/$id.sqlite'),
   ];
 
@@ -18,9 +15,10 @@ void main() {
     // No Spanish in the packages yet: English is the fallback.
     expect(infos.first.suggestionsIn('es').first.text, startsWith('Strong'));
     // Names come from the manifests too.
-    expect(infos.map((p) => p.nameIn('ja')), ['防災', '登山', '応急手当']);
+    expect(infos.map((p) => p.nameIn('ja')), ['防災', '被災後の手続き', '登山', '応急手当']);
     expect(infos.map((p) => p.nameIn('en')), [
       'Disasters',
+      'After a disaster',
       'Hiking',
       'First aid',
     ]);

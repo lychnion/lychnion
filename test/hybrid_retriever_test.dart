@@ -23,6 +23,15 @@ class _FakeEmbedder implements LocalEmbedder {
 /// A unit vector with [c] as its similarity to (1, 0).
 List<double> _at(double c) => [c, sqrt(1 - c * c)];
 
+/// The ids of the passages under one heading, from the passage at [first] on.
+List<int> _section(KnowledgePackage pkg, int first) {
+  final p = pkg.passages[first];
+  return [
+    for (final q in pkg.passages.skip(first))
+      if (q.source.id == p.source.id && q.heading == p.heading) q.id,
+  ];
+}
+
 void main() {
   // lychnion/lychnion#85: English questions are compared with the English
   // text where the package has one.
@@ -31,6 +40,9 @@ void main() {
     final water = pkg.passages.indexWhere(
       (p) => p.source.id == 'kantei-sonae' && p.heading == '備蓄しておきたいもの',
     );
+
+    // The rest of its section comes along (see 'section fill').
+    final section = _section(pkg, water);
 
     HybridRetriever retriever({required bool english}) {
       final r = HybridRetriever(pkg, _FakeEmbedder([1, 0]), minCosine: 0.70);
@@ -54,8 +66,8 @@ void main() {
       expect(pkg.passages[water].texts.containsKey('en'), isTrue);
       final hits = await retriever(english: true)
           .search('How much water for three days?', lang: 'en');
-      expect([for (final h in hits) h.passage.id], [pkg.passages[water].id]);
-      expect(hits.single.cosine, closeTo(0.724, 0.001));
+      expect([for (final h in hits) h.passage.id], section);
+      expect(hits.first.cosine, closeTo(0.724, 0.001));
     });
 
     test('across languages it needs 0.68, as before', () async {
@@ -87,8 +99,8 @@ void main() {
             },
           );
         final hits = await r.search('How much water?', lang: 'en');
-        expect([for (final h in hits) h.passage.id], [pkg.passages[water].id]);
-        expect(hits.single.cosine, closeTo(0.702, 0.001));
+        expect([for (final h in hits) h.passage.id], section);
+        expect(hits.first.cosine, closeTo(0.702, 0.001));
       },
     );
   });
@@ -118,7 +130,7 @@ void main() {
       final r = HybridRetriever(pkg, _FakeEmbedder([1, 0]), minCosine: 0.70);
       await r.index();
       final hits = await r.search('How much water?', lang: 'en');
-      expect([for (final h in hits) h.passage.id], [pkg.passages[water].id]);
+      expect([for (final h in hits) h.passage.id], _section(pkg, water));
     });
 
     test('a merged package keeps them where one package has them', () async {

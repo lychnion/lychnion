@@ -1,6 +1,6 @@
 {
   "format": 2,
-  "base": "https://github.com/lychnion/lychnion-data/releases/download/2026.12.1/",
+  "base": "https://github.com/lychnion/lychnion-data/releases/download/2026.12.2/",
   "refresh": "https://github.com/lychnion/lychnion-data/releases/latest/download/catalog.json",
   "records": [
     {
@@ -119,7 +119,7 @@
       "format": 1,
       "id": "jp.bousai.core",
       "kind": "package",
-      "version": "2026.12.1",
+      "version": "2026.12.2",
       "publisher": "lychnion",
       "title": {
         "ja": "防災（基本）",
@@ -144,13 +144,13 @@
       "files": [
         {
           "name": "jp.bousai.core.sqlite",
-          "size": 1519616,
-          "sha256": "56cdcb1acfeef4d2ae50444ca1930f54fe283816492c64ebcce8dcca1bd8c240"
+          "size": 1531904,
+          "sha256": "13c3e37cacf4a5e094bac9703adcb1024d762714fa9fe7b435c9d482e28b6a8a"
         }
       ],
-      "signed": "2026-12-24T18:41:44+09:00",
+      "signed": "2026-12-25T06:28:10+09:00",
       "key": "vRIbo4Gi",
-      "signature": "t0nURVmCDi92ZaxBrHff3zozCys306igteu5SwhOKFAQe7Y7F7qkVOrh1hHndyV0kZfUouJhbzWtcWJvgI78AQ"
+      "signature": "N6g3CxiDbD45UGCLPlZlG3CH8Qwv0jh9d0CKhkA8j8QIurqU5YAL_3gWeJobPdAvD9USrO6wiRrd214DXoL8Bw"
     },
     {
       "format": 1,
@@ -304,6 +304,47 @@
     },
     {
       "format": 1,
+      "id": "jp.bousai.recovery",
+      "kind": "package",
+      "version": "2026.12.2",
+      "publisher": "lychnion",
+      "title": {
+        "ja": "被災後の生活再建",
+        "en": "After a disaster (certificates, money, housing)"
+      },
+      "note": {
+        "ja": "罹災証明書、支援金、住まいと修理、税金、ローン、詐欺への注意。申請の期限や場所は市区町村の窓口で確認",
+        "en": "Damage certificate, support money, housing and repair, taxes, loans, fraud. Check dates and places with your city"
+      },
+      "licence": "PDL 1.0（出典は各回答に表示）",
+      "notice": {
+        "ja": [
+          "支援の金額や制度は変わります。各ページの日付のあとに変わっていることがあります。",
+          "申請の期限・場所・必要書類は市区町村ごとに決まります。対象になるかどうかは市区町村が決めますので、必ずお住まいの市区町村の窓口に確認してください。",
+          "一部の説明は、特定の災害で被災した方のための国の案内から、一般的な部分だけを取っています。"
+        ],
+        "en": [
+          "Amounts and rules change. They may have changed since the date of each page.",
+          "Each city sets its own dates, places and papers for applications, and the city decides who gets help. Always check with your city's help desk (窓口).",
+          "Some explanations come from national guides made for the people affected by one disaster; only their general parts are used."
+        ]
+      },
+      "area": [
+        "JP"
+      ],
+      "files": [
+        {
+          "name": "jp.bousai.recovery.sqlite",
+          "size": 798720,
+          "sha256": "aab90045fede291f9fc828174429a36d22a8bb78914a4e355fc717fceb9732ff"
+        }
+      ],
+      "signed": "2026-12-25T06:28:10+09:00",
+      "key": "vRIbo4Gi",
+      "signature": "rIbhgBD5atBLqoscijE7QuX_YtJvYDijOy2dEsjZLREqQ_xdbcEa1Nr5_VDTLb-rnQLZkblpVfr4oIpc1XhVDw"
+    },
+    {
+      "format": 1,
       "id": "jp.map.kushimoto",
       "kind": "map",
       "version": "2026.11.1",
@@ -449,7 +490,7 @@
     "8e30dff3ac4c8434c49a7036fa15564bdbb6044e42bf04550bf1a096ad7e6a52": "https://huggingface.co/ggml-org/gemma-4-E2B-it-GGUF/resolve/main/gemma-4-E2B-it-Q4_0.gguf",
     "a555b900214b477d8880e7832e0b8925e139b0159640036b09fe472b6f2097f2": "https://huggingface.co/ggml-org/gemma-4-E4B-it-GGUF/resolve/main/gemma-4-E4B-it-Q4_0.gguf",
     "2188ac1deca4b77dffefd603c2776a9d76d9d74ec01841392982ebb840b09135": "https://huggingface.co/ggml-org/embeddinggemma-2-GGUF/resolve/main/embeddinggemma-2-Q8_0.gguf",
-    "56cdcb1acfeef4d2ae50444ca1930f54fe283816492c64ebcce8dcca1bd8c240": "https://github.com/lychnion/lychnion-data/releases/download/2026.12.1/jp.bousai.core.sqlite",
+    "13c3e37cacf4a5e094bac9703adcb1024d762714fa9fe7b435c9d482e28b6a8a": "https://github.com/lychnion/lychnion-data/releases/download/2026.12.2/jp.bousai.core.sqlite",
     "9735700f8ffebbfba32edca5ea6ff04891718e13a0346eae705565c324e97d25": "https://github.com/lychnion/lychnion-data/releases/download/2026.11.0/jp.map.nishinomiya.pmtiles",
     "574775487580ef51d16cd710e453db1add18789e5ef5938b99e24eb95d80efbf": "https://github.com/lychnion/lychnion-data/releases/download/2026.11.7/jp.map.nishinomiya.sites.sqlite",
     "94a5f22980f5fbba04facec8f6c169a4c8ab70cfc2cc6263a372130de71a725d": "https://github.com/lychnion/lychnion-data/releases/download/2026.11.1/jp.map.nishinomiya.routes.bin",
@@ -457,6 +498,7 @@
     "a350d5135f8d31a3090e0506db3bcbe834c55916318fdd88b75f1a56a4f10968": "https://github.com/lychnion/lychnion-data/releases/download/2026.11.8/jp.map.nishinomiya.contours.pmtiles",
     "6f3eebcfabe836e1a78b5cad7369038780f646d680ead0e75afaecad43e33654": "https://github.com/lychnion/lychnion-data/releases/download/2026.11.10/jp.outdoor.hiking.sqlite",
     "6eadd9846009e2da7a12bc90d24212eaccc5080eca3bd27201f79f900a1d1872": "https://github.com/lychnion/lychnion-data/releases/download/2026.11.10/intl.firstaid.basics.sqlite",
+    "aab90045fede291f9fc828174429a36d22a8bb78914a4e355fc717fceb9732ff": "https://github.com/lychnion/lychnion-data/releases/download/2026.12.2/jp.bousai.recovery.sqlite",
     "4ae3d25c19a3489c99653beee432d57344093411664315b0a46d1e9d6e3cd651": "https://github.com/lychnion/lychnion-data/releases/download/2026.11.2/jp.map.kushimoto.pmtiles",
     "12f41c5bb9a89b5c19c8093dcc1447ca4398c8949631cf499a4c7c4c5d4f9412": "https://github.com/lychnion/lychnion-data/releases/download/2026.11.5/jp.map.kushimoto.sites.sqlite",
     "82d0f8f448907f94347a1b0424e10f77f11f586dd3c5a5bcb0b2cf1c8ada4ce4": "https://github.com/lychnion/lychnion-data/releases/download/2026.11.2/jp.map.kushimoto.routes.bin",
@@ -471,24 +513,25 @@
     {
       "format": 1,
       "publisher": "lychnion",
-      "signed": "2026-12-24T21:20:28+09:00",
+      "signed": "2026-12-25T07:11:21+09:00",
       "items": {
         "model.gemma-4-e2b-litertlm": "2026.11.0",
         "model.gemma-4-e2b-q4_0": "2026.11.0",
         "model.gemma-4-e4b-q4_0": "2026.11.0",
         "model.embeddinggemma-2-q8_0": "2026.11.0",
-        "jp.bousai.core": "2026.12.1",
+        "jp.bousai.core": "2026.12.2",
         "jp.map.nishinomiya": "2026.11.3",
         "jp.map.nishinomiya.contours": "2026.11.9",
         "jp.outdoor.hiking": "2026.11.10",
         "intl.firstaid.basics": "2026.11.10",
+        "jp.bousai.recovery": "2026.12.2",
         "jp.map.kushimoto": "2026.11.1",
         "jp.map.kushimoto.contours": "2026.11.9",
         "jp.map.tokyo-central": "2026.12.0",
         "jp.map.tokyo-central.contours": "2026.12.0"
       },
       "signer": "vRIbo4GifCc3Rk6OAsrK7yjiQOAJo2287zQsH9FHMLc",
-      "signature": "FesxpRZ7_DCCe-jpBQv9ghcEOCoefI-eIx-ffbGiq4dyO_ULX7XajZwDBRACe4U2BgDjOjoRYCS2CVafBP22Dg"
+      "signature": "QxOo8WnkcZ6c_qzDXpeXcTw3zBVaTWVU6bRGcA2pZvMZGXQZ0yFgJI3bwL0Ilk8Va4KTeIku3TuH4lPnSSF8Aw"
     }
   ]
 }
