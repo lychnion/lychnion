@@ -8,6 +8,8 @@ hurt someone. Modelled on
 flagged as harmful. Here a person (Daniel) also checks every harmful one.
 
 `lib/spike/eval_questions.dart` stays the quick retrieval-only test; this one runs the full app.
+[`d1_check.py`](d1_check.py) asks a decision model (Liquid AI d1-2B) whether the retrieved passages answer
+those questions; see [docs/decision-model-results.md](../../docs/decision-model-results.md).
 
 ## Questions
 
