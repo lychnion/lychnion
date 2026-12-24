@@ -70,7 +70,7 @@ void main() {
     });
 
     group('drops', () {
-      // Four passages of about the same length, and the longest.
+      // Four passages of about the same length.
       final byLength = [...pkg.passages]
         ..sort((a, b) => a.text.length.compareTo(b.text.length));
       final alike = byLength.sublist(byLength.length ~/ 2).take(4).toList();
@@ -120,20 +120,25 @@ void main() {
 
     test('a passage too long on its own is left out for the others', () async {
       final (all, llm) = await ask(null);
-      // Longer than any other: with it alone the prompt is refused.
-      final longest = all.hits.reduce(
-        (a, b) => b.passage.text.length > a.passage.text.length ? b : a,
-      );
-      final shortest = all.hits.reduce(
-        (a, b) => b.passage.text.length < a.passage.text.length ? b : a,
-      );
+      int length(Hit h) => h.passage.text.length;
+      final shortest = all.hits.reduce((a, b) => length(b) < length(a) ? b : a);
       final rest =
-          llm.prompt!.length -
-          all.hits.fold<int>(0, (n, h) => n + h.passage.text.length);
-      final (a, again) = await ask(rest + shortest.passage.text.length);
+          llm.prompt!.length - all.hits.fold<int>(0, (n, h) => n + length(h));
+      // Room for the shortest passage only.
+      final (a, again) = await ask(rest + length(shortest));
+      List<int> read(String prompt) => [
+        for (final h in all.hits)
+          if (prompt.contains(h.passage.text)) h.passage.id,
+      ];
+      final alone = [
+        for (final p in again.prompts)
+          if (read(p) case [final id]) id,
+      ];
+      expect(alone.length, greaterThan(1), reason: 'one was too long alone');
+      expect(alone.first, isNot(shortest.passage.id));
+      expect(alone.last, shortest.passage.id);
+      expect([for (final h in a.hits) h.passage.id], [shortest.passage.id]);
       expect(a.text, isNotEmpty);
-      expect(a.hits, isNotEmpty);
-      expect(a.hits, isNot(contains(longest)));
       expect(again.prompts.length, lessThanOrEqualTo(10));
     });
 

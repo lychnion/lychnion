@@ -311,7 +311,8 @@ with valid citations.
 ## Engine update: flutter_edge_ai 2.6.0 against 2.9.3 (2026-12-24)
 
 flutter_edge_ai 2.9.3 with llamadart 0.30.0 (llama.cpp v1.1.1, was
-v0.8.0) and LiteRT-LM 0.20.2 (was 0.19). No app code changed. The Pixel 5a
+v0.8.0) and LiteRT-LM 0.20.2 (was 0.19). Except for the last point below,
+measured with the app code unchanged and a context of 4096 tokens. The Pixel 5a
 was no longer available, so **nothing here says how fast an old phone is
 now**. Measured on a MacBook Pro (M4 Max): old and new builds took turns,
 three runs each, three questions per run (`tsunami-wait-ja`,
@@ -333,10 +334,8 @@ Mac was not completely idle, so small differences mean nothing. Medians:
   the Mac after three answers was 1.2 to 1.7 GB before (median 1.3) and
   2.0 GB in all three new runs. On the Android emulator its resident
   memory went from 2.6 GB to 3.2–3.4 GB. It does not grow with more
-  questions (40 in a row). In a separate check on the Mac, a context of
-  2048 tokens (`LLM_CONTEXT=2048`) brought the peak from 2.4 GB down to
-  1.6 GB; the old version was at 1.7 GB there. Check this on a real 6 GB
-  phone before a release: Android may close the app sooner.
+  questions (40 in a row). This is why the context is now smaller (last
+  point).
 - **Answers** (the 40 questions of [tool/eval](../tool/eval/README.md), not
   judged): with llama.cpp all 40 are word for word the same, and search
   finds the same passages. With LiteRT-LM 13 are the same and 27 are worded
@@ -348,11 +347,22 @@ Mac was not completely idle, so small differences mean nothing. Medians:
 - **Android emulator** (API 36, arm64): the new build installs over the old
   app, finds the installed model and answers on LiteRT-LM; a GGUF model
   answers on llama.cpp.
+- **LiteRT-LM now gets a context of 2048 tokens** (prompt plus answer;
+  llama.cpp keeps 4096). On the Mac the app then peaks at 1.6 GB instead
+  of 2.4 GB, and stays at 1.5 to 1.6 GB. Of the 40 answers, 38 are word
+  for word the same as with 4096; the other two got a different fourth
+  passage, from newer search rules in the app, not from the context. The
+  longest prompt took 1258 tokens, the longest answer 75. A prompt that
+  leaves no room for a full answer (512 tokens) is asked again with fewer
+  passages: a question of about 1000 characters was answered from three
+  passages instead of four. If nothing fits, the app asks for a shorter
+  question. Not measured on a phone: no phone with 6 GB was available.
 
 Raw results: `spike-results/macos-engine-update-2026-12-24.jsonl` (speed
 and footprint of the three runs) and `tool/eval/results/2026-12-24/` (the
-40 answers). The emulator and 2048-token figures were read off the run and
-are not in these files. App at `223e0d2`; in the answer files, `dirty`
+40 answers; `mac-e2b-litert-new-2k` has the smaller context). The emulator
+figures and the memory with 2048 tokens were read off the run and are not in
+these files. App at `223e0d2`; in the answer files, `dirty`
 marks the runs with this update, whose version change was not committed
 yet.
 

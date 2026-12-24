@@ -62,7 +62,7 @@ final _preferredBackend = switch (_llmBackend) {
 const _llmContext = int.fromEnvironment('LLM_CONTEXT');
 
 /// The prompt does not fit the model's context together with the longest
-/// answer. The model has not read any of it, so the same question can be
+/// answer (or the question alone is too long for the search model). The model has not read any of it, so the same question can be
 /// asked again with less.
 class PromptTooLong implements Exception {
   const PromptTooLong(this.message);
