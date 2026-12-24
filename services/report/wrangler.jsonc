@@ -1,0 +1,17 @@
+{
+  "name": "lychnion-report",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-17",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "report.lychnion.com", "custom_domain": true }],
+  // Off: no request or report is kept in Workers Logs.
+  "observability": { "enabled": false },
+  "vars": { "REPORT_FROM": "reports@lychnion.com" },
+  // REPORT_TO (a verified destination address) is a secret: see README.md.
+  "send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["reports@lychnion.com"] }],
+  "ratelimits": [
+    { "name": "PER_SENDER", "namespace_id": "4301", "simple": { "limit": 5, "period": 60 } },
+    { "name": "OVERALL", "namespace_id": "4302", "simple": { "limit": 30, "period": 60 } }
+  ]
+}

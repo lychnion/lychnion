@@ -14,6 +14,9 @@ Checklist for an app release. Version rules:
 - [ ] Note any new format number (catalog, signed record, base protocol)
       in the changelog.
 - [ ] Bundled data: name the lychnion-data release in the changelog.
+- [ ] The privacy policy on lychnion.com matches what this version does
+      with data, and "Report this answer" arrives by email
+      ([services/report](../services/report/README.md)).
 - [ ] CI is green. Merge the pull request.
 
 ## 2. Build from the merged commit

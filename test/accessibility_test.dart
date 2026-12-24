@@ -14,6 +14,7 @@ import 'package:lychnion/knowledge/grounded_answer.dart';
 import 'package:lychnion/knowledge/knowledge_package.dart';
 import 'package:lychnion/knowledge/retriever.dart';
 import 'package:lychnion/l10n/app_localizations.dart';
+import 'package:lychnion/report/report_sheet.dart';
 import 'package:lychnion/ui/answer_card.dart';
 import 'package:lychnion/ui/ask_view.dart';
 import 'package:lychnion/ui/first_steps.dart';
@@ -77,6 +78,9 @@ void main() {
       body: ListView(
         children: [AnswerCard(answer: answer(), grounded: true, done: true)],
       ),
+    ),
+    'report': () => Scaffold(
+      body: ReportSheet(answer: answer(), shownText: '津波は何度も来ます。'),
     ),
     'help list': () => HelpScreen(book: book),
     'help topic': () => HelpScreen(book: book, topic: 'help-05-base'),

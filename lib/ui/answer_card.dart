@@ -15,6 +15,7 @@ import '../map/hazard_detect.dart';
 import '../map/map_labels.dart';
 import '../map/map_screen.dart' show noSiteWarning;
 import '../map/map_state.dart';
+import '../report/report_sheet.dart';
 import 'answer_text.dart';
 import 'source_label_text.dart';
 import 'source_link.dart';
@@ -195,6 +196,19 @@ class AnswerCard extends StatelessWidget {
                     numbers: sources,
                     labelOf: _labelOf,
                     onTap: () => _showSources(context, sources),
+                  ),
+                if (done && _shownText.isNotEmpty)
+                  TextButton.icon(
+                    style: TextButton.styleFrom(
+                      padding: EdgeInsets.zero,
+                      minimumSize: const Size(48, 48),
+                      foregroundColor: scheme.onSurfaceVariant,
+                      textStyle: theme.textTheme.bodySmall,
+                    ),
+                    icon: const Icon(Icons.flag_outlined, size: 18),
+                    label: Text(l.reportAnswer),
+                    onPressed: () =>
+                        ReportSheet.open(context, answer, _shownText),
                   ),
                 if (showStats && s != null)
                   Padding(

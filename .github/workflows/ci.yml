@@ -88,6 +88,18 @@ jobs:
       - run: dart analyze --fatal-infos
       - run: dart test
 
+  report-relay:
+    name: Report relay (test)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # No dependencies: Node comes with the runner.
+      - run: node --test
+        working-directory: services/report
+
   node-package:
     name: lychnion_node (analyze, test)
     runs-on: ubuntu-latest
