@@ -16,8 +16,8 @@ import 'package:material_ui/material_ui.dart';
 
 const _url = 'http://192.168.1.20:8642';
 
-Widget _app(Widget child) => MaterialApp(
-  locale: const Locale('en'),
+Widget _app(Widget child, {String lang = 'en'}) => MaterialApp(
+  locale: Locale(lang),
   localizationsDelegates: appTextDelegates,
   supportedLocales: AppLocalizations.supportedLocales,
   home: Scaffold(body: child),
@@ -105,6 +105,32 @@ void main() {
       });
       expect(answers.single, (trust: false));
     });
+
+    for (final (lang, body, foundOnly) in [
+      (
+        'ja',
+        'ベース（192.168.1.20:8642）が質問に答え、最新の情報を共有します。'
+            'いま居る場所のコードだけを読み取ってください。',
+        '同じ名前とアドレス',
+      ),
+      (
+        'en',
+        'The base (192.168.1.20:8642) will answer your questions and share '
+            'current information. Only connect to a base where you are.',
+        'this name and address',
+      ),
+    ]) {
+      testWidgets('a scanned code or a link keeps its own text ($lang)', (
+        t,
+      ) async {
+        final link = BaseLink(_url, name: 'Hall', key: base.publicKeyText);
+        await t.pumpWidget(_app(_Asker(link, (_) {}), lang: lang));
+        await t.tap(find.text('open'));
+        await t.pumpAndSettle();
+        expect(find.text(body), findsOneWidget);
+        expect(find.textContaining(foundOnly), findsNothing);
+      });
+    }
   });
 
   testWidgets('a pinned key that is not trusted can be compared in '

@@ -885,6 +885,11 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String baseConnectFoundBody(String address) {
+    return 'ベース（$address）が質問に答え、最新の情報を共有します。ベースの画面に同じ名前とアドレスが表示されているか、確かめてください。';
+  }
+
+  @override
   String get baseConnect => '接続';
 
   @override
