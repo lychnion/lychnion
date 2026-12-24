@@ -44,7 +44,7 @@ CSS = """
 @font-face { font-family: Sheet; font-weight: 700; src: url("%(bold)s"); }
 @page { size: A4; margin: 0; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
-body { width: 210mm; padding: 9mm 11mm 7mm; color: #000; background: #fff;
+body { width: 210mm; padding: 8mm 11mm 6mm; color: #000; background: #fff;
        font: 400 %(size)s/%(leading)s Sheet; line-break: strict; }
 h1 { font-size: 19pt; line-height: 1.2; margin-bottom: 1.2mm; }
 h2 { font-size: 12.5pt; line-height: 1.25; margin: 1.8mm 0 .6mm;
@@ -53,14 +53,14 @@ ol, ul { padding-left: 6mm; }
 li { margin-bottom: .4mm; }
 li::marker { font-weight: 700; }
 b { font-weight: 700; }
-span { white-space: nowrap; }
+b, span { white-space: nowrap; }
 .fill { border: .6mm solid #000; padding: 1.2mm 2mm; margin-top: 1.5mm; }
 .fill h2 { border: 0; margin: 0 0 1mm; padding: 0; }
 .boxes { display: flex; gap: 3mm; margin-bottom: 1.2mm; }
-.boxes div { flex: 1; height: 15mm; border: .3mm solid #000; padding: .8mm 1.5mm;
+.boxes div { flex: 1; height: 14mm; border: .3mm solid #000; padding: .8mm 1.5mm;
              font-size: 9.5pt; line-height: 1.2; }
 """
-SIZES = {"ja": ("10.7pt", "1.4"), "en": ("10.6pt", "1.32")}
+SIZES = {"ja": ("10.5pt", "1.4"), "en": ("10.5pt", "1.32")}
 
 
 def source_hash(src):
@@ -69,7 +69,7 @@ def source_hash(src):
 
 # The menu button. Drawn, since the sheet's font has no such character and
 # Chrome would embed a system font instead.
-DOTS = ('<svg width=".5em" height="1em" viewBox="0 0 8 16" style="vertical-align:-.15em">'
+DOTS = ('<svg width=".5em" height="1em" viewBox="0 0 8 16" role="img" aria-label="menu" style="vertical-align:-.15em">'
         '<circle cx="4" cy="3" r="1.6"/><circle cx="4" cy="8" r="1.6"/><circle cx="4" cy="13" r="1.6"/></svg>')
 
 
@@ -130,13 +130,15 @@ def chrome():
 
 
 def build(lang, src, out):
-    with tempfile.TemporaryDirectory() as tmp:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         page_file, pdf = Path(tmp, "sheet.html"), Path(tmp, "sheet.pdf")
         page_file.write_text(page(lang, src), encoding="utf-8")
-        subprocess.run(
+        run = subprocess.run(
             [chrome(), "--headless", "--disable-gpu", f"--user-data-dir={tmp}/profile",
              "--no-first-run", "--no-pdf-header-footer", f"--print-to-pdf={pdf}", page_file.as_uri()],
-            check=True, capture_output=True, timeout=120)
+            capture_output=True, text=True, timeout=120)
+        if run.returncode or not pdf.exists():
+            sys.exit(f"{lang}: Chrome wrote no PDF (exit {run.returncode}):\n{run.stderr[-2000:]}")
         data = pdf.read_bytes()
     pages = len(re.findall(rb"/Type\s*/Page\b", data))
     if pages != 1:

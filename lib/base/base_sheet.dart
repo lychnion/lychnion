@@ -60,7 +60,7 @@ class BaseSheetTile extends StatelessWidget {
       trailing: isDesktop
           ? IconButton(
               tooltip: l.baseSheetSave,
-              icon: const Icon(Icons.print_outlined),
+              icon: const Icon(Icons.picture_as_pdf_outlined),
               onPressed: () => _save(context),
             )
           : const Icon(Icons.chevron_right_rounded),

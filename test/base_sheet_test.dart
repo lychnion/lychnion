@@ -114,11 +114,15 @@ void main() {
       final out = File('${dir.path}/sheet.pdf');
 
       Future<void> save() async {
-        await t.runAsync(() async {
-          await t.tap(find.byTooltip(l.baseSheetSave));
-          await Future<void>.delayed(const Duration(milliseconds: 300));
-        });
-        await t.pump();
+        // Real file work: wait until the message shows (none on cancel).
+        await t.runAsync(() => t.tap(find.byTooltip(l.baseSheetSave)));
+        for (var i = 0; i < (files.path == null ? 3 : 100); i++) {
+          await t.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 50)),
+          );
+          await t.pump();
+          if (find.byType(SnackBar).evaluate().isNotEmpty) break;
+        }
       }
 
       await t.pumpWidget(app(const Scaffold(body: BaseSheetTile()), lang));
