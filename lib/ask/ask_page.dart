@@ -438,7 +438,7 @@ class _AskPageState extends _AskPageBase
       _log({'event': 'answer', ...entry.toJson()});
       _sayAnswerReady(entry);
     } catch (e) {
-      entry.text += '\n[error: $e]';
+      entry.text += '$answerErrorMark$e]';
       _sayAnswerFailed(entry);
     } finally {
       setState(() => _answering = false);

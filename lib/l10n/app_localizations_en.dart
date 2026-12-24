@@ -2139,4 +2139,86 @@ class AppLocalizationsEn extends AppLocalizations {
   String downloadsQuiet(String app, String date) {
     return 'The latest news from $app on this device is from $date. Connect to check for updates when you can.';
   }
+
+  @override
+  String get reportAnswer => 'Report this answer';
+
+  @override
+  String get reportTitle => 'Report an answer';
+
+  @override
+  String get reportWhat => 'What is wrong with it?';
+
+  @override
+  String get reportHarmful => 'Harmful or offensive';
+
+  @override
+  String get reportWrong => 'Wrong or dangerous advice';
+
+  @override
+  String get reportOther => 'Something else';
+
+  @override
+  String get reportComment => 'Comment (optional)';
+
+  @override
+  String get reportCommentHint =>
+      'Do not write names, addresses or other private details.';
+
+  @override
+  String get reportWithQuestion => 'Include my question';
+
+  @override
+  String get reportWithQuestionHint => 'It helps us find the cause.';
+
+  @override
+  String get reportPreview => 'This will be sent, with your choice and comment';
+
+  @override
+  String get reportQuestionLabel => 'Question';
+
+  @override
+  String get reportAnswerLabel => 'Answer';
+
+  @override
+  String get reportAlso =>
+      'Also: the app version, the language, the type of device (such as Android), and whether a base answered.';
+
+  @override
+  String get reportHow =>
+      'The report goes over the internet by email to the people who run Lychnion. It does not hold your name or contact details, so we cannot reply. Our server sees your IP address while it passes the report on; the email does not hold it.';
+
+  @override
+  String get reportSend => 'Send';
+
+  @override
+  String get reportSending => 'Sending…';
+
+  @override
+  String get reportSendingHint =>
+      'If you close this now, the report may still arrive.';
+
+  @override
+  String get reportRefused =>
+      'The report was not sent. Please try again in a few minutes.';
+
+  @override
+  String get reportSent => 'Thank you. Your report was sent.';
+
+  @override
+  String get reportOffline =>
+      'Could not connect, so the report was not sent. The answer stays in the “Ask” tab, so you can report it later.';
+
+  @override
+  String get reportFailed =>
+      'It is not certain that the report arrived. Please try again later.';
+
+  @override
+  String get privacyPolicy => 'Privacy policy';
+
+  @override
+  String get privacyPolicyHint => 'Opens in the browser';
+
+  @override
+  String get close => 'Close';
 }

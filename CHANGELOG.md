@@ -71,6 +71,13 @@ here should be relied on alone in an emergency. Source only; build it as
   desktop app runs the same check before it signs a guide.
 - **Help inside the app**, in Japanese and English, readable and
   searchable without the AI; the AI also answers questions about the app.
+- **Report an answer.** "Report this answer" under each answer sends it to
+  the maintainers without leaving the app. The user sees everything
+  first; the question goes along only when they include it. No name,
+  contact details or ID. Reports pass through a small relay
+  ([services/report](services/report/README.md)) that emails them and
+  stores nothing. Settings links to the
+  [privacy policy](https://lychnion.com/privacy/).
 - **Settings and About:** language, region, mobile data, sharing on the
   local network, app and data versions.
 - Signed Android release builds (`tool/build_release.sh`).

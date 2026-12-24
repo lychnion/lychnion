@@ -81,6 +81,10 @@ const _texts = <String, AnswerTexts>{
   ),
 };
 
+/// Starts the technical note added to an answer that broke off. It is not
+/// the AI's text and can hold a file path, so reports leave it out.
+const answerErrorMark = '\n[error: ';
+
 /// What the app shows for one question.
 class GroundedAnswer {
   /// [lang] when already known (from a base computer); otherwise from
