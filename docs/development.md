@@ -115,4 +115,5 @@ colours, icons) follows the Lychnion brand canvas.
   the common Japanese characters; Lexend for the wordmark; Zen Maru
   Gothic for リクニオン.
 - Region boundaries: `tool/build_regions.py`.
-- Built-in help package: `tool/build_help.py`.
+- Built-in help package: `tool/build_help.py`; the sheet to print for
+  shelter staff: `tool/build_base_sheet.py`.

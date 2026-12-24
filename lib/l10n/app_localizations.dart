@@ -1575,6 +1575,18 @@ abstract class AppLocalizations {
   /// **'Phones show this code. People compare it before they trust this base\'s notices:'**
   String get baseKeyCodeOnBase;
 
+  /// No description provided for @baseSheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Base setup sheet for shelter staff'**
+  String get baseSheet;
+
+  /// No description provided for @baseSheetSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save the sheet as a PDF to print'**
+  String get baseSheetSave;
+
   /// No description provided for @baseTrustedTitle.
   ///
   /// In en, this message translates to:

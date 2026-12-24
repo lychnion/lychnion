@@ -952,6 +952,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'Phones show this code. People compare it before they trust this base\'s notices:';
 
   @override
+  String get baseSheet => 'Base setup sheet for shelter staff';
+
+  @override
+  String get baseSheetSave => 'Save the sheet as a PDF to print';
+
+  @override
   String get baseTrustedTitle => 'Trusted bases';
 
   @override

@@ -919,6 +919,12 @@ class AppLocalizationsJa extends AppLocalizations {
       'スマートフォンにはこのコードが表示されます。このベースのお知らせを信頼する前に見比べてもらいます：';
 
   @override
+  String get baseSheet => '避難所スタッフ用 ベースの始め方';
+
+  @override
+  String get baseSheetSave => '印刷用の PDF を保存';
+
+  @override
   String get baseTrustedTitle => '信頼しているベース';
 
   @override

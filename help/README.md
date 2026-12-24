@@ -37,3 +37,20 @@ help/en/<nn>-<topic>.md    English, same topics and order
 | 07 | Publishers and catalogs |
 | 08 | Privacy: what stays on this device |
 | 09 | When something does not work |
+| 10 | Base setup sheet for shelter staff (also a PDF to print) |
+
+## The sheet to print
+
+`10-base-sheet.md` is also one printed A4 page:
+[base-sheet-ja.pdf](../assets/help/base-sheet-ja.pdf) and
+[base-sheet-en.pdf](../assets/help/base-sheet-en.pdf). After changing the
+text, run both tools and look at the pages:
+
+```bash
+python3 -I tool/build_help.py
+python3 -I tool/build_base_sheet.py   # needs Google Chrome or Chromium
+```
+
+The first section is the introduction, the last one the boxes to fill in
+by hand. Put only names from the app in quotes (「」 in Japanese): a test
+checks each against `lib/l10n/*.arb`.

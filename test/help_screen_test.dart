@@ -17,7 +17,7 @@ void main() {
   );
 
   test('every topic has its title and sections in both languages', () {
-    expect(book.topics, hasLength(9));
+    expect(book.topics, hasLength(10));
     for (final t in book.topics) {
       expect(t.titles.keys, containsAll(['ja', 'en']), reason: t.id);
       expect(t.sections, isNotEmpty, reason: t.id);
