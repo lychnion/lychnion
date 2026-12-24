@@ -84,34 +84,35 @@ class _ConfirmBaseDialogState extends State<_ConfirmBaseDialog> {
     return AlertDialog(
       icon: const Icon(Icons.cell_tower_rounded),
       title: Text(l.baseConnectTo(link.name ?? l.baseThisBase)),
-      content: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (widget.found) ...[
-              Text(l.baseConnectFoundBody(address)),
-              const SizedBox(height: 12),
-              Text(l.baseScanToTrust),
-            ] else
-              Text(l.baseConnectBody(address)),
-            if (code != null) ...[
-              const SizedBox(height: 16),
-              Text(l.baseKeyCodeLabel),
-              const SizedBox(height: 4),
-              BaseKeyCodeText(code),
-              const SizedBox(height: 8),
-              CheckboxListTile(
-                value: _trust,
-                onChanged: (v) => setState(() => _trust = v ?? false),
-                contentPadding: EdgeInsets.zero,
-                controlAffinity: ListTileControlAffinity.leading,
-                title: Text(l.baseTrustCodeMatches),
-                subtitle: Text(l.baseTrustCodeHint),
-              ),
-            ],
+      // The title scrolls too: a long name or large text would push the
+      // buttons off a small screen.
+      scrollable: true,
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (widget.found) ...[
+            Text(l.baseConnectFoundBody(address)),
+            const SizedBox(height: 12),
+            Text(l.baseScanToTrust),
+          ] else
+            Text(l.baseConnectBody(address)),
+          if (code != null) ...[
+            const SizedBox(height: 16),
+            Text(l.baseKeyCodeLabel),
+            const SizedBox(height: 4),
+            BaseKeyCodeText(code),
+            const SizedBox(height: 8),
+            CheckboxListTile(
+              value: _trust,
+              onChanged: (v) => setState(() => _trust = v ?? false),
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              title: Text(l.baseTrustCodeMatches),
+              subtitle: Text(l.baseTrustCodeHint),
+            ),
           ],
-        ),
+        ],
       ),
       actions: [
         TextButton(
