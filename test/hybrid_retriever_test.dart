@@ -252,6 +252,14 @@ void main() {
         await r.index();
         expect(await r.search('出血を止めるには？', lang: 'ja'), isNotEmpty);
       });
+
+      test('nor does a folder that cannot be made', () async {
+        // A file stands where the folder should go.
+        File('${dir.path}/packages').writeAsStringSync('');
+        final r = HybridRetriever(guides(1), _FakeEmbedder([1, 0]));
+        await r.index();
+        expect(await r.search('出血を止めるには？', lang: 'ja'), isNotEmpty);
+      });
     });
   });
 

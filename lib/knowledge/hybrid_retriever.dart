@@ -16,7 +16,8 @@ import 'retriever.dart';
 /// `<ids>-<versions>-<key>.vectors.json`, which lychnion-data's
 /// tool/split_vectors.py reads. The ids and versions of all installed
 /// packages are joined in it, so with many packages it would pass the 255
-/// bytes a file system allows: a long one becomes its SHA-256.
+/// bytes a file system allows: a long one becomes its SHA-256 (which that
+/// tool cannot split, so make vectors with few packages installed).
 @visibleForTesting
 String vectorCacheName(String id, String version, String key) {
   final name = '$id-$version-$key';
@@ -152,7 +153,6 @@ class HybridRetriever {
     final dir = Directory(
       '${(await getApplicationSupportDirectory()).path}/packages',
     );
-    await dir.create(recursive: true);
     final cache = File(
       '${dir.path}/${vectorCacheName(package.id, package.version, key)}',
     );
@@ -173,9 +173,16 @@ class HybridRetriever {
     // Only a cache: without it (no space left, say) the app still answers,
     // and makes the vectors again at the next start.
     try {
+      await dir.create(recursive: true);
       await cache.writeAsString(jsonEncode(vectors));
     } on FileSystemException catch (e) {
       debugPrint('vectors cache not written: $e');
+      // Half a file would only take up space.
+      try {
+        await cache.delete();
+      } on FileSystemException {
+        // Nothing was written.
+      }
     }
     return vectors;
   }
