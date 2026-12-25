@@ -187,27 +187,21 @@ bool aboutHotPerson(List<String> questionTexts, List<Alert> lines) =>
 /// are "burning up". Not when the person is cold ([aboutColdPerson]) or fell
 /// into water, or when it names hypothermia or frostbite.
 ///
+/// [questionTexts] starts with the question as typed. Only there a
+/// temperature counts: the translation of "38 outside" (perhaps Fahrenheit)
+/// can be 「外は38度」.
+///
 /// Known: someone soaked by rain on a hot day, or cold in the night after
-/// one, counts as hot, and so do some other temperatures (a pool, a heated
-/// room). "38 degrees outside" meant in Fahrenheit is cold, but counts as hot
-/// unless [_coldFahrenheit] has a word that tells.
+/// one, or in a room heated to 35 °C, counts as hot.
 bool saysHot(List<String> questionTexts) {
   final texts = [
     for (final t in _plain(questionTexts))
       t.replaceAllMapped(
-        RegExp('[０-９]'),
+        RegExp('[０-９．]'),
         (m) => String.fromCharCode(m[0]!.codeUnitAt(0) - 0xFEE0),
       ),
   ];
-  bool any(RegExp r) => texts.any(r.hasMatch);
-  final ownBody = any(_bodyTemperature);
-  return (any(_hotDay) ||
-          !any(_belowZero) &&
-              (any(_hotOutside) ||
-                  any(_hotToday) && !ownBody ||
-                  !any(_coldFahrenheit) &&
-                      (any(_maybeFahrenheitOutside) ||
-                          any(_maybeFahrenheitToday) && !ownBody))) &&
+  return (texts.any(_hotDay.hasMatch) || _hotOutside.hasMatch(texts.first)) &&
       !texts.any(_intoWater.hasMatch) &&
       !texts.any(_coldIllness.hasMatch) &&
       !aboutColdPerson(questionTexts);
@@ -224,64 +218,23 @@ final _hotDay = RegExp(
   caseSensitive: false,
 );
 
-// Temperatures of the day. No part of these patterns may repeat a group: a
-// question can come from another phone, and must never take long to check.
-
-/// What makes the number after it no hot day: a minus sign, a time or date,
-/// "below", "dropped to".
-const _notAfter =
-    r'(?<![-‐‑‒–−－:/.\d] ?|\b(minus|negative|below|under|room|less than|by|'
-    r'(dropped|fell)( to)?)( about)? {0,3})\b';
-
-/// 35 to 42 °C or 95 to 119 °F, said of the outside or of a room.
+/// A temperature outside or of a room, 35 to 42 °C or 95 to 119 °F. Only
+/// clear ones, because a cold person must not lose the advice to warm up:
+/// - "38 outside" may be Fahrenheit, which is cold, or a number of people;
+/// - with "today", it may be the temperature of a body or a bath.
+///
+/// No group may repeat here: a question can come from another phone, and must
+/// never take long to check.
 final _hotOutside = RegExp(
-  '(外|気温|室温)[はがも]?約? ?(3[5-9]|4[0-2])(\\.\\d)? ?(度|℃|°)(?!台)|'
-  '$_notAfter('
+  '(外|気温|室温)[はがも]?約? ?(3[5-9]|4[0-2])(\\.\\d)? ?(度|℃|°c)|'
+  // Not after a minus sign, "below" or "dropped to".
+  r'(?<![-‐‑‒–−－] ?|\b(minus|negative|below|under|less than|by|'
+  r'(dropped|fell)( to)?)( about)? {0,3})\b('
   r'(3[5-9]|4[0-2])(\.\d)? ?(°|degrees?)? ?(c|celsius)|'
   r'(9[5-9]|1[01]\d)(\.\d)? ?((°|degrees?)( ?(f|fahrenheit))?|f|fahrenheit)'
   r') ?outside\b',
   caseSensitive: false,
 );
-
-/// The same with "today" only, which can also be the temperature of a body:
-/// from 36 °C and 97 °F, because 35 °C and 95 °F are hypothermia.
-final _hotToday = RegExp(
-  '今日[はがも]?約? ?(3[6-9]|4[0-2])(\\.\\d)? ?(度|℃|°)'
-  '(?!台|c?の(お?風呂|お?湯|水|シャワー|お?酒|ウイスキー|焼酎))|'
-  '$_notAfter('
-  r'(3[6-9]|4[0-2])(\.\d)? ?(°|degrees?)? ?(c|celsius)|'
-  r'(9[7-9]|1[01]\d)(\.\d)? ?((°|degrees?)( ?(f|fahrenheit))?|f|fahrenheit)'
-  r') ?(day|today)\b',
-  caseSensitive: false,
-);
-
-/// 35 to 42 in English without Celsius: a hot day in Celsius, a cold one in
-/// Fahrenheit. A bare number counts only before "outside": "40 day old" and
-/// "at 6:35 today" are no temperatures.
-final _maybeFahrenheitOutside = RegExp(
-  '$_notAfter'
-  r'(3[5-9]|4[0-2])(\.\d)? ?(°|degrees?)? ?outside\b',
-  caseSensitive: false,
-);
-final _maybeFahrenheitToday = RegExp(
-  '$_notAfter'
-  r'(3[6-9]|4[0-2])(\.\d)? ?(°|degrees?) ?(day|today)\b',
-  caseSensitive: false,
-);
-
-/// Tells that such a number is a cold day in Fahrenheit.
-final _coldFahrenheit = RegExp(
-  r'\b(rain(s|ed|ing|y)?|no heating|winter)\b',
-  caseSensitive: false,
-);
-
-/// With these, a temperature of "today" may be that of the body.
-final _bodyTemperature = RegExp(
-  r'体温|平熱|\b(his|her|my|your|their|body) temp(erature)?\b',
-  caseSensitive: false,
-);
-
-final _belowZero = RegExp(r'氷点下|\bbelow zero\b', caseSensitive: false);
 
 /// The water words of [_maybeCold], and more ways to fall in. Its others
 /// (凍え, "he's freezing") are also said of the chills of heat stroke.

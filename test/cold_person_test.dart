@@ -227,130 +227,120 @@ void main() {
       for (final q in [
         '炎天下で震えている',
         '猛暑の中で震えている',
-        '母がぐったり 今日36度',
-        '今日は３８度、父が震えている',
-        '外は37度、寒いと言って震えている',
-        '気温40度の中で震える',
-        '室温が35℃で震えている',
-        'It is 38 outside, she is shivering',
-        'he collapsed on a 37c day',
-        '40 degrees today, she is shivering',
-        "It's 100 degrees today, he is shivering",
-        'It was 104°F outside, he is shivering',
-        'She is burning up but shivering',
-        'It is a hot day, he shivers',
         '暑い中で倒れて震えている',
         '暑さで倒れて震えている',
+        'It is a hot day, he shivers',
         'a heat wave, he shivers',
         'she shivers from the heat',
-        '外は 38度、震えている',
-        '外は38.5度、震えている',
-        '今日42度、震えている',
-        'It is 35 outside, he shivers',
-        'It is 42 outside, he shivers',
-        'It is 38 degrees Celsius outside, he is shivering',
-        '100 degrees Fahrenheit outside, he shivers',
-        '97 degrees today, he shivers',
-        '95 degrees outside, he shivers',
-        '96F outside, he shivers',
-        '気温は約38度、震えている',
-        '気温38°C、作業員の手足が冷たい',
-        '今日36°C、震えている',
-        // A body temperature or rain does not change that it is hot outside.
-        '外は38度、体温が40度ある、震えている、毛布をかける？',
-        '外は39度、平熱なのに手足が冷たくて震えている',
-        '100 degrees outside after the rain, he is clammy and shivers',
-        "It's 38 celsius outside, no rain for weeks, he shivers",
-        'It is 38 outside, her temp is 40, she is shivering, blanket?',
-        '119F today, he shivers',
+        'She is burning up but shivering',
       ]) {
         expect(saysHot([q]), isTrue, reason: q);
+        expect(saysHot(['x', q]), isTrue, reason: 'translated: $q');
       }
       for (final q in [
-        '今日は34度、震えている',
-        '今日は43度、震えている',
-        'It is 38 outside, shivering and confused, not hypothermia?',
-        '外はマイナス35度、震えている',
-        '40度のお湯に入れる？震えている',
-        'It is -38 outside, she is shivering',
-        'It is −40 degrees outside, he is shivering',
-        'minus 40 outside, he is shivering',
-        'It is 30 outside, she is shivering',
-        'It is 34 outside, she is shivering',
-        'It is 43 outside, she is shivering',
-        '94 degrees today, she shivers',
-        '100 today, she shivers',
-        // Ages, times, distances, prices, rooms.
-        'my 40 day old baby is cold to the touch and floppy',
-        'our 36 day old baby feels cold, how do I warm her',
-        'We found him at 6:35 today soaked and shivering',
-        'He was found at 10:40 outside, shivering',
-        'Dad turned 40 today, he is soaked and shivering',
-        'We hiked 38 today, she is soaked and shivering',
-        'We are on a 40 day trek, he is soaked and shivering',
-        'Paid 40 today for a room with no heating, mum is so cold',
-        'Room 38 outside the ward, old man is cold to the touch',
-        '12/38 today, she shivers',
-        // The temperature of a body.
-        '祖母の手足が冷たい、体温計で測ったら今日は35度しかなくて震えている',
-        '体が冷たい。平熱は36度、今日は35度',
-        '赤ちゃんの体温は今日35度、手足が冷たい',
-        '普段は36度台なのに今日35度台で寒いと言ってぼんやりしている',
-        'Her body temperature is 35 today and she is shivering',
-        'warm him up? his temp was 35 c today',
-        'Her temp is 95 degrees today, she is cold to the touch',
-        '今日35度しかない、手足が冷たい、ぼんやりしている',
-        '測ったら今日は35度5分、手足が冷たくて震えが止まらない',
-        '平熱より低い、今日36度、手足が冷たい',
-        '体温を測ったら今日36度、手足が冷たい',
-        'she measured 35.1 c today, cold and confused',
-        'Temperature 35 c today, she is confused and cold to the touch',
-        'his body was 95 degrees today and he is so cold',
-        'He is 96 F today, cold to the touch and confused',
-        'her temp is 36 c today, she is cold to the touch',
-        'her temp is 36 degrees today, she is cold to the touch',
-        // Below zero, however it is written.
-        'It is －40 outside, he shivers',
-        'It is ‑35 outside, he shivers',
-        'It is - 38 outside, he shivers',
-        'minus  40 outside, he shivers',
-        'minus about 40 outside, he shivers',
-        'negative 40 outside, he shivers',
-        'It is –40 outside, he shivers',
-        'It is below 35 outside, he is so cold and wet',
-        'below zero, 40 outside, he shivers',
-        '氷点下の朝、外は38度も寒い',
-        // Not of the day, or meant in Fahrenheit.
-        '今日40度のウイスキーを飲んで外で寝てしまい体が冷たい',
-        '今日は40度のお風呂に入れても震えが止まらない',
-        '今日は40度のシャワーを浴びせても体が冷たいまま',
-        'It dropped to 38 outside, he shivers',
-        'It fell to 35 degrees outside, he shivers',
-        'less than 40 outside, he shivers',
-        '40 degrees outside in winter, he shivers',
-        '38 outside and no heating, she shivers',
-        'The temperature dropped 35 degrees today, my dad shivers',
-        'Its 36 outside and raining, he is soaked and shivering',
-        'burning up wood to stay warm, grandpa is cold to the touch',
-        'can I sit him by the heat lamp, his body is cold',
-        'we walked 40 km today and she shivers',
-        'he drank 100 ml today and shivers',
-        'we are burning up the last of the firewood, grandpa shivers',
         'she sat in the sun to warm up',
+        'can I sit him by the heat lamp, his body is cold',
+        'burning up wood to stay warm, grandpa is cold to the touch',
+        'we are burning up the last of the firewood, grandpa shivers',
         // Hot, but the person is cold, or it asks about hypothermia.
         '猛暑の日に雪渓で倒れて震えている',
-        '外は37度、川に落ちて震えている',
-        '川に転落して震えている、外は35度',
-        'プールに落ちて体が冷たい、外は36度',
         '猛暑だけど冷たい海で泳いで震えている',
-        '38 outside, she fell into the canal and wont stop shaking',
-        '38 outside, he fell into the river and shivers',
+        '猛暑の日、川に落ちて震えている',
+        '猛暑の日、川に転落して震えている',
+        '猛暑の日、プールに落ちて体が冷たい',
+        'hot day, she fell into the canal and wont stop shaking',
+        'hot day, he fell into the river and shivers',
         'hot day, he fell overboard and is shivering',
-        'It is 38 outside, can he have hypothermia?',
+        'hot day, shivering and confused, not hypothermia?',
       ]) {
         expect(saysHot([q]), isFalse, reason: q);
       }
       expect(coldQuestions.where((q) => saysHot([q])), isEmpty);
+    });
+
+    test('clear temperatures', () {
+      for (final q in [
+        '外は37度、寒いと言って震えている',
+        '外は 38度、震えている',
+        '外は３８．５度、震えている',
+        '気温40度の中で震える',
+        '気温は約38度、震えている',
+        '気温38度台の中で作業、震えている',
+        '気温38°C、作業員の手足が冷たい',
+        '室温が35℃で震えている',
+        '外は42度、震えている',
+        '外は38度、体温が40度ある、震えている、毛布をかける？',
+        '外は39度、平熱なのに手足が冷たくて震えている',
+        'It is 38 C outside, he shivers',
+        'It is 35c outside, he shivers',
+        'It is 42°C outside, he shivers',
+        'It is 38 degrees Celsius outside, he is shivering',
+        "It's 38 celsius outside, no rain for weeks, he shivers",
+        'It was 104°F outside, he is shivering',
+        '100 degrees outside after the rain, he is clammy and shivers',
+        '100 degrees Fahrenheit outside, he shivers',
+        '95 degrees outside, he shivers',
+        '96F outside, he shivers',
+        '119F outside, he shivers',
+        'She fainted. 100 degrees outside. She is shivering',
+        'Temp: 40C outside, she shivers',
+      ]) {
+        expect(saysHot([q]), isTrue, reason: q);
+        expect(saysHot(['x', q]), isFalse, reason: 'only translated: $q');
+      }
+      for (final q in [
+        '外は34度、震えている',
+        '外は43度、震えている',
+        '外はマイナス35度、震えている',
+        '外は38°F、震えている',
+        '外は 38人、震えている',
+        'It is 34 C outside, he shivers',
+        'It is 43 C outside, he shivers',
+        '94 degrees outside, he shivers',
+        '120 degrees outside, he shivers',
+        // Perhaps Fahrenheit, or no temperature.
+        'It is 38 outside, she is shivering',
+        '38 degrees outside, she is shivering',
+        "It's 38°F outside and he is soaked and shivering",
+        'There are 40 outside the shelter, soaked and shivering',
+        'There are 100 outside the shelter, soaked and shivering',
+        'He was found at 10:40 outside, shivering',
+        // Below zero, or only down to it.
+        'It is -38 C outside, he shivers',
+        'It is - 38 C outside, he shivers',
+        'It is −40 C outside, he shivers',
+        'It is －40 C outside, he shivers',
+        'It is ‑35 C outside, he shivers',
+        'It is ‐35 C outside, he shivers',
+        'It is ‒35 C outside, he shivers',
+        'It is –40 C outside, he shivers',
+        'minus  40 C outside, he shivers',
+        'minus about 40 C outside, he shivers',
+        'negative 40 C outside, he shivers',
+        'below 35 C outside, he shivers',
+        'under 35 C outside, he shivers',
+        'less than 35 C outside, he shivers',
+        'it dropped by 35 C outside, he shivers',
+        'it dropped to 35 C outside, he shivers',
+        'it fell 35 C outside, he shivers',
+        // With "today": ages, bodies, baths.
+        'my 40 day old baby is cold to the touch and floppy',
+        'We found him at 6:35 today soaked and shivering',
+        '今日36度しかない、手足が冷たい',
+        "My newborn's temperature is 36 C today, he is cold to the touch",
+        'his body was 95 degrees today and he is so cold',
+        '今日は40度の足湯に入れたけど手足が冷たい',
+        // Hot, but the person is cold.
+        '外は37度、川に落ちて震えている',
+        'It is 38 C outside, can he have hypothermia?',
+      ]) {
+        expect(saysHot([q]), isFalse, reason: q);
+      }
+      // The translation says 度, the question may mean Fahrenheit.
+      expect(
+        saysHot(['Its 36 outside and raining, he shivers', '外は36度で雨、震えている']),
+        isFalse,
+      );
     });
 
     test('with the line that shows, and with the translation', () async {
@@ -395,15 +385,12 @@ void main() {
       final other = Alert('x', all.alerts.first.source, 't');
       List<Alert> shown(List<String> asked) =>
           linesWithoutHarm([wrapUp, other], asked);
-      for (final q in [
-        'It is 38 outside, she is shivering',
-        '炎天下で震えている',
-        '暑い日に夕立でずぶ濡れになり震えている',
-      ]) {
+      for (final q in ['暑い中で震えている', '炎天下で震えている', '暑い日に夕立でずぶ濡れになり震えている']) {
         expect(shown([q]), [other], reason: q);
         expect(shown(['x', q]), [other], reason: 'translated: $q');
       }
-      for (final q in ['ずぶ濡れで震えている', 'minus 38 outside, shivering']) {
+      expect(shown(['気温40度で震えている']), [other]);
+      for (final q in ['ずぶ濡れで震えている', 'minus 38 C outside, shivering']) {
         expect(shown([q]), [wrapUp, other], reason: q);
       }
     });
