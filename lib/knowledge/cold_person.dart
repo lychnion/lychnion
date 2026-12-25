@@ -191,8 +191,9 @@ bool aboutHotPerson(List<String> questionTexts, List<Alert> lines) =>
 /// temperature counts: the translation of "38 outside" (perhaps Fahrenheit)
 /// can be 「外は38度」.
 ///
-/// Known: someone soaked by rain on a hot day, or cold in the night after
-/// one, or in a room heated to 35 °C, counts as hot.
+/// Known: someone who is cold on a hot day counts as hot: soaked by rain,
+/// after a long swim, in the night after, in a cold store or in a room heated
+/// to 35 °C.
 bool saysHot(List<String> questionTexts) {
   final texts = [
     for (final t in _plain(questionTexts))
@@ -211,9 +212,9 @@ bool saysHot(List<String> questionTexts) {
 /// uses for warming a cold person: not the sun (「日なたで温める」, "sit in
 /// the sun to warm up"), nor summer (soaked by rain on a mountain).
 final _hotDay = RegExp(
-  '炎天下|猛暑|暑さ(で|対策|と|や|、|に|への)|暑い日|暑い中|'
+  '炎天下|猛暑|暑さ(で|対策|と|や(?!寒)|、|に|への)|暑い日|暑い中|'
   r'\b(hot (day|weather|sun)|heat ?wave|'
-  r'(in|from|by) (the|this) heat(?! (of|lamp|pack|pad|vent|blanket)\b)|'
+  r'(in|from) (the|this) heat(?! (of|from|lamp|pack|pad|vent|blanket)\b)|'
   r'burning up(?! (the|our|all|wood|logs|furniture|fuel)\b))\b',
   caseSensitive: false,
 );
@@ -227,9 +228,11 @@ final _hotDay = RegExp(
 /// never take long to check.
 final _hotOutside = RegExp(
   '(外|気温|室温)[はがも]?約? ?(3[5-9]|4[0-2])(\\.\\d)? ?(度|℃|°c)|'
-  // Not after a minus sign, "below" or "dropped to".
+  // Not after a minus sign, "below", "dropped to" or "her temp was".
   r'(?<![-‐‑‒–−－] ?|\b(minus|negative|below|under|less than|by|'
-  r'(dropped|fell)( to)?)( about)? {0,3})\b('
+  r'(dropped|fell)( to)?|'
+  r'(body|his|her|my|your|their|a) temp(erature)?( (is|was|of|at))?)'
+  r'( about)? {0,3})\b('
   r'(3[5-9]|4[0-2])(\.\d)? ?(°|degrees?)? ?(c|celsius)|'
   r'(9[5-9]|1[01]\d)(\.\d)? ?((°|degrees?)( ?(f|fahrenheit))?|f|fahrenheit)'
   r') ?outside\b',

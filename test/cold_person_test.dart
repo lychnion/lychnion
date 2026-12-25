@@ -240,6 +240,13 @@ void main() {
       for (final q in [
         'she sat in the sun to warm up',
         'can I sit him by the heat lamp, his body is cold',
+        'Is it ok to warm grandma by the heat? She is cold to the touch',
+        'is he warm enough in the heat from the stove?',
+        for (final w in ['lamp', 'pack', 'pad', 'vent', 'blanket'])
+          'he is in the heat $w, still shivering',
+        for (final w in ['our', 'all', 'logs', 'furniture', 'fuel'])
+          'burning up $w to stay warm, he shivers',
+        '祖母は暑さや寒さに弱い。今、体が冷たくて震えている',
         'burning up wood to stay warm, grandpa is cold to the touch',
         'we are burning up the last of the firewood, grandpa shivers',
         // Hot, but the person is cold, or it asks about hypothermia.
@@ -248,10 +255,15 @@ void main() {
         '猛暑の日、川に落ちて震えている',
         '猛暑の日、川に転落して震えている',
         '猛暑の日、プールに落ちて体が冷たい',
+        for (final w in ['海', '池', '湖', '水路']) '猛暑の日、$wへ落ちて震えている',
+        for (final w in ['water', 'lake', 'sea', 'pond', 'stream'])
+          'hot day, he fell into the $w and shivers',
         'hot day, she fell into the canal and wont stop shaking',
         'hot day, he fell into the river and shivers',
         'hot day, he fell overboard and is shivering',
         'hot day, shivering and confused, not hypothermia?',
+        'hot day, he shivers, not frostbite?',
+        '猛暑の日、震えている、凍傷？',
       ]) {
         expect(saysHot([q]), isFalse, reason: q);
       }
@@ -284,6 +296,8 @@ void main() {
         '119F outside, he shivers',
         'She fainted. 100 degrees outside. She is shivering',
         'Temp: 40C outside, she shivers',
+        'The temperature is 38 C outside, she shivers',
+        'It is 38 C outside, her temp is 40, she shivers',
       ]) {
         expect(saysHot([q]), isTrue, reason: q);
         expect(saysHot(['x', q]), isFalse, reason: 'only translated: $q');
@@ -323,6 +337,13 @@ void main() {
         'it dropped by 35 C outside, he shivers',
         'it dropped to 35 C outside, he shivers',
         'it fell 35 C outside, he shivers',
+        // The temperature of a body: 35 °C is hypothermia.
+        'Found him with a body temp of 95 degrees outside his house',
+        'Her temperature was 35 degrees C outside the tent, she is cold',
+        'He had a body temperature of 95 degrees outside when we found him',
+        'Homeless man with body temp 95F outside our shelter',
+        'Her temp was 95 F outside, now 96 inside, still shivering',
+        'he had a temp of 95 F outside, shivering',
         // With "today": ages, bodies, baths.
         'my 40 day old baby is cold to the touch and floppy',
         'We found him at 6:35 today soaked and shivering',
@@ -341,6 +362,31 @@ void main() {
         saysHot(['Its 36 outside and raining, he shivers', '外は36度で雨、震えている']),
         isFalse,
       );
+    });
+
+    test('a temperature that only the translation makes clear', () async {
+      // The answer must check the question as typed first.
+      const q = 'Its 36 outside and raining, he shivers, blanket?';
+      const ja = '外は36度で雨、震えている人に毛布をかけていい？';
+      final wrapUp = Alert(
+        warmingLines.single,
+        all.alerts.first.source,
+        't',
+        matchAll: const {
+          'ja': [
+            ['震え'],
+          ],
+        },
+      );
+      all.alerts.add(wrapUp);
+      addTearDown(() => all.alerts.remove(wrapUp));
+      final answer = GroundedAnswer(q);
+      await GroundedAnswerer(
+        FakeLlm([ja, 'OK [1]']),
+        all,
+      ).answer(answer, () {});
+      expect(answer.alerts, contains(wrapUp));
+      expect(answer.hits.map((h) => h.passage).where(warmingPage), isNotEmpty);
     });
 
     test('with the line that shows, and with the translation', () async {
