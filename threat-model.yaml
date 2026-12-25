@@ -2,7 +2,7 @@
 # Regenerate after every change to threat-model.md.
 schema: threat-model-sidecar/v2
 project: lychnion
-prose_version: threat-model.md@sha256:5c71bb320625940ea58a3c92d43f5a9fb00004d8a651b9bb1799c9a66a83c6c6
+prose_version: threat-model.md@sha256:11063b970bcb911eaaf2b10de2271ccef0218cee220af6aac5d9639b60a3acf0
 model_status: accepted
 triage_policy: strict
 confidence:

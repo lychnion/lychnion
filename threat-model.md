@@ -612,7 +612,7 @@ plus phones that also use the internet when they can.
   matching question: a question about the app goes to the app help (without
   safety lines) only when no hazard matches, also when it has an app word
   such as 「ベース」 or "offline" in it
-  (`lib/knowledge/grounded_answer.dart:260`). A base answers with its own
+  (`lib/knowledge/grounded_answer.dart:313`). A base answers with its own
   build, and the phone shows the lines the base sent
   (`base-answer-signature`).
   *(maintainer, 2026-11)*
@@ -639,8 +639,8 @@ plus phones that also use the internet when they can.
   pinned key, or an unsigned one, carries a note saying so. *Violation symptom*:
   integrity-bypass. *Tier*: security-critical. *Voided by*: no pinned key
   (`lib/base/base_client.dart:157`); for a QR code without `s=1`, the first
-  answers before the base has signed (`lib/base/base_checks.dart:78`);
-  pinning another key (`lib/app/settings.dart:129`); a base without a signer
+  answers before the base has signed (`lib/base/base_checks.dart:123`);
+  pinning another key (`lib/app/settings.dart:160`); a base without a signer
   (`lib/base/base_server.dart:878`). *(documented, docs/shelter-results.md
   "How it works")*
 - **`fact-verification`** (`facts`): an official or sensor fact shows as

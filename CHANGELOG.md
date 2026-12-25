@@ -47,9 +47,11 @@ here should be relied on alone in an emergency. Source only; build it as
   rules and the signs of an avalanche, from official Japanese pages. Three
   new safety lines: exhaust gas in a car stuck in snow, generators
   indoors, and signs of an avalanche. It is not a warning or a forecast.
+- **Guides and maps published on this computer keep their area** (the
+  places they are for), so that Downloads can rank them by it.
 - **Place in line at a base.** While a base answers others first, the app
-  and the browser page show how many people are ahead. Stop gives up the
-  place.
+  and the browser page show how many people are ahead. In the app, Stop
+  gives up the place.
 - **Offline maps** for three areas to download: Nishinomiya, Kushimoto
   and central Tokyo. Evacuation sites per hazard, tsunami inundation areas
   by depth (not for Tokyo: the national data has none there), and
