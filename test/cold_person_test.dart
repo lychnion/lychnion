@@ -270,7 +270,7 @@ void main() {
       expect(coldQuestions.where((q) => saysHot([q])), isEmpty);
     });
 
-    test('clear temperatures', () {
+    test('temperatures', () {
       for (final q in [
         '外は37度、寒いと言って震えている',
         '外は 38度、震えている',
@@ -283,21 +283,6 @@ void main() {
         '外は42度、震えている',
         '外は38度、体温が40度ある、震えている、毛布をかける？',
         '外は39度、平熱なのに手足が冷たくて震えている',
-        'It is 38 C outside, he shivers',
-        'It is 35c outside, he shivers',
-        'It is 42°C outside, he shivers',
-        'It is 38 degrees Celsius outside, he is shivering',
-        "It's 38 celsius outside, no rain for weeks, he shivers",
-        'It was 104°F outside, he is shivering',
-        '100 degrees outside after the rain, he is clammy and shivers',
-        '100 degrees Fahrenheit outside, he shivers',
-        '95 degrees outside, he shivers',
-        '96F outside, he shivers',
-        '119F outside, he shivers',
-        'She fainted. 100 degrees outside. She is shivering',
-        'Temp: 40C outside, she shivers',
-        'The temperature is 38 C outside, she shivers',
-        'It is 38 C outside, her temp is 40, she shivers',
       ]) {
         expect(saysHot([q]), isTrue, reason: q);
         expect(saysHot(['x', q]), isFalse, reason: 'only translated: $q');
@@ -337,6 +322,22 @@ void main() {
         'it dropped by 35 C outside, he shivers',
         'it dropped to 35 C outside, he shivers',
         'it fell 35 C outside, he shivers',
+        // No temperature in English counts, not even a clear one.
+        'It is 38 C outside, he shivers',
+        'It is 35c outside, he shivers',
+        'It is 42°C outside, he shivers',
+        'It is 38 degrees Celsius outside, he is shivering',
+        "It's 38 celsius outside, no rain for weeks, he shivers",
+        'It was 104°F outside, he is shivering',
+        '100 degrees outside after the rain, he is clammy and shivers',
+        '100 degrees Fahrenheit outside, he shivers',
+        '95 degrees outside, he shivers',
+        '96F outside, he shivers',
+        '119F outside, he shivers',
+        'She fainted. 100 degrees outside. She is shivering',
+        'Temp: 40C outside, she shivers',
+        'The temperature is 38 C outside, she shivers',
+        'It is 38 C outside, her temp is 40, she shivers',
         // The temperature of a body: 35 °C is hypothermia.
         'Found him with a body temp of 95 degrees outside his house',
         'Her temperature was 35 degrees C outside the tent, she is cold',

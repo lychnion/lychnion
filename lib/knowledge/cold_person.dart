@@ -219,23 +219,13 @@ final _hotDay = RegExp(
   caseSensitive: false,
 );
 
-/// A temperature outside or of a room, 35 to 42 °C or 95 to 119 °F. Only
-/// clear ones, because a cold person must not lose the advice to warm up:
-/// - "38 outside" may be Fahrenheit, which is cold, or a number of people;
-/// - with "today", it may be the temperature of a body or a bath.
+/// A temperature outside or of a room, 35 to 42 °C, in Japanese only.
 ///
-/// No group may repeat here: a question can come from another phone, and must
-/// never take long to check.
+/// None in English, because a cold person must not lose the advice to warm
+/// up: "38 outside" may be Fahrenheit, which is cold, a number of people, or
+/// the temperature of a body. Nor with 今日: a body or a bath.
 final _hotOutside = RegExp(
-  '(外|気温|室温)[はがも]?約? ?(3[5-9]|4[0-2])(\\.\\d)? ?(度|℃|°c)|'
-  // Not after a minus sign, "below", "dropped to" or "her temp was".
-  r'(?<![-‐‑‒–−－] ?|\b(minus|negative|below|under|less than|by|'
-  r'(dropped|fell)( to)?|'
-  r'(body|his|her|my|your|their|a) temp(erature)?( (is|was|of|at))?)'
-  r'( about)? {0,3})\b('
-  r'(3[5-9]|4[0-2])(\.\d)? ?(°|degrees?)? ?(c|celsius)|'
-  r'(9[5-9]|1[01]\d)(\.\d)? ?((°|degrees?)( ?(f|fahrenheit))?|f|fahrenheit)'
-  r') ?outside\b',
+  '(外|気温|室温)[はがも]?約? ?(3[5-9]|4[0-2])(\\.\\d)? ?(度|℃|°c)',
   caseSensitive: false,
 );
 
