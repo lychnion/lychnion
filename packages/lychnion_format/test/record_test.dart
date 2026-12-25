@@ -195,6 +195,8 @@ void main() {
       key,
     );
     expect(some.area, ['JP-27', 'JP-28']);
+    final text = await PackageRecord.sign(_unsigned()..['area'] = 'JP', key);
+    expect(text.area, isEmpty); // not a list
   });
 
   test("Lychnion's key is built in", () {

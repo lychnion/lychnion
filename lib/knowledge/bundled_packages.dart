@@ -6,6 +6,7 @@ import 'knowledge_package.dart';
 const bundledPackages = [
   'jp.bousai.core',
   'jp.bousai.recovery',
+  'jp.bousai.snow',
   'jp.outdoor.hiking',
   'intl.firstaid.basics',
 ];
