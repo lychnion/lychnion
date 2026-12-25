@@ -643,9 +643,11 @@ holds a normal node folder (`lychnion/catalog.json`,
 - "Load from a USB stick": only records of Lychnion and of added
   publishers, every file checked by its hash before it is installed (all
   files of an item before any of them replaces the installed one),
-  versions only go up, ids and file names stay with their publisher. A
-  summary says what was new, what was not newer, and what was not
-  trusted. A base then passes it on to phones as usual.
+  versions only go up, ids and file names stay with their publisher. When
+  the item here can no longer be used (its key was revoked, or a file is
+  missing), the same version signed with a trusted key is installed too,
+  an older one never. A summary says what was new, what was not newer, and
+  what was not trusted. A base then passes it on to phones as usual.
 - Headless node: `pull` also takes a folder
   (`lychnion_node pull --into /srv/lychnion /media/stick`); a node's
   own folder can be copied to a stick as it is.
