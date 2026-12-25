@@ -33,7 +33,7 @@ final _cold = RegExp(
 /// a fall into water in summer.
 /// Counts only when [_hotAround] finds nothing.
 final _maybeCold = RegExp(
-  '凍え|こごえ|凍りそう|冷え切|冷えき|真冬|冷たい(海|川)|(川|海|池|湖)に落ち|体温が下がっ|寒いのに[^。]{0,12}暑|'
+  '凍え|こごえ|凍りそう|冷え切|冷えき|真冬|冷たい(海|川)|(川|海|池|湖)に落ち|体温が下がって[^。]{0,8}暑|寒いのに[^。]{0,12}暑|'
   '(?<!暑さ|暑さ[とやも])寒さ(?![とやも]?暑さ)|'
   '寒い(中|外|部屋|家|所|場所|避難所|車|日|夜|朝|冬|山)|'
   r'\b(out in the cold|cold exposure|freezing (temperatures|rain)|'
@@ -53,7 +53,7 @@ final _maybeCold = RegExp(
 
 /// The question says it is hot around the person.
 final _hotAround = RegExp(
-  '炎天下|猛暑|真夏|夏の|夏に|暑さ|暑い日|暑い中|日なた|日向|直射日光|'
+  '炎天下|猛暑|真夏|夏の|夏に|暑さ(で|対策|と|や|、|に|への)|暑い日|暑い中|日なた|日向|直射日光|'
   r'\b(hot (day|weather|sun|summer)|(in|from|by|of) (the|this) (heat|sun)|'
   r'heat ?wave|summer)\b',
   caseSensitive: false,
@@ -61,12 +61,13 @@ final _hotAround = RegExp(
 
 /// The question names heat illness itself: the line stays, whatever else
 /// is said ("heat stroke or hypothermia?"), but not for 「熱中症じゃなくて」
-/// or "not heat stroke". 「熱中症じゃないでしょうか」 and 「熱中症じゃない？」
-/// ask or suspect it, so they do name it.
+/// or "not heat stroke". Only clear denials count: 「熱中症じゃないでしょ
+/// うか」 and 「熱中症じゃない？」 ask or suspect it, so they do name it.
+/// Other denials ("I don't think it's heat stroke") keep the line too.
 final _heatIllness = RegExp(
   '(熱中症|熱射病|日射病|熱疲労|熱中省|熱中小|ねっちゅうしょう|ねっちゅう症)'
-  '(?!(じゃ|では|でも|で)(なく|なさそう|'
-  'ない(?!か|のか|のでは|です(か|かね)|でしょうか|[?？])|ありません(?!か)))|'
+  '(?!(じゃ|では|でも|で)(なく|なさそう|ありません(?!か|よね|でし)|'
+  r'ない(です)?([。、]|し|が|けど|から|ので(?!は|し|す)|$)))|'
   r"(?<!\b(not|isn't|isnt|wasn't|no|without) (a )?)\b"
   r'(heat[ -]?stroke|heat[ -]exhaustion|heat[ -]illness|'
   r'sun[ -]?stroke|hyperthermi\w*)',

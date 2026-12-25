@@ -52,6 +52,10 @@ void main() {
       '寒いのに本人は暑いと言って意識がもうろうとしている',
       '体温が下がっていて暑いと言う',
       '川に落ちた子どもが暑いと言ってぐったり',
+      '真冬の外で倒れていた人が暑さを訴えて服を脱ぐ',
+      '雪山で倒れた。熱中症ではなさそう。暑いと言う',
+      '雪山で倒れた。熱中症じゃないけど暑いと言う',
+      '雪の中で倒れた。暑いと言うが熱中症じゃない',
       '雪山で倒れた。熱中症ではないです。暑いと言う',
       'he was in the snow and now says he feels so hot, hes taking his '
           'clothes off and not making sense',
@@ -64,6 +68,9 @@ void main() {
       'My baby is ice cold and floppy, do I put her near the hot stove',
       'His temperature is 33 degrees and he says he is hot',
       'She was pulled from a cold river and now says she is too hot',
+      'He fell into the water and says he is hot',
+      'Cold exposure: the hiker says he is burning up',
+      'No heat stroke, he is in a blizzard and says he is hot',
       "It isn't heat stroke, he was in the snow and says he's hot",
       'Blizzard. She says she is hot and will not wake up',
       "It's not heat stroke, he's hypothermic but says he is so hot",
@@ -95,6 +102,22 @@ void main() {
       '冷房の寒い部屋に運びましたが返事がありません。熱中症じゃないでしょうか',
       '寒い部屋に移したけど意識がない、熱中症ではないかと思います',
       '寒い部屋に移した。熱中症じゃない？',
+      for (final end in [
+        'の',
+        'の？',
+        'んですか',
+        'んでしょうか',
+        'よね？',
+        'と思う？',
+        'のか心配',
+        'のではと思う',
+        'のでしょうか',
+        'かな',
+      ])
+        '寒い部屋に移した。熱中症じゃない$end',
+      '寒い部屋に移した。熱中症ではないだろうか',
+      '冷やしたら体温が下がってきた。暑い部屋で倒れた人で返事がない',
+      '冷やしたら体温が下がった。暑い体育館で倒れた人です',
       '寒い部屋に運んだ。熱中症ではありませんか',
       '雪まつりのあと、熱中症みたいに体が熱い',
       '雪まつりのあと、ねっちゅうしょうかも',
@@ -155,6 +178,7 @@ void main() {
     );
     expect(heatIllnessPage(page('熱中症の手引き', '応急処置')), isTrue);
     expect(heatIllnessPage(page('t', '手当て', 'Heat Stroke')), isTrue);
+    expect(heatIllnessPage(page('t', 'Heat-stroke')), isTrue);
     expect(heatIllnessPage(page('避難所', '健康')), isFalse);
   });
 
