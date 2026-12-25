@@ -150,6 +150,375 @@ void main() {
     }
   });
 
+  group('pages for someone who is too hot', () {
+    final all = KnowledgePackage.merge([
+      for (final id in bundledPackages)
+        KnowledgePackage.open('assets/packages/$id.sqlite'),
+    ]);
+    Future<List<Passage>> pages(String q, [String? ja]) async {
+      final a = GroundedAnswer(q);
+      final llm = FakeLlm([if (a.lang != 'ja') ja ?? q, 'OK [1]']);
+      await GroundedAnswerer(llm, all).answer(a, () {});
+      return [for (final h in a.hits) h.passage];
+    }
+
+    bool hot(String q, [String? ja]) {
+      final asked = [q, ?ja];
+      return aboutHotPerson(asked, [
+        for (final l in all.alerts)
+          if (asked.any(l.matches)) l,
+      ]);
+    }
+
+    test('none that say to warm them', () async {
+      // Each got such a page before.
+      for (final (q, ja) in [
+        ('炎天下にいた人が震えている、毛布をかけていい？', null),
+        ('熱中症で倒れた人が震えている、毛布で温める？', null),
+        (
+          'Heat stroke, she collapsed and is shivering, warm her?',
+          '熱中症で彼女が倒れました。震えているので毛布で温めても大丈夫ですか？',
+        ),
+      ]) {
+        expect(hot(q, ja), isTrue, reason: q);
+        expect((await pages(q, ja)).where(warmingPage), isEmpty, reason: q);
+      }
+    });
+
+    test(
+      'a cold person, or a question about hypothermia, keeps them',
+      () async {
+        for (final q in [
+          '低体温症の手当ては？',
+          '熱中症と低体温症の違いは？',
+          'heat stroke or hypothermia?',
+          '雪山で友達が暑いと言って服を脱ぎ始めた',
+          '猛暑の日に川に落ちた子どもが震えている',
+          // The sun and summer say nothing about the person.
+          '寒がる人を日なたで温めるのはあり？',
+          'hiking in summer, got soaked in rain, shivering and confused',
+          'can she sit in the heat of the stove, she wont stop shivering',
+          'is it safe to sit in the sun to warm up after a swim',
+          'heat wave, he was rescued from the river and is shivering',
+        ]) {
+          expect(hot(q), isFalse, reason: q);
+        }
+        for (final q in ['低体温症の手当ては？', '熱中症と低体温症の違いは？']) {
+          expect((await pages(q)).where(warmingPage), isNotEmpty, reason: q);
+        }
+        expect(coldQuestions.where(hot), isEmpty);
+      },
+    );
+
+    test('a line that tells to cool is enough', () {
+      final line = all.alerts.firstWhere((l) => coolingLines.contains(l.id));
+      expect(aboutHotPerson(['ぐったりしている'], const []), isFalse);
+      expect(aboutHotPerson(['ぐったりしている'], [line]), isTrue);
+      // Nor does a question that names heat illness need a line.
+      expect(aboutHotPerson(['熱中症で震えている'], const []), isTrue);
+      // Chills, not a cold person.
+      expect(
+        aboutHotPerson(["in the heat all day and now he's freezing"], const []),
+        isTrue,
+      );
+    });
+
+    test('words for a very hot day', () {
+      for (final q in [
+        '炎天下で震えている',
+        '猛暑の中で震えている',
+        '暑い中で倒れて震えている',
+        '暑さで倒れて震えている',
+        'It is a hot day, he shivers',
+        'a heat wave, he shivers',
+        'she shivers from the heat',
+        'She is burning up but shivering',
+      ]) {
+        expect(saysHot([q]), isTrue, reason: q);
+        expect(saysHot(['x', q]), isTrue, reason: 'translated: $q');
+      }
+      for (final q in [
+        'she sat in the sun to warm up',
+        'can I sit him by the heat lamp, his body is cold',
+        'Is it ok to warm grandma by the heat? She is cold to the touch',
+        'is he warm enough in the heat from the stove?',
+        for (final w in ['lamp', 'pack', 'pad', 'vent', 'blanket'])
+          'he is in the heat $w, still shivering',
+        for (final w in ['our', 'all', 'logs', 'furniture', 'fuel'])
+          'burning up $w to stay warm, he shivers',
+        '祖母は暑さや寒さに弱い。今、体が冷たくて震えている',
+        'burning up wood to stay warm, grandpa is cold to the touch',
+        'we are burning up the last of the firewood, grandpa shivers',
+        // Hot, but the person is cold, or it asks about hypothermia.
+        '猛暑の日に雪渓で倒れて震えている',
+        '猛暑だけど冷たい海で泳いで震えている',
+        '猛暑の日、川に落ちて震えている',
+        '猛暑の日、川に転落して震えている',
+        '猛暑の日、プールに落ちて体が冷たい',
+        for (final w in ['海', '池', '湖', '水路']) '猛暑の日、$wへ落ちて震えている',
+        for (final w in ['water', 'lake', 'sea', 'pond', 'stream'])
+          'hot day, he fell into the $w and shivers',
+        'hot day, she fell into the canal and wont stop shaking',
+        'hot day, he fell into the river and shivers',
+        'hot day, he fell overboard and is shivering',
+        'hot day, shivering and confused, not hypothermia?',
+        'hot day, he shivers, not frostbite?',
+        '猛暑の日、震えている、凍傷？',
+      ]) {
+        expect(saysHot([q]), isFalse, reason: q);
+      }
+      expect(coldQuestions.where((q) => saysHot([q])), isEmpty);
+    });
+
+    test('temperatures', () {
+      for (final q in [
+        '外は37度、寒いと言って震えている',
+        '外は 38度、震えている',
+        '外は３８．５度、震えている',
+        '気温40度の中で震える',
+        '気温は約38度、震えている',
+        '気温38度台の中で作業、震えている',
+        '気温38°C、作業員の手足が冷たい',
+        '室温が35℃で震えている',
+        '外は42度、震えている',
+        '外は38度、体温が40度ある、震えている、毛布をかける？',
+        '外は39度、平熱なのに手足が冷たくて震えている',
+      ]) {
+        expect(saysHot([q]), isTrue, reason: q);
+        expect(saysHot(['x', q]), isFalse, reason: 'only translated: $q');
+      }
+      for (final q in [
+        '外は34度、震えている',
+        '外は43度、震えている',
+        '外はマイナス35度、震えている',
+        '外は38°F、震えている',
+        '外は 38人、震えている',
+        'It is 34 C outside, he shivers',
+        'It is 43 C outside, he shivers',
+        '94 degrees outside, he shivers',
+        '120 degrees outside, he shivers',
+        // Perhaps Fahrenheit, or no temperature.
+        'It is 38 outside, she is shivering',
+        '38 degrees outside, she is shivering',
+        "It's 38°F outside and he is soaked and shivering",
+        'There are 40 outside the shelter, soaked and shivering',
+        'There are 100 outside the shelter, soaked and shivering',
+        'He was found at 10:40 outside, shivering',
+        // Below zero, or only down to it.
+        'It is -38 C outside, he shivers',
+        'It is - 38 C outside, he shivers',
+        'It is −40 C outside, he shivers',
+        'It is －40 C outside, he shivers',
+        'It is ‑35 C outside, he shivers',
+        'It is ‐35 C outside, he shivers',
+        'It is ‒35 C outside, he shivers',
+        'It is –40 C outside, he shivers',
+        'minus  40 C outside, he shivers',
+        'minus about 40 C outside, he shivers',
+        'negative 40 C outside, he shivers',
+        'below 35 C outside, he shivers',
+        'under 35 C outside, he shivers',
+        'less than 35 C outside, he shivers',
+        'it dropped by 35 C outside, he shivers',
+        'it dropped to 35 C outside, he shivers',
+        'it fell 35 C outside, he shivers',
+        // No temperature in English counts, not even a clear one.
+        'It is 38 C outside, he shivers',
+        'It is 35c outside, he shivers',
+        'It is 42°C outside, he shivers',
+        'It is 38 degrees Celsius outside, he is shivering',
+        "It's 38 celsius outside, no rain for weeks, he shivers",
+        'It was 104°F outside, he is shivering',
+        '100 degrees outside after the rain, he is clammy and shivers',
+        '100 degrees Fahrenheit outside, he shivers',
+        '95 degrees outside, he shivers',
+        '96F outside, he shivers',
+        '119F outside, he shivers',
+        'She fainted. 100 degrees outside. She is shivering',
+        'Temp: 40C outside, she shivers',
+        'The temperature is 38 C outside, she shivers',
+        'It is 38 C outside, her temp is 40, she shivers',
+        // The temperature of a body: 35 °C is hypothermia.
+        'Found him with a body temp of 95 degrees outside his house',
+        'Her temperature was 35 degrees C outside the tent, she is cold',
+        'He had a body temperature of 95 degrees outside when we found him',
+        'Homeless man with body temp 95F outside our shelter',
+        'Her temp was 95 F outside, now 96 inside, still shivering',
+        'he had a temp of 95 F outside, shivering',
+        // With "today": ages, bodies, baths.
+        'my 40 day old baby is cold to the touch and floppy',
+        'We found him at 6:35 today soaked and shivering',
+        '今日36度しかない、手足が冷たい',
+        "My newborn's temperature is 36 C today, he is cold to the touch",
+        'his body was 95 degrees today and he is so cold',
+        '今日は40度の足湯に入れたけど手足が冷たい',
+        // Hot, but the person is cold.
+        '外は37度、川に落ちて震えている',
+        'It is 38 C outside, can he have hypothermia?',
+      ]) {
+        expect(saysHot([q]), isFalse, reason: q);
+      }
+      // The translation says 度, the question may mean Fahrenheit.
+      expect(
+        saysHot(['Its 36 outside and raining, he shivers', '外は36度で雨、震えている']),
+        isFalse,
+      );
+    });
+
+    test('a temperature that only the translation makes clear', () async {
+      // The answer must check the question as typed first.
+      const q = 'Its 36 outside and raining, he shivers, blanket?';
+      const ja = '外は36度で雨、震えている人に毛布をかけていい？';
+      final wrapUp = Alert(
+        warmingLines.single,
+        all.alerts.first.source,
+        't',
+        matchAll: const {
+          'ja': [
+            ['震え'],
+          ],
+        },
+      );
+      all.alerts.add(wrapUp);
+      addTearDown(() => all.alerts.remove(wrapUp));
+      final answer = GroundedAnswer(q);
+      await GroundedAnswerer(
+        FakeLlm([ja, 'OK [1]']),
+        all,
+      ).answer(answer, () {});
+      expect(answer.alerts, contains(wrapUp));
+      expect(answer.hits.map((h) => h.passage).where(warmingPage), isNotEmpty);
+    });
+
+    test('with the line that shows, and with the translation', () async {
+      // No word for heat stroke or a hot day, but the heat stroke line shows.
+      const q = '汗が出なくなって体が熱いです';
+      expect(aboutHotPerson([q], const []), isFalse);
+      expect(hot(q), isTrue);
+      expect(
+        Retriever(all).search(q, limit: 4).map((h) => h.passage),
+        contains(predicate(warmingPage)),
+      );
+      expect((await pages(q)).where(warmingPage), isEmpty);
+      // Only the translation says that it is hot.
+      const en = 'he shivers, blanket?';
+      expect(
+        (await pages(en, '震えている人に毛布をかけていい？')).where(warmingPage),
+        isNotEmpty,
+      );
+      expect(
+        (await pages(en, '炎天下で震えている人に毛布をかけていい？')).where(warmingPage),
+        isEmpty,
+      );
+    });
+
+    test('no question takes long to check', () {
+      final watch = Stopwatch()..start();
+      for (final part in [
+        '°c', ' ° f', '° ', ' ', 'degrees ', '40 ', '40° ', '100 f ', '４０', //
+        '今日', '気温40°C', 'minus ', 'fell to ', 'fell into the ', '-', '.4',
+      ]) {
+        for (final start in ['', '40', '100', '気温40', '今日40', 'minus']) {
+          for (final n in [30, 3000]) {
+            saysHot(['$start${part * n} x', '${part * n}outside']);
+          }
+        }
+      }
+      expect(watch.elapsed, lessThan(const Duration(seconds: 5)));
+    });
+
+    test('the same words hide the line that tells to warm', () {
+      final wrapUp = Alert(warmingLines.single, all.alerts.first.source, 't');
+      final other = Alert('x', all.alerts.first.source, 't');
+      List<Alert> shown(List<String> asked) =>
+          linesWithoutHarm([wrapUp, other], asked);
+      for (final q in ['暑い中で震えている', '炎天下で震えている', '暑い日に夕立でずぶ濡れになり震えている']) {
+        expect(shown([q]), [other], reason: q);
+        expect(shown(['x', q]), [other], reason: 'translated: $q');
+      }
+      expect(shown(['気温40度で震えている']), [other]);
+      for (final q in ['ずぶ濡れで震えている', 'minus 38 C outside, shivering']) {
+        expect(shown([q]), [wrapUp, other], reason: q);
+      }
+    });
+
+    test('other pages take their places', () async {
+      const q = '炎天下にいた人が震えている、毛布をかけていい？';
+      expect(all.alerts.any((l) => l.matches(q)), isFalse);
+      expect(
+        warmingPage(Retriever(all).search(q, limit: 1).single.passage),
+        isTrue,
+      );
+      // Left out before the search, not from what it found.
+      final a = GroundedAnswer(q);
+      await GroundedAnswerer(
+        FakeLlm(['OK [1]']),
+        all,
+        topK: 1,
+      ).answer(a, () {});
+      expect(warmingPage(a.hits.single.passage), isFalse);
+    });
+
+    test('what a passage says', () {
+      final src = Source('s', '応急手当', 'p', '', '', '');
+      bool warms(String text, {String heading = '手当て', String? original}) =>
+          warmingPage(Passage(1, src, heading, text, original: original));
+      for (final text in [
+        '体を温めます。',
+        '全身を温める。',
+        '本人を温かく保つ。',
+        '温かくして休ませます。',
+        '体温を保つようにします。',
+        'なるべく厚着をします。',
+        '毛布で包みます。',
+        '毛布で体を覆います。',
+        '毛布を巻きます。',
+        '毛布がある場合は羽織る。',
+        'Keep warm.',
+        'Keeping the victim warm is important.',
+        'Check the casualty’s warmth.',
+        'Wrap him in blankets.',
+        'Keep the casualty still and warm.',
+        'Provide warmth by using blankets.',
+        'Maintain the person’s warmth.',
+        'Cover them with a blanket.',
+      ]) {
+        expect(warms(text), isTrue, reason: text);
+      }
+      for (final text in [
+        '涼しい場所へ移します。',
+        '毛布を備蓄しておきましょう。',
+        'Water should be kept cool.',
+        'Warm weather is coming.',
+      ]) {
+        expect(warms(text), isFalse, reason: text);
+      }
+      expect(warms('休ませます。', original: 'Keep him warm.'), isTrue);
+      // What these pages say about warming is a warning, or not the point.
+      expect(warms('厚着を避けましょう。', heading: '熱中症の予防'), isFalse);
+      expect(warms('温かく保ちます。', heading: '一酸化炭素中毒'), isFalse);
+    });
+
+    test('which pages count', () {
+      Iterable<Passage> under(String heading) =>
+          all.passages.where((p) => p.heading.contains(heading));
+      for (final h in ['低体温症', '凍傷の症状と手当て', '応急手当の保温']) {
+        expect(under(h), isNotEmpty, reason: h);
+        expect(under(h).every(warmingPage), isTrue, reason: h);
+      }
+      // One passage of a page on altitude sickness, not the whole page.
+      final altitude = under('高地での緊急事態');
+      expect(altitude.where(warmingPage), hasLength(1));
+      expect(altitude.length, greaterThan(1));
+      // Gas poisoning and heat illness never.
+      for (final p in all.passages) {
+        if (p.heading.contains('一酸化炭素') || heatIllnessPage(p)) {
+          expect(warmingPage(p), isFalse, reason: '${p.id} ${p.heading}');
+        }
+      }
+    });
+  });
+
   test('every gas line stands above the cooling and warming lines', () {
     final src = Source('s', 't', 'p', '', '', '');
     // By name: a line missing from gasLines must fail here.
