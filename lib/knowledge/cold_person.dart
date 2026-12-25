@@ -93,14 +93,19 @@ final _hotAround = RegExp(
 
 /// The question names heat illness itself: the cooling line stays and the
 /// warming line goes, whatever else is said ("heat stroke or
-/// hypothermia?"), but not for 「熱中症じゃなくて」 or "not heat stroke". Only clear denials count: 「熱中症じゃないでしょ
+/// hypothermia?"), but not when it is denied: 「熱中症じゃなくて」, "I don't
+/// think it's heat stroke". Only clear denials count: 「熱中症じゃないでしょ
 /// うか」 and 「熱中症じゃない？」 ask or suspect it, so they do name it.
-/// Other denials ("I don't think it's heat stroke") count as naming it too.
+/// Denials the pattern does not know ("not heat exhaustion or heat stroke")
+/// count as naming it too.
 final _heatIllness = RegExp(
   '(熱中症|熱射病|日射病|熱疲労|熱中省|熱中小|ねっちゅうしょう|ねっちゅう症)'
-  '(?!(じゃ|では|でも|で)(なく|なさそう|ありません(?!か|よね|でし)|'
+  '(?!とは(違|ちが)(う(?!？|[?]|か|の)|い(?!ます(か|よね)|ません))|'
+  '(じゃ|では|でも|で)(なく|ありませんでした(?!か)|ない(と思(う(?!？|[?]|か|の|ん)|い(?!たい)|って)|のに|みたい(?!？|[?]|で|に))|なさそう|ありません(?!か|よね|でし)|'
   r'ない(です)?([。、]|し|が|けど|から|ので(?!は|し|す)|$)))|'
-  r"(?<!\b(not|isn't|isnt|wasn't|no|without) (a )?)\b"
+  r"(?<!\b(not|isn't|isnt|wasn't|no|without|rather than|"
+  r"(don't|dont|do not) think (it's|its|it is|this is|that's|he has|she has|they have)|"
+  r"(doesn't|doesnt|does not|don't|didn't) have|(can't|cant|cannot) be) (a |an )?)\b"
   r'(heat[ -]?stroke|heat[ -]exhaustion|heat[ -]illness|'
   r'sun[ -]?stroke|hyperthermi\w*)',
   caseSensitive: false,
@@ -128,9 +133,15 @@ List<String> _plain(List<String> texts) => [
 /// The person is being cooled, sweats or has a fever: wrapping them up may
 /// harm. These words hide only the [warmingLines], never a cooling line.
 final _notToWarm = RegExp(
-  '冷やし|冷やす|汗で(びしょ|ずぶ|濡れ|ぬれ)|サウナ|のぼせ|熱があ|高熱|発熱|'
-  'sauna|sweat|fever|ice (bath|pack)|'
-  'cool(ed|ing)? (him|her|them|down)|overheat',
+  '冷やし(?!てしま|中華)|冷やす(?!の[をは]防)|汗で(びしょ|びっしょ|ずぶ|濡れ|ぬれ)|汗びっしょ|'
+  'サウナ|のぼせ|熱があ(?!りま?せん)|高熱|発熱(?!カイロ|シート|素材)|'
+  '熱(が|を|は)(出|だ)|高い熱|熱[がは]?(3[89]|4[0-2])|(3[89]|4[0-2])(\\.\\d)?度の熱|'
+  '体温[がはも]?(3[89]|4[0-2])|(3[89]|4[0-2])(\\.\\d)?度あ|インフル|熱けいれん|'
+  '保冷剤|氷水(で|に入れ)|体が熱い|'
+  r'sauna|sweat(?!er|shirt|pants|suit)|(?<!\bno )fever|(?<!n)ice (bath|pack)|'
+  r'cool(ed|ing)? (him|her|them|down)|overheat|'
+  r'\b(his|her|my|their|body|a) temp(erature)? (of |is |was )?(3[89]|4[0-2]|10[0-6])|a high temp|'
+  r'\bflu\b|heat cramp|skin is hot',
   caseSensitive: false,
 );
 

@@ -148,6 +148,46 @@ void main() {
     }
   });
 
+  test('a denial of heat illness does not name it', () {
+    for (final q in [
+      '熱中症じゃないと思う。雪の中で倒れて震えている',
+      '熱中症ではないと思います、雪に埋まって震えている',
+      '熱射病じゃないと思って毛布をかけた、雪で濡れている',
+      '熱中症じゃないのに暑いと言う、雪山で倒れた',
+      '熱中症じゃないみたい。雪山で倒れた',
+      '熱中症とは違う、雪の中で倒れて震えている',
+      '熱中症とは違います。雪の中にいました',
+      '熱中症ではありませんでした。低体温症です',
+      "I don't think it's heat stroke, he was in the snow and is shivering",
+      'I don’t think it’s heat stroke, he was in the snow',
+      'I dont think its heat stroke, she is hypothermic',
+      'I do not think this is heat stroke, he was in a blizzard',
+      "We don't think he has heat stroke, he was in the snow",
+      "He doesn't have heat stroke, he fell through the ice",
+      "It can't be heatstroke, he was buried in snow",
+      'It is hypothermia rather than heat stroke',
+    ]) {
+      expect(namesHeatIllness([q]), isFalse, reason: q);
+    }
+    // They ask, or suspect it.
+    for (final q in [
+      '熱中症じゃないと思う？雪かきのあと',
+      '雪かき後、熱中症じゃないかと思う',
+      '熱中症じゃないと思うんだけど合ってる？雪の日',
+      '熱中症ではないと思いたいけど雪まつりで倒れた',
+      '熱中症とは違うの？雪の日',
+      '熱中症とは違いますか、雪かきのあと体が熱い',
+      '雪かき後に倒れた。熱中症とは違いますよね？',
+      '雪かきで熱中症ではありませんでしたか',
+      "Don't you think it's heat stroke? He was shovelling snow",
+      "I don't know if it's heat stroke, he was shovelling snow",
+      "Why can't it be heat stroke? He was in the snow",
+      "Doesn't he have heat stroke? He was in the snow",
+    ]) {
+      expect(namesHeatIllness([q]), isTrue, reason: q);
+    }
+  });
+
   test('the translation counts as well as the question', () {
     expect(aboutColdPerson(['Er lag im Schnee', '雪の中にいて暑いと言う']), isTrue);
     expect(aboutColdPerson(['Hitzschlag im Schnee', '雪の中で熱中症']), isFalse);
@@ -262,6 +302,7 @@ void main() {
         ),
       );
     }
+    final wrapUp = all.alerts.firstWhere((l) => warmingLines.contains(l.id));
     Set<String> shown(String q) => {
       for (final l in linesWithoutHarm(
         [
@@ -284,6 +325,47 @@ void main() {
       (q) => shown(q).contains('hypothermia-wrap-up'),
     );
     expect(warned.length, greaterThanOrEqualTo(178), reason: 'of 201');
+    for (final q in [
+      '熱が出て寒がって震えてぐったりしている',
+      '子どもが熱を出して寒い寒いと言って震えている',
+      '高い熱が出て寒いと言って震えている子ども',
+      '熱が39度で寒がって震えています。毛布をかけていい？',
+      '40度の熱で震えている、意識がもうろうとしている、寒いと言う',
+      '体温が38.7度、寒くて震えると言う',
+      '39度あって寒気がして震えが止まらない、手足が冷たい',
+      'インフルエンザで寒いと言ってガタガタ震えている',
+      '熱けいれんのあと、手足が冷たくて意識がぼんやり',
+      '保冷剤を脇に当てたら寒いと言って震え、ぐったり',
+      'マラソンで倒れて氷水に入れたら震えて意識がもうろう、体が冷たくなってきた',
+      '体が熱いのに寒いと言って震えている',
+      '汗びっしょりで寒いと震えてふらふらしている',
+      'she has a temperature of 40 and is shivering, says she is so cold',
+      'My temperature is 39 and I am shivering, so cold',
+      'Kid has a temp of 101 and is so cold he is shaking',
+      'He has a high temperature and is shivering, he is so cold',
+      'Flu, he is shaking and freezing',
+      'Her skin is hot but she is shivering and says she is really cold',
+    ]) {
+      expect(wrapUp.matches(q), isTrue, reason: 'no trigger: $q');
+      expect(shown(q), isNot(contains('hypothermia-wrap-up')), reason: q);
+    }
+    // Not a fever, sweat or cooling.
+    for (final q in [
+      'hypothermia: can I put a dry sweater on her?',
+      'She is shivering and soaked, I have a dry sweatshirt, what do I do',
+      'He fell in the river and is shivering, take off his sweatpants?',
+      'Hypothermic hiker, should we give him a nice bath?',
+      'No fever, body temp is 33, confused',
+      '熱がありません。体が冷たくて震えています',
+      '低体温症の人に発熱カイロを使っていい？',
+      '雪の中で体を冷やしてしまい、意識がもうろうとしている',
+      '低体温症で体を冷やすのを防ぐには？',
+      '氷水に落ちて震えている、意識がもうろう',
+      'Air temperature was 40 degrees, soaked, shivering and confused',
+      '40度のお湯に入れていい？低体温症で震えている',
+    ]) {
+      expect(shown(q), contains('hypothermia-wrap-up'), reason: q);
+    }
     // The line for someone who does not respond is never hidden.
     for (final q in [
       '炭の火鉢のそばで低体温症の人が反応がない、汗で濡れている',
