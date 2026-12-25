@@ -150,6 +150,112 @@ void main() {
     }
   });
 
+  group('pages for someone who is too hot', () {
+    final all = KnowledgePackage.merge([
+      for (final id in bundledPackages)
+        KnowledgePackage.open('assets/packages/$id.sqlite'),
+    ]);
+    Future<List<Passage>> pages(String q, [String? ja]) async {
+      final a = GroundedAnswer(q);
+      final llm = FakeLlm([if (a.lang != 'ja') ja ?? q, 'OK [1]']);
+      await GroundedAnswerer(llm, all).answer(a, () {});
+      return [for (final h in a.hits) h.passage];
+    }
+
+    bool hot(String q, [String? ja]) {
+      final asked = [q, ?ja];
+      return aboutHotPerson(asked, [
+        for (final l in all.alerts)
+          if (asked.any(l.matches)) l,
+      ]);
+    }
+
+    test('none that say to warm them', () async {
+      // Each got such a page before.
+      for (final (q, ja) in [
+        ('炎天下にいた人が震えている、毛布をかけていい？', null),
+        ('熱中症で倒れた人が震えている、毛布で温める？', null),
+        (
+          'Heat stroke, she collapsed and is shivering, warm her?',
+          '熱中症で彼女が倒れました。震えているので毛布で温めても大丈夫ですか？',
+        ),
+      ]) {
+        expect(hot(q, ja), isTrue, reason: q);
+        expect((await pages(q, ja)).where(warmingPage), isEmpty, reason: q);
+      }
+    });
+
+    test(
+      'a cold person, or a question about hypothermia, keeps them',
+      () async {
+        for (final q in [
+          '低体温症の手当ては？',
+          '熱中症と低体温症の違いは？',
+          'heat stroke or hypothermia?',
+          '雪山で友達が暑いと言って服を脱ぎ始めた',
+          '猛暑の日に川に落ちた子どもが震えている',
+          // The sun and summer say nothing about the person.
+          '寒がる人を日なたで温めるのはあり？',
+          'hiking in summer, got soaked in rain, shivering and confused',
+          'can she sit in the heat of the stove, she wont stop shivering',
+        ]) {
+          expect(hot(q), isFalse, reason: q);
+        }
+        for (final q in ['低体温症の手当ては？', '熱中症と低体温症の違いは？']) {
+          expect((await pages(q)).where(warmingPage), isNotEmpty, reason: q);
+        }
+        // Known: "in the sun" is said of heat stroke much more often.
+        expect(coldQuestions.where(hot), [
+          'is it ok to warm a frozen person in the sun',
+        ]);
+      },
+    );
+
+    test('a line that tells to cool is enough', () {
+      final line = all.alerts.firstWhere((l) => coolingLines.contains(l.id));
+      expect(aboutHotPerson(['ぐったりしている'], const []), isFalse);
+      expect(aboutHotPerson(['ぐったりしている'], [line]), isTrue);
+      // Nor does a question that names heat illness need a line.
+      expect(aboutHotPerson(['熱中症で震えている'], const []), isTrue);
+    });
+
+    test('other pages take their places', () async {
+      const q = '炎天下にいた人が震えている、毛布をかけていい？';
+      expect(all.alerts.any((l) => l.matches(q)), isFalse);
+      expect(
+        warmingPage(Retriever(all).search(q, limit: 1).single.passage),
+        isTrue,
+      );
+      // Left out before the search, not from what it found.
+      final a = GroundedAnswer(q);
+      await GroundedAnswerer(
+        FakeLlm(['OK [1]']),
+        all,
+        topK: 1,
+      ).answer(a, () {});
+      expect(warmingPage(a.hits.single.passage), isFalse);
+    });
+
+    test('which pages count', () {
+      Iterable<Passage> under(String heading) =>
+          all.passages.where((p) => p.heading.contains(heading));
+      for (final h in ['低体温症', '凍傷の症状と手当て', '応急手当の保温']) {
+        expect(under(h), isNotEmpty, reason: h);
+        expect(under(h).every(warmingPage), isTrue, reason: h);
+      }
+      // One passage of a page on altitude sickness, not the whole page.
+      final altitude = under('高地での緊急事態');
+      expect(altitude.where(warmingPage), hasLength(1));
+      expect(altitude.length, greaterThan(1));
+      // Gas poisoning and heat illness never.
+      for (final p in all.passages) {
+        if (p.heading.contains('一酸化炭素') || heatIllnessPage(p)) {
+          expect(warmingPage(p), isFalse, reason: '${p.id} ${p.heading}');
+        }
+      }
+    });
+  });
+
   test('every gas line stands above the cooling and warming lines', () {
     final src = Source('s', 't', 'p', '', '', '');
     // By name: a line missing from gasLines must fail here.

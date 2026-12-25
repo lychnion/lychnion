@@ -160,3 +160,60 @@ bool heatIllnessPage(Passage p) => [
   p.heading,
   p.originalHeading ?? '',
 ].any(_heatPage.hasMatch);
+
+/// The question is about hypothermia or frostbite itself.
+final _coldIllness = RegExp(
+  r'低体温|凍傷|\b(hypotherm|frostbit)\w*',
+  caseSensitive: false,
+);
+
+/// Whether the question is about someone who may be too hot, so that warming
+/// them could harm. [lines] are the safety lines it brings up.
+///
+/// It names heat illness, brings up a line that tells to cool, or says it is
+/// hot around the person. Not when the person is cold ([aboutColdPerson]),
+/// may be (a fall into a river in summer), or when the question names
+/// hypothermia or frostbite: "heat stroke or hypothermia?" needs the pages
+/// on both.
+bool aboutHotPerson(List<String> questionTexts, List<Alert> lines) {
+  final texts = _plain(questionTexts);
+  if (texts.any(_coldIllness.hasMatch) || aboutColdPerson(questionTexts)) {
+    return false;
+  }
+  return namesHeatIllness(questionTexts) ||
+      lines.any((l) => coolingLines.contains(l.id)) ||
+      texts.any(_hotDay.hasMatch) && !texts.any(_maybeCold.hasMatch);
+}
+
+/// It is hot around the person. Those words of [_hotAround] that nobody uses
+/// for warming a cold person: not the sun (「日なたで温める」), nor summer
+/// (soaked by rain on a mountain).
+final _hotDay = RegExp(
+  '炎天下|猛暑|暑さ(で|対策|と|や|、|に|への)|暑い日|暑い中|'
+  r'\b(hot (day|weather|sun)|(in|from|by) (the|this) (heat|sun)(?! of)|'
+  r'heat ?wave)\b',
+  caseSensitive: false,
+);
+
+final _coldPage = RegExp('低体温|凍傷|保温|hypotherm|frostbit', caseSensitive: false);
+
+/// Says to warm a person.
+final _warms = RegExp(
+  '体を(温|暖)|(温|暖)かく保|厚着|毛布[^。]{0,20}(温|暖|くる|羽織|掛け|かけ)|'
+  r"\bkeep (him |her |them )?warm|provide warmth|(person|casualty)'s warmth",
+  caseSensitive: false,
+);
+
+final _gasPage = RegExp('一酸化炭素|carbon monoxide', caseSensitive: false);
+
+/// A page the AI must not see for someone who is too hot, from any guide:
+/// one about hypothermia or frostbite by its title or heading, or a passage
+/// that says to warm the person (altitude sickness: "provide warmth by using
+/// blankets"). Pages on carbon monoxide poisoning stay: their other advice
+/// saves lives, also in summer.
+bool warmingPage(Passage p) {
+  final names = [p.source.title, p.heading, p.originalHeading ?? ''];
+  if (names.any(_gasPage.hasMatch)) return false;
+  return names.any(_coldPage.hasMatch) ||
+      [p.text, p.original ?? ''].any(_warms.hasMatch);
+}

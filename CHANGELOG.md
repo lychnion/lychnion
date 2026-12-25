@@ -76,6 +76,12 @@ here should be relied on alone in an emergency. Source only; build it as
   or when the question names heat stroke, a fever, sweat or cooling. A guide
   keeps such a line in a table of its own (`guarded_alerts`), which older
   versions of the app do not read.
+- **No pages on warming for a person who is too hot.** When a question names
+  heat stroke, brings up its safety line or says it is very hot outside, the
+  AI no longer gets pages on hypothermia or frostbite, nor passages that say
+  to warm the person (a page on altitude sickness made it advise blankets).
+  Pages on carbon monoxide poisoning stay. Questions with other words for
+  heat, such as "38 outside", are not caught yet.
 - **Guides and maps published on this computer keep their area** (the
   places they are for), so that Downloads can rank them by it.
 - **Place in line at a base.** While a base answers others first, the app

@@ -349,8 +349,11 @@ class GroundedAnswerer {
     ];
     final fits = sameAnimal(asked);
     // For a person who is cold no page on heat illness, from any guide and
-    // also without a line: the AI text would say to cool them.
-    bool safe(Passage p) => !cold || !heatIllnessPage(p);
+    // also without a line: the AI text would say to cool them. For one who
+    // is too hot no page that says to warm them.
+    final hot = aboutHotPerson(asked, alerts);
+    bool safe(Passage p) =>
+        !(cold && heatIllnessPage(p)) && !(hot && warmingPage(p));
     bool keep(Passage p) => safe(p) && (fits(p) || leading.contains(p.id));
     final other = otherDanger(asked, alerts);
     // Without a line the animal check comes after the search, and the
@@ -358,7 +361,7 @@ class GroundedAnswerer {
     // one about something else, the model found "no answer" to a snake bite.
     final early = alerts.isNotEmpty
         ? keep
-        : cold
+        : cold || hot
         ? safe
         : null;
     final found = hybrid != null
