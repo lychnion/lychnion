@@ -279,6 +279,11 @@ class TrustList extends ChangeNotifier {
     // another trusted base. The same key is updated (name, kind).
     final old = _keys[id];
     if (old != null && !listEquals(old.key, key)) return null;
+    // This device's own key never turns into a base's: it would end, and
+    // removing that base would delete this device's own facts.
+    if (old?.kind == TrustedKeyKind.own && kind == TrustedKeyKind.base) {
+      return id;
+    }
     _keys[id] = (
       key: key,
       name: name,
@@ -320,6 +325,17 @@ class TrustList extends ChangeNotifier {
     }
   }
 
+  /// Whether opening the link or QR code of the base key [publicKeyText]
+  /// asks to compare its code (again): not trusted, or not for long.
+  bool asksToCompare(String? publicKeyText) =>
+      !trustsKey(publicKeyText) || endsSoon(publicKeyText) != null;
+
+  /// The bases trusted now besides [publicKeyText].
+  List<TrustedKey> basesBesides(String publicKeyText) => [
+    for (final k in keysOf(TrustedKeyKind.base))
+      if (!k.ended && !samePublicKey(k.keyText, publicKeyText)) k,
+  ];
+
   /// When the trust of the base key [publicKeyText] ends, if that is less
   /// than [remindBefore] away; else null, also when it ended already.
   DateTime? endsSoon(String? publicKeyText) {
@@ -333,12 +349,29 @@ class TrustList extends ChangeNotifier {
   }
 
   /// Takes the key with id [keyId] off the list; returns whether it was
-  /// on it. What it signed: FactStore.removeKey.
+  /// on it. What it signed: FactStore.removeKey. When that cannot be
+  /// saved, a base stays listed, as ended, so that the user can try again:
+  /// the next start would read the old file and trust it. Then throws.
   Future<bool> remove(String keyId) async {
     await _loading;
-    if (_keys.remove(keyId) == null) return false;
+    final e = _keys.remove(keyId);
+    if (e == null) return false;
     notifyListeners();
-    await _save();
+    try {
+      await _save();
+    } on Object {
+      if (e.kind == TrustedKeyKind.base) {
+        _keys[keyId] ??= (
+          key: e.key,
+          name: e.name,
+          kind: e.kind,
+          compared: e.compared,
+          ended: true,
+        );
+        notifyListeners();
+      }
+      rethrow;
+    }
     return true;
   }
 

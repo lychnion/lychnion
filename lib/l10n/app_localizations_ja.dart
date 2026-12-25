@@ -931,6 +931,11 @@ class AppLocalizationsJa extends AppLocalizations {
       'このベースの信頼をやめ、受け取ったお知らせを削除します。接続中の場合は切断します。ダウンロードした資料は残ります。';
 
   @override
+  String baseRemoveFailed(String name) {
+    return '$nameの削除を保存できませんでした。もう一度削除してください。削除しないと、アプリの再起動後に再び信頼されることがあります。';
+  }
+
+  @override
   String baseCompared(String date) {
     return '$dateにコードを見比べました';
   }

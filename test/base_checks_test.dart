@@ -188,6 +188,20 @@ void main() {
       expect(facts.all.firstWhere((f) => f.value == 'full').verified, isFalse);
     });
 
+    test('removing a base connected by its address disconnects', () async {
+      final facts = FactStore(clock: () => now, trust: TrustList());
+      await trustBaseKey(base.publicKeyText, name: 'Hall', facts: facts);
+      final settings = AppSettings();
+      await settings.setBase('http://192.168.1.20:8642');
+      final key = facts.trust!.keysOf(TrustedKeyKind.base).single;
+      expect(settings.usesBaseKey(key.keyText), isFalse);
+      // What the base sends when the phone connects.
+      settings.baseSentKey = base.publicKeyText;
+      await removeBase(key, facts: facts, settings: settings);
+      expect(settings.baseUrl, isNull);
+      expect(settings.baseSentKey, isNull);
+    });
+
     test('removing another base keeps the connected one', () async {
       final trust = TrustList();
       final facts = FactStore(clock: () => now, trust: trust);

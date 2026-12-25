@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lychnion/app/settings.dart';
 import 'package:lychnion/base/base_checks.dart';
 import 'package:lychnion/facts/fact.dart';
 import 'package:lychnion/facts/fact_store.dart';
@@ -188,5 +189,65 @@ void main() {
     now = start.add(day * 30);
     expect(t.endsSoon(base.publicKeyText), isNull);
     expect(t.endsSoon(null), isNull);
+  });
+
+  test('scanning asks again only when trust is over or ends soon', () async {
+    final t = await open();
+    expect(t.asksToCompare(base.publicKeyText), isTrue);
+    await t.add(base.publicKeyText, 'Hall');
+    expect(t.asksToCompare(base.publicKeyText), isFalse);
+    now = start.add(day * 27);
+    expect(t.asksToCompare(base.publicKeyText), isTrue);
+    now = start.add(day * 31);
+    expect(t.asksToCompare(base.publicKeyText), isTrue);
+  });
+
+  test('the other bases still trusted: not this one, nor ended ones', () async {
+    final t = await open();
+    await t.add(base.publicKeyText, 'Hall');
+    final other = await FactSigner.generate();
+    now = start.add(day * 10);
+    await t.add(other.publicKeyText, 'Hall');
+    expect(
+      t.basesBesides(other.publicKeyText).single.keyText,
+      base.publicKeyText,
+    );
+    now = start.add(day * 30);
+    expect(t.basesBesides(other.publicKeyText), isEmpty);
+  });
+
+  test("the device's own key does not turn into a base's", () async {
+    final t = await open();
+    await t.add(base.publicKeyText, 'Me', kind: TrustedKeyKind.own);
+    expect(await t.add(base.publicKeyText, 'Hall'), isNotNull);
+    expect(t.keysOf(TrustedKeyKind.base), isEmpty);
+    expect(t.keysOf(TrustedKeyKind.own).single.name, 'Me');
+  });
+
+  test('a removal that cannot be saved leaves the base listed, not '
+      'trusted, to try again', () async {
+    final t = await open();
+    final facts = FactStore(clock: () => now, trust: t);
+    await trustBaseKey(base.publicKeyText, name: 'Hall', facts: facts);
+    await facts.addAll([await base.sign(full())]);
+    // A folder in place of the file: it cannot be written.
+    final saved = file().readAsStringSync();
+    file().deleteSync();
+    final blocked = Directory(file().path)..createSync();
+    Future<void> remove() => removeBase(
+      t.keysOf(TrustedKeyKind.base).single,
+      facts: facts,
+      settings: AppSettings(),
+    );
+    await expectLater(remove(), throwsA(isA<FileSystemException>()));
+    expect(trusted(t), isFalse);
+    expect(facts.all, isEmpty);
+    expect(t.keysOf(TrustedKeyKind.base).single.ended, isTrue);
+
+    blocked.deleteSync();
+    file().writeAsStringSync(saved);
+    await remove();
+    expect(t.keysOf(TrustedKeyKind.base), isEmpty);
+    expect((await open()).keysOf(TrustedKeyKind.base), isEmpty);
   });
 }

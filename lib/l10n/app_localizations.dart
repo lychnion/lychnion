@@ -1596,6 +1596,12 @@ abstract class AppLocalizations {
   /// **'This phone stops trusting the base and deletes its notices. If it is connected to it, it disconnects. Downloaded guides stay.'**
   String get baseRemoveBody;
 
+  /// No description provided for @baseRemoveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Removing {name} could not be saved. Remove it again, or it may be trusted again after a restart.'**
+  String baseRemoveFailed(String name);
+
   /// No description provided for @baseCompared.
   ///
   /// In en, this message translates to:

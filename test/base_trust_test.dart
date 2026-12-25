@@ -8,6 +8,7 @@ import 'package:lychnion/base/base_checks.dart';
 import 'package:lychnion/base/base_key_code.dart';
 import 'package:lychnion/base/base_link.dart';
 import 'package:lychnion/base/base_panel.dart';
+import 'package:lychnion/base/base_trust.dart';
 import 'package:lychnion/facts/fact.dart';
 import 'package:lychnion/facts/fact_store.dart';
 import 'package:lychnion/facts/signing.dart';
@@ -303,4 +304,32 @@ void main() {
       expect(find.byTooltip(l.baseRemove), findsOneWidget);
     });
   }
+
+  testWidgets('a notice about bases goes away by itself; its button opens '
+      'Settings once', (t) async {
+    var opened = 0;
+    await t.pumpWidget(
+      _app(
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () =>
+                showBaseNotice(context, 'Remember', onSettings: () => opened++),
+            child: const Text('show'),
+          ),
+        ),
+      ),
+    );
+    await t.tap(find.text('show'));
+    await t.pumpAndSettle();
+    expect(find.text('Remember'), findsOneWidget);
+    await t.pump(const Duration(seconds: 16));
+    await t.pumpAndSettle();
+    expect(find.text('Remember'), findsNothing);
+
+    await t.tap(find.text('show'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Settings'));
+    await t.pumpAndSettle();
+    expect(opened, 1);
+  });
 }

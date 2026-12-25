@@ -640,8 +640,8 @@ plus phones that also use the internet when they can.
   pinned key, or an unsigned one, carries a note saying so. *Violation symptom*:
   integrity-bypass. *Tier*: security-critical. *Voided by*: no pinned key
   (`lib/base/base_client.dart:157`); for a QR code without `s=1`, the first
-  answers before the base has signed (`lib/base/base_checks.dart:132`);
-  pinning another key (`lib/app/settings.dart:160`); a base without a signer
+  answers before the base has signed (`lib/base/base_checks.dart:137`);
+  pinning another key (`lib/app/settings.dart:169`); a base without a signer
   (`lib/base/base_server.dart:878`). *(documented, docs/shelter-results.md
   "How it works")*
 - **`fact-verification`** (`facts`): an official or sensor fact shows as
@@ -650,7 +650,7 @@ plus phones that also use the internet when they can.
   characters, so a signature never fits a different split of the fields
   *(maintainer, 2026-11)*. *Violation symptom*: integrity-bypass.
   *Tier*: security-critical. *Voided by*: `DEMO_FACTS` signs made-up facts
-  (`lib/app/app_shell.dart:185`). *(documented, docs/facts-results.md
+  (`lib/app/app_shell.dart:186`). *(documented, docs/facts-results.md
   "Signed facts (2026-11-05)")*
 - **`unverified-facts-not-acted-on`** (`facts`): only verified facts change
   the suggested evacuation site or walking route: a shelter is avoided, a
@@ -666,11 +666,11 @@ plus phones that also use the internet when they can.
   lifetime far beyond normal, does not win its topic: a fact dated more
   than 30 minutes ahead, living longer than 3 days, or expiring more than
   that from now is refused on arrival and never current
-  (`lib/facts/fact_store.dart:379`; one living longer than 3 days is also
+  (`lib/facts/fact_store.dart:385`; one living longer than 3 days is also
   dropped from storage, one only ahead of this clock is hidden until the
   clock reaches it, one more than a year ahead is dropped); among facts of
   the same trust, one dated after now loses to every one that is not
-  (`lib/facts/fact_store.dart:411`) until its date comes, so a date in the
+  (`lib/facts/fact_store.dart:417`) until its date comes, so a date in the
   30-minute window can delay an override by at most that long, as a
   report sent at that time could. *Violation symptom*: bad-data-accepted.
   *Tier*: security-critical. *Voided by*: the device's own clock, which

@@ -151,6 +151,37 @@ String? baseTrustReminder(
   return end == null ? null : l.baseTrustEndsSoon(key.name, _day(context, end));
 }
 
+/// Shows [text] about the trusted bases, with a button to Settings, where
+/// they are listed. Goes away by itself, and does not open Settings on top
+/// of Settings.
+void showBaseNotice(
+  BuildContext context,
+  String text, {
+  required VoidCallback onSettings,
+}) => ScaffoldMessenger.of(context).showSnackBar(
+  SnackBar(
+    content: Text(text),
+    duration: const Duration(seconds: 15),
+    // With an action it would stay until tapped.
+    persist: false,
+    showCloseIcon: true,
+    action: SnackBarAction(
+      label: context.l10n.settings,
+      onPressed: () {
+        Navigator.of(context).popUntil((r) => r.isFirst);
+        onSettings();
+      },
+    ),
+  ),
+);
+
+/// The code of [key], small, read out letter by letter: it tells apart two
+/// bases with the same name.
+Widget _smallCode(TrustedKey key) {
+  final code = baseKeyCode(key.keyText) ?? key.id;
+  return Text(code, semanticsLabel: code.split('').join(' '));
+}
+
 /// Settings: the bases whose code was compared, each with its code, the day
 /// it was compared and a button to remove it. Bases whose trust ended stay
 /// until removed. Nothing when there are none.
@@ -177,7 +208,7 @@ class TrustedBasesList extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               // Two bases may have the same name.
-              Text(baseKeyCode(key.keyText) ?? key.id),
+              _smallCode(key),
               const SizedBox(height: 12),
               Text(l.baseRemoveBody),
             ],
@@ -196,7 +227,15 @@ class TrustedBasesList extends StatelessWidget {
       },
     );
     if (ok != true) return;
-    await removeBase(key, facts: facts, settings: settings);
+    try {
+      await removeBase(key, facts: facts, settings: settings);
+    } on Object catch (e) {
+      debugPrint('base not removed: $e');
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.baseRemoveFailed(key.name))),
+      );
+    }
   }
 
   @override
@@ -227,13 +266,15 @@ class TrustedBasesList extends StatelessWidget {
                       : Icons.verified_user_outlined,
                 ),
                 title: Text(k.name),
-                subtitle: Text(
-                  [
-                    baseKeyCode(k.keyText) ?? k.id,
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _smallCode(k),
                     if (k.compared case final at?)
-                      l.baseCompared(_day(context, at)),
-                    ?baseTrustReminder(context, trust, k),
-                  ].join('\n'),
+                      Text(l.baseCompared(_day(context, at))),
+                    if (baseTrustReminder(context, trust, k) case final r?)
+                      Text(r),
+                  ],
                 ),
                 trailing: IconButton(
                   tooltip: l.baseRemove,

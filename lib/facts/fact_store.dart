@@ -317,7 +317,13 @@ class FactStore extends ChangeNotifier {
   /// and while the app is open.
   Future<void> endTrust() async {
     await trust?.endDue();
-    if (_untrust() > 0) await _saveAll();
+    if (_untrust() == 0) return;
+    try {
+      await _saveAll();
+    } on Object catch (e) {
+      // Unconfirmed here all the same, and found again at the next start.
+      debugPrint('facts not saved: $e');
+    }
   }
 
   /// Writes all facts again and tells the listeners, also when the file

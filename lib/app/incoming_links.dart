@@ -62,10 +62,7 @@ mixin _IncomingLinks on State<AppShell> {
       url: s.baseUrl,
       key: s.baseKey,
       signedKey: s.baseSignedKey,
-      keyTrusted: switch (_facts.trust) {
-        null => true,
-        final t => t.trustsKey(link.key) && t.endsSoon(link.key) == null,
-      },
+      keyTrusted: !(_facts.trust?.asksToCompare(link.key) ?? false),
     )) {
       return;
     }
@@ -101,25 +98,13 @@ mixin _IncomingLinks on State<AppShell> {
   /// it. Not here: someone showing a stolen base could use a question at
   /// this moment to get the real one removed (#120).
   void _tellOtherBases(String key) {
-    final others = _facts.trust
-        ?.keysOf(TrustedKeyKind.base)
-        .where((k) => !k.ended && !samePublicKey(k.keyText, key));
-    if (!mounted || others == null || others.isEmpty) return;
+    final others = _facts.trust?.basesBesides(key) ?? const [];
+    if (!mounted || others.isEmpty) return;
     _tellAboutBases(context.l10n.baseTrustOthers);
   }
 
-  /// Shows [text] with a button to Settings, where the bases are listed.
   void _tellAboutBases(String text) =>
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(text),
-          duration: const Duration(seconds: 12),
-          action: SnackBarAction(
-            label: context.l10n.settings,
-            onPressed: _openSettings,
-          ),
-        ),
-      );
+      showBaseNotice(context, text, onSettings: _openSettings);
 
   /// A publisher link that arrived before Downloads was ready.
   PublisherLink? _pendingPublisher;

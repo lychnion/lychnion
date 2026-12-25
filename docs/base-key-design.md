@@ -62,7 +62,8 @@ on a Wi-Fi where the thief can reach them.
      Settings offers to compare without a scan: a tap at home would renew a
      stolen key.
    - **Clock:** once the app saw that the time is over, the base stays ended,
-     also when the clock goes back. Comparing again starts it anew, so one
+     also when the clock goes back. (A clock set back before the end still
+     makes the 30 days longer, see below.) Comparing again starts it anew, so one
      wrong clock does not block a base for good. A comparison date more than a
      day in the future counts as ended.
    - Bases trusted before the update get 30 days from the update.

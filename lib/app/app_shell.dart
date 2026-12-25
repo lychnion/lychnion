@@ -253,7 +253,7 @@ class _AppShellState extends State<AppShell> with _IncomingLinks {
     await _facts.endTrust();
     if (!mounted) return;
     for (final k in _trust.keysOf(TrustedKeyKind.base)) {
-      if (!samePublicKey(widget.settings.baseKey, k.keyText)) continue;
+      if (!widget.settings.usesBaseKey(k.keyText)) continue;
       final text = baseTrustReminder(context, _trust, k);
       if (text != null && _reminded.add('${k.id} ${k.compared} ${k.ended}')) {
         _tellAboutBases(text);

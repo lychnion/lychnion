@@ -965,6 +965,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'This phone stops trusting the base and deletes its notices. If it is connected to it, it disconnects. Downloaded guides stay.';
 
   @override
+  String baseRemoveFailed(String name) {
+    return 'Removing $name could not be saved. Remove it again, or it may be trusted again after a restart.';
+  }
+
+  @override
   String baseCompared(String date) {
     return 'Code compared on $date';
   }

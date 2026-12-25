@@ -2,7 +2,7 @@
 # Regenerate after every change to threat-model.md.
 schema: threat-model-sidecar/v2
 project: lychnion
-prose_version: threat-model.md@sha256:c547bb80b1a4977fa99f6947de3b5a38a80b3c3882a2afb567788321c04f7628
+prose_version: threat-model.md@sha256:2ac3463053ad282a7767623f92a17942b2332ed2f3122e13575424687485f15c
 model_status: accepted
 triage_policy: strict
 confidence:
@@ -1912,8 +1912,8 @@ properties_claimed:
   tier: security-critical
   conditions: 'a fact dated in the future, or with a lifetime far beyond normal, does not win its topic: a fact
     dated more than 30 minutes ahead, living longer than 3 days, or expiring more than that from now is refused
-    on arrival and never current (`lib/facts/fact_store.dart:379`); among facts of the same trust, one dated after
-    now loses to every one that is not (`lib/facts/fact_store.dart:411`) until its date comes, so a date in the
+    on arrival and never current (`lib/facts/fact_store.dart:385`); among facts of the same trust, one dated after
+    now loses to every one that is not (`lib/facts/fact_store.dart:417`) until its date comes, so a date in the
     30-minute window can delay an override by at most that long, as a report sent at that time could.'
   violation_symptoms:
   - bad-data-accepted
