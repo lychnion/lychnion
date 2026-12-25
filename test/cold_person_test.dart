@@ -12,7 +12,6 @@ import 'package:sqlite3/sqlite3.dart' show OpenMode, sqlite3;
 
 import 'support/fake_llm.dart';
 import 'support/heat_cold_questions.dart';
-import 'support/hypothermia_line_words.dart';
 
 void main() {
   KnowledgePackage guides({bool hiking = true}) => KnowledgePackage.merge([
@@ -645,13 +644,12 @@ void main() {
     }
   });
 
-  test('the coming hypothermia line, with its own words', () {
+  test('the hypothermia line of the bundled guide', () {
     final all = KnowledgePackage.merge([
       for (final id in bundledPackages)
         KnowledgePackage.open('assets/packages/$id.sqlite'),
     ]);
-    // The made-up line is not needed once the guide has its own, which must
-    // have the id the app knows.
+    // Under an id the app knows, or it could not hide the line.
     final own = {
       for (final l in all.alerts)
         if (l.text.contains('低体温') ||
@@ -659,7 +657,7 @@ void main() {
             l.id.contains('hypothermia'))
           l.id,
     };
-    expect(warmingLines, containsAll(own));
+    expect(own, warmingLines);
     // The app leaves out guarded lines it does not know, without a word.
     for (final id in bundledPackages) {
       final db = sqlite3.open(
@@ -677,16 +675,6 @@ void main() {
         containsAll([
           for (final r in db.select('SELECT id FROM guarded_alerts')) r['id'],
         ]),
-      );
-    }
-    if (own.isEmpty) {
-      all.alerts.add(
-        Alert(
-          'hypothermia-wrap-up',
-          Source('cold', '低体温症', '厚生労働省', '', '', ''),
-          '毛布にくるまる',
-          matchAll: hypothermiaLineWords,
-        ),
       );
     }
     final wrapUp = all.alerts.firstWhere((l) => warmingLines.contains(l.id));
@@ -972,6 +960,8 @@ void main() {
         for (final id in bundledPackages)
           KnowledgePackage.open('assets/packages/$id.sqlite'),
       ]);
+      final wrapUp = all.alerts.singleWhere((l) => warmingLines.contains(l.id));
+      all.alerts.remove(wrapUp);
       const q = 'エアコンの部屋で寝ていた赤ちゃんの体が冷たい';
       expect(aboutColdPerson([q]), isFalse, reason: 'no word it knows');
       Future<GroundedAnswer> ask(String q, [String? ja]) async {
@@ -987,18 +977,7 @@ void main() {
           a.hits.map((h) => h.passage).where(heatIllnessPage);
       expect(cooling(await ask(q)), isNotEmpty, reason: 'without the line');
 
-      final wrapUp = Alert(
-        warmingLines.single,
-        all.alerts.first.source,
-        't',
-        matchAll: const {
-          'ja': [
-            ['冷たい'],
-          ],
-        },
-      );
       all.alerts.add(wrapUp);
-      addTearDown(() => all.alerts.remove(wrapUp));
       final cold = await ask(q);
       expect(cold.alerts, contains(wrapUp));
       expect(cooling(cold), isEmpty);
