@@ -170,9 +170,9 @@ final _tsunami = RegExp(r'津波|\btsunamis?\b', caseSensitive: false);
 ///   tells to warm: digging out cannot wait. Not above the line on fresh air:
 ///   the avalanche words also match a car stuck in snow when there is an
 ///   avalanche warning.
-/// - the [lostLines] below the one that tells to warm: someone who cannot stop
-///   shivering must get warm before walking back. That line moves down, not
-///   the other one up, so the lines on gas and on 119 stay above both.
+/// - the [lostLines] after all others, also those of other guides: walking
+///   back can wait, an exhaust pipe under snow, thunder or a person who cannot
+///   stop shivering cannot.
 List<Alert> safetyLines(
   List<Alert> all,
   List<Alert> matched,
@@ -189,20 +189,16 @@ List<Alert> safetyLines(
   final at = lines.indexWhere(
     (l) => l.id == noResponseLine || warmingLines.contains(l.id),
   );
-  if (at < 0) return lines;
-  bool late(Alert l) => avalancheLines.contains(l.id);
-  lines = [
-    ...lines.take(at),
-    ...lines.skip(at).where(late),
-    ...lines.skip(at).where((l) => !late(l)),
-  ];
-  final warm = lines.lastIndexWhere((l) => warmingLines.contains(l.id));
+  if (at >= 0) {
+    bool late(Alert l) => avalancheLines.contains(l.id);
+    lines = [
+      ...lines.take(at),
+      ...lines.skip(at).where(late),
+      ...lines.skip(at).where((l) => !late(l)),
+    ];
+  }
   bool lost(Alert l) => lostLines.contains(l.id);
-  return [
-    ...lines.take(warm + 1).where((l) => !lost(l)),
-    ...lines.take(warm + 1).where(lost),
-    ...lines.skip(warm + 1),
-  ];
+  return [...lines.where((l) => !lost(l)), ...lines.where(lost)];
 }
 
 final _heatPage = RegExp(

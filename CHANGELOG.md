@@ -83,8 +83,9 @@ here should be relied on alone in an emergency. Source only; build it as
   coast shows too, above it. For someone buried by an avalanche the line on
   digging them out comes before the one on calling 119 and an AED, but after
   the one on fresh air when the question is also about carbon monoxide.
-- **"Wrap up" comes before "go back the way you came".** Someone who is lost
-  and cannot stop shivering first reads how to get warm.
+- **"Go back the way you came" is always the last safety line.** Someone who
+  is lost and cannot stop shivering, hears thunder or sits in a car with its
+  exhaust pipe under snow first reads about that.
 - **No pages on warming for a person who is too hot.** When a question names
   heat stroke, brings up its safety line or says it is very hot, the
   AI no longer gets pages on hypothermia or frostbite, nor passages that say

@@ -887,16 +887,27 @@ void main() {
         '山で道に迷い、息子が震えています',
         [warm, back],
       ),
-      // The lines on gas and 119 stay above both.
       ('山で道に迷った。友達が反応がない、体が冷たい', null, [help.id, warm, back]),
       (
         '山で道に迷った。テントで炭をたいたら頭が痛い、寒い',
         null,
         ['carbon-monoxide-fresh-air', warm, back],
       ),
-      // Without the line that tells to warm nothing moves.
+      // Also without the line that tells to warm, and for other guides.
+      ('山で道に迷った。友達が反応がない', null, [help.id, back]),
+      ('山で道に迷い車中泊、雪でマフラーが埋まった', null, ['snow-car-exhaust', back]),
+      (
+        'lost on the trail, I hear thunder',
+        '山道で迷いました。雷が聞こえます',
+        ['thunder-already-danger', 'storm-shelter-now', back],
+      ),
+      ('雪山で道に迷って雪崩の前兆を見た', null, ['avalanche-sign-stay-away', back]),
+      (
+        '雪山で道に迷い車中泊、雪でマフラーが埋まった。寒い、友達が反応がない',
+        null,
+        [help.id, 'snow-car-exhaust', warm, back],
+      ),
       ('山で道に迷った', null, [back]),
-      ('山で道に迷った。友達が反応がない', null, [back, help.id]),
     ]) {
       expect(await shown(q, ja), wanted, reason: q);
     }
