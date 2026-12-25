@@ -13,7 +13,7 @@ import '../l10n/app_localizations.dart';
 
 import 'catalog.dart';
 import 'download_manager.dart';
-import 'download_store.dart' show MobileData, UpdateMode;
+import 'download_store.dart' show DownloadNotUsed, MobileData, UpdateMode;
 import '../knowledge/bundled_packages.dart' show bundledPackages;
 import 'downloader.dart';
 import 'publisher_label.dart';
@@ -694,19 +694,27 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
                   ),
                 ],
                 if (_notUsedOf(item, s) case final f?)
-                  FutureBuilder<bool>(
+                  FutureBuilder<DownloadNotUsed?>(
                     future: f,
-                    builder: (c, snap) => snap.data == true
-                        ? Padding(
-                            padding: const EdgeInsets.only(top: 6),
-                            child: Text(
-                              l.downloadsNotUsedSafetyLines,
-                              style: small?.copyWith(
-                                color: theme.colorScheme.error,
-                              ),
+                    builder: (c, snap) => switch (snap.data) {
+                      null => const SizedBox.shrink(),
+                      final why => Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: switch (why) {
+                          DownloadNotUsed.signer => Text(
+                            l.downloadsNotUsedSafetyLines,
+                            style: small?.copyWith(
+                              color: theme.colorScheme.error,
                             ),
-                          )
-                        : const SizedBox.shrink(),
+                          ),
+                          // Nothing is wrong: the app brought a newer one.
+                          DownloadNotUsed.older => Text(
+                            l.downloadsNotUsedOlder,
+                            style: muted,
+                          ),
+                        },
+                      ),
+                    },
                   ),
                 if (_newerElsewhere(item, s) case final v?) ...[
                   const SizedBox(height: 6),
@@ -797,10 +805,10 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
   /// Items shown expanded (tap a card to open or close it).
   final _open = <String>{};
 
-  /// Whether Lychnion's installed download of a bundled package is not
-  /// used (#125), by record and trusted keys; null for other items.
-  final _notUsed = <String, Future<bool>>{};
-  Future<bool>? _notUsedOf(CatalogItem item, ItemState s) {
+  /// Why Lychnion's installed download of a bundled package is not used
+  /// (#125, or older than the bundled one), by record and trusted keys; null for other items.
+  final _notUsed = <String, Future<DownloadNotUsed?>>{};
+  Future<DownloadNotUsed?>? _notUsedOf(CatalogItem item, ItemState s) {
     if (item.kind != ItemKind.package ||
         !bundledPackages.contains(item.id) ||
         (s.status != ItemStatus.installed && s.status != ItemStatus.update)) {

@@ -138,7 +138,7 @@ mixin _ModelLoading on _AskPageBase {
       }
       if (!DevFlags.bare) {
         final store = await DownloadStore.instance();
-        // The built-in packages (or newer downloads of them) plus every
+        // The built-in packages (or downloads of them, not older) plus every
         // other package installed from Downloads, searched together.
         // One broken or foreign file must not stop the app from answering
         // with the others: it is left out and logged.
@@ -173,7 +173,8 @@ mixin _ModelLoading on _AskPageBase {
           }
         }
 
-        // Bundled ids: Lychnion's download of them, else the bundled file;
+        // Bundled ids: Lychnion's download of them, else the bundled file
+        // (also when it is newer than the download);
         // never a copy of that id from an added publisher.
         final bundled = <KnowledgePackage>[];
         for (final id in bundledPackages) {
@@ -181,13 +182,15 @@ mixin _ModelLoading on _AskPageBase {
           if (src.shadowed case final who?) {
             _log({'event': 'package_shadow_ignored', 'id': id, 'by': who});
           }
-          if (src.notUsed) {
-            // Lychnion's download, signed by a key that may not sign
-            // official safety lines (#125): the bundled file is used.
+          if (src.notUsed case final why?) {
+            // Lychnion's download, but the bundled file is used.
             _log({
               'event': 'package_download_not_used',
               'id': id,
-              'reason': 'signer may not sign safety lines',
+              'reason': switch (why) {
+                DownloadNotUsed.signer => 'signer may not sign safety lines',
+                DownloadNotUsed.older => 'older than the bundled file',
+              },
             });
           }
           bundled.addAll([
