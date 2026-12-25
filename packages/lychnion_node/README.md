@@ -3,7 +3,8 @@
 A headless Lychnion node: a single program that serves Lychnion packages
 and maps to the app and to other nodes, and keeps itself current. For
 people who run a server or a small box; a city or a club can also use
-the desktop app instead (docs/distribution.md).
+the desktop app instead (see
+[how apps and data are distributed](../../docs/distribution.md)).
 
 It serves a folder with the same layout as every node:
 
@@ -16,6 +17,8 @@ Nothing on the node needs trust: the app checks every record's
 signature and every file's hash. The node never holds a signing key.
 
 ## Commands
+
+Build the program first: see [Build](#build).
 
 ```sh
 # fill (and later update) a folder from one or more catalogs
@@ -84,7 +87,8 @@ that worked the next one comes after that time, give or take a tenth
 (so many nodes do not ask at the same second). Ctrl-C or `docker stop`
 ends it; a download in the middle resumes next time.
 
-In the app, a node is a catalog to follow (Settings → Catalogs):
+In the app, a node is a catalog to follow (Settings → "Offline data" →
+"Catalogs"):
 `http://<node>:8642/catalog.json`.
 
 ## Build
@@ -144,7 +148,7 @@ a host folder mounted at /data must be writable by user 65534 for
 - `pull` checks sizes; `check` also checks every hash. Run `check` now
   and then to find a damaged disk.
 - A record stays until a higher version replaces it; a publisher
-  cannot withdraw a version from nodes yet (to be decided with step 5).
+  cannot withdraw a version from nodes yet.
 - `serve` takes at most 64 requests at a time and closes idle
   connections after 30 seconds. On the open internet, put it behind a
   reverse proxy (TLS, rate limits).
