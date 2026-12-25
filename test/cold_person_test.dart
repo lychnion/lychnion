@@ -250,7 +250,18 @@ void main() {
         'It is 42 outside, he shivers',
         'It is 38 degrees Celsius outside, he is shivering',
         '100 degrees Fahrenheit outside, he shivers',
-        '95 degrees today, he shivers',
+        '97 degrees today, he shivers',
+        '95 degrees outside, he shivers',
+        '96F outside, he shivers',
+        '気温は約38度、震えている',
+        '気温38°C、作業員の手足が冷たい',
+        '今日36°C、震えている',
+        // A body temperature or rain does not change that it is hot outside.
+        '外は38度、体温が40度ある、震えている、毛布をかける？',
+        '外は39度、平熱なのに手足が冷たくて震えている',
+        '100 degrees outside after the rain, he is clammy and shivers',
+        "It's 38 celsius outside, no rain for weeks, he shivers",
+        'It is 38 outside, her temp is 40, she is shivering, blanket?',
         '119F today, he shivers',
       ]) {
         expect(saysHot([q]), isTrue, reason: q);
@@ -288,6 +299,16 @@ void main() {
         'Her body temperature is 35 today and she is shivering',
         'warm him up? his temp was 35 c today',
         'Her temp is 95 degrees today, she is cold to the touch',
+        '今日35度しかない、手足が冷たい、ぼんやりしている',
+        '測ったら今日は35度5分、手足が冷たくて震えが止まらない',
+        '平熱より低い、今日36度、手足が冷たい',
+        '体温を測ったら今日36度、手足が冷たい',
+        'she measured 35.1 c today, cold and confused',
+        'Temperature 35 c today, she is confused and cold to the touch',
+        'his body was 95 degrees today and he is so cold',
+        'He is 96 F today, cold to the touch and confused',
+        'her temp is 36 c today, she is cold to the touch',
+        'her temp is 36 degrees today, she is cold to the touch',
         // Below zero, however it is written.
         'It is －40 outside, he shivers',
         'It is ‑35 outside, he shivers',
@@ -302,6 +323,12 @@ void main() {
         // Not of the day, or meant in Fahrenheit.
         '今日40度のウイスキーを飲んで外で寝てしまい体が冷たい',
         '今日は40度のお風呂に入れても震えが止まらない',
+        '今日は40度のシャワーを浴びせても体が冷たいまま',
+        'It dropped to 38 outside, he shivers',
+        'It fell to 35 degrees outside, he shivers',
+        'less than 40 outside, he shivers',
+        '40 degrees outside in winter, he shivers',
+        '38 outside and no heating, she shivers',
         'The temperature dropped 35 degrees today, my dad shivers',
         'Its 36 outside and raining, he is soaked and shivering',
         'burning up wood to stay warm, grandpa is cold to the touch',
@@ -314,6 +341,7 @@ void main() {
         '猛暑の日に雪渓で倒れて震えている',
         '外は37度、川に落ちて震えている',
         '川に転落して震えている、外は35度',
+        'プールに落ちて体が冷たい、外は36度',
         '猛暑だけど冷たい海で泳いで震えている',
         '38 outside, she fell into the canal and wont stop shaking',
         '38 outside, he fell into the river and shivers',
@@ -345,6 +373,21 @@ void main() {
         (await pages(en, '炎天下で震えている人に毛布をかけていい？')).where(warmingPage),
         isEmpty,
       );
+    });
+
+    test('no question takes long to check', () {
+      final watch = Stopwatch()..start();
+      for (final part in [
+        '°c', ' ° f', '° ', ' ', 'degrees ', '40 ', '40° ', '100 f ', '４０', //
+        '今日', '気温40°C', 'minus ', 'fell to ', 'fell into the ', '-', '.4',
+      ]) {
+        for (final start in ['', '40', '100', '気温40', '今日40', 'minus']) {
+          for (final n in [30, 3000]) {
+            saysHot(['$start${part * n} x', '${part * n}outside']);
+          }
+        }
+      }
+      expect(watch.elapsed, lessThan(const Duration(seconds: 5)));
     });
 
     test('the same words hide the line that tells to warm', () {

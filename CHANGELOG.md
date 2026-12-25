@@ -81,8 +81,8 @@ here should be relied on alone in an emergency. Source only; build it as
   AI no longer gets pages on hypothermia or frostbite, nor passages that say
   to warm the person (a page on altitude sickness made it advise blankets).
   Pages on carbon monoxide poisoning stay. A question that also has a word
-  for a cold person, such as snow or hypothermia, keeps all pages. As above,
-  the app knows only certain words.
+  for a cold person, such as snow or hypothermia, and does not name heat
+  stroke keeps all pages. As above, the app knows only certain words.
 - **Guides and maps published on this computer keep their area** (the
   places they are for), so that Downloads can rank them by it.
 - **Place in line at a base.** While a base answers others first, the app
