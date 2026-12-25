@@ -66,7 +66,7 @@ void main() {
   // "Cool the body" can harm a person with hypothermia: core 2026.12.4
   // showed it for the word "hot" alone. The full list of questions is in
   // lychnion-data, tool/test_safety_lines.py.
-  test('people who are cold never get the advice to cool the body', () {
+  test('questions about people who are cold: no advice to cool the body', () {
     for (final q in [
       'he is cold and confused, should I give hot tea',
       'hypothermia, he won\'t wake up, hot bath?',
