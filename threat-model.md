@@ -924,8 +924,8 @@ data (`freshness`); **flooding** a base from the Wi-Fi (`lan-availability`);
   `--dart-define` dev flags *(maintainer, 2026-11)*. Give every recipient the
   source, also for a base *(documented, LICENSE-APPSTORE-EXCEPTION.md
   "Additional permission under section 7 of the GNU AGPL version 3")*.
-- **Maintainers**: handle reports of harmful content by the plan, and check
-  a report before warning about a publisher *(documented,
+- **Maintainers**: handle reports of harmful content by
+  docs/abuse-response.md, and check a report before warning about a publisher *(documented,
   docs/abuse-response.md "Steps, from mild to strong")*.
 
 ## 1.14 Known misuse patterns
@@ -940,7 +940,8 @@ data (`freshness`); **flooding** a base from the Wi-Fi (`lan-availability`);
   publishers you know *(documented, help/en/07-publishers.md "How do I add a
   publisher, such as my city?")*. Lychnion can warn on its website, but not in
   the app, and cannot remove the publisher from a phone *(documented,
-  docs/abuse-response.md "What Lychnion cannot do")*.
+  docs/abuse-response.md "Steps, from mild to strong" and "What Lychnion
+  cannot do")*.
 - **Ticking "I compared the code" without comparing.** For a name that looks
   official the tick is the last defence. Compare the code with the body's
   official website, or do not add it *(documented, help/en/07-publishers.md
