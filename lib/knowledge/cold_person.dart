@@ -14,36 +14,46 @@ const coolingLines = {'heatstroke-call-ambulance'};
 /// - 震え, "shivering", 「寒いと言う」, 寒気: also seen with heat stroke.
 /// - 冷たい, 氷, "cold", "ice", "frozen": said of what cools a person.
 final _cold = RegExp(
-  // Not the names 雪子 and 美雪, nor the ice cream 雪見だいふく.
-  '(?<!美)雪(?![子見])|低体温|凍死|凍傷|体温[がはも]?(低|3[0-4]|３[０-４])|'
+  // Not the names 雪子 and 美雪, the ice cream 雪見だいふく, nor 雪国 (also
+  // hot in summer).
+  '(?<!美)雪(?![子見国])|低体温|凍死|凍傷|体温[がはも]?(低|3[0-4]|３[０-４])|'
   r'\b(snow(y|ed|ing|fall|storm|field|drift)?|blizzard|avalanche|'
   r'(?<!\bnot )hypotherm\w*|frostbit\w*|'
   r'body temp(erature)? is (very |too |so )?low|'
+  // Not "the temperature is 33": that is a hot day.
+  r'(his|her|my|their|body) temp(erature)? (is |was |of )?(only )?3[0-4]|'
   r'(fell|fallen|falls) (in|into|through) (the |a |an )?'
-  r'(icy|ice|freezing|cold)( cold)?( water| river| lake| sea| pond)?)\b',
+  r'(ice|(icy|ice cold|freezing|freezing cold|cold) '
+  r'(water|river|lake|sea|pond)))\b',
   caseSensitive: false,
 );
 
 /// Also cold, but said with heat stroke too: of chills (「凍えるように震え
-/// ている」, "he's freezing") or of where to cool the person (寒い部屋).
+/// ている」, "he's freezing"), of where to cool the person (寒い部屋), or of
+/// a fall into water in summer.
 /// Counts only when [_hotAround] finds nothing.
 final _maybeCold = RegExp(
-  '凍え|こごえ|凍りそう|冷え切|冷えき|真冬|冷たい(海|川)|'
+  '凍え|こごえ|凍りそう|冷え切|冷えき|真冬|冷たい(海|川)|(川|海|池|湖)に落ち|体温が下がっ|寒いのに[^。]{0,12}暑|'
   '(?<!暑さ|暑さ[とやも])寒さ(?![とやも]?暑さ)|'
   '寒い(中|外|部屋|家|所|場所|避難所|車|日|夜|朝|冬|山)|'
-  r'\b(out in the cold|freezing temperatures|(feel|feels|feeling) freezing|'
+  r'\b(out in the cold|cold exposure|freezing (temperatures|rain)|'
+  r'(feel|feels|feeling) freezing|'
+  r'(fell|fallen) (in|into) (the |a )(water|river|lake|sea|pond)|'
+  r'(pulled|rescued) (him |her |them )?(from|out of) (the |a |an )?'
+  r'((ice )?cold |icy |freezing )?(water|river|lake|sea|pond)|'
   // A person: "the water is freezing" says nothing about them.
   "(he|she|they|we|i|who|man|woman|boy|girl|child|kid|son|daughter|baby|"
   'friend|husband|wife|partner|mom|mum|mother|dad|father|grandma|'
   "grandmother|grandpa|grandfather|brother|sister|person|neighbou?r)('s|'re|"
-  r"'m| is| are| am| was| were) freezing|(im|hes|shes|theyre) freezing)"
+  r"'m| is| are| am| was| were) (really |so |very )?(freezing|ice cold)|"
+  r'(im|hes|shes|theyre) (really |so |very )?freezing)'
   r'(?! (cold )?(water|pack|towel|drink))\b',
   caseSensitive: false,
 );
 
 /// The question says it is hot around the person.
 final _hotAround = RegExp(
-  '炎天下|猛暑|真夏|夏の|夏に|暑さで|暑い日|暑い中|日なた|日向|直射日光|'
+  '炎天下|猛暑|真夏|夏の|夏に|暑さ|暑い日|暑い中|日なた|日向|直射日光|'
   r'\b(hot (day|weather|sun|summer)|(in|from|by|of) (the|this) (heat|sun)|'
   r'heat ?wave|summer)\b',
   caseSensitive: false,
@@ -51,12 +61,15 @@ final _hotAround = RegExp(
 
 /// The question names heat illness itself: the line stays, whatever else
 /// is said ("heat stroke or hypothermia?"), but not for 「熱中症じゃなくて」
-/// or "not heat stroke".
+/// or "not heat stroke". 「熱中症じゃないでしょうか」 and 「熱中症じゃない？」
+/// ask or suspect it, so they do name it.
 final _heatIllness = RegExp(
   '(熱中症|熱射病|日射病|熱疲労|熱中省|熱中小|ねっちゅうしょう|ねっちゅう症)'
-  '(?!じゃな|じゃあり|ではな|ではあり|でな|でもな)|'
-  r'(?<!\bnot (a )?)\b(heat ?stroke|heat exhaustion|heat illness|'
-  r'sun ?stroke|hyperthermi\w*)',
+  '(?!(じゃ|では|でも|で)(なく|なさそう|'
+  'ない(?!か|のか|のでは|です(か|かね)|でしょうか|[?？])|ありません(?!か)))|'
+  r"(?<!\b(not|isn't|isnt|wasn't|no|without) (a )?)\b"
+  r'(heat[ -]?stroke|heat[ -]exhaustion|heat[ -]illness|'
+  r'sun[ -]?stroke|hyperthermi\w*)',
   caseSensitive: false,
 );
 
@@ -71,7 +84,7 @@ bool aboutColdPerson(List<String> questionTexts) {
 }
 
 final _heatPage = RegExp(
-  '熱中症|熱射病|熱疲労|暑熱|heat ?stroke|heat (exhaustion|illness|injur)',
+  '熱中症|熱射病|熱疲労|暑熱|heat[ -]?stroke|heat[ -](exhaustion|illness|injur)',
   caseSensitive: false,
 );
 

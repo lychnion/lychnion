@@ -5,12 +5,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lychnion/knowledge/cold_person.dart';
 import 'package:lychnion/knowledge/grounded_answer.dart';
 import 'package:lychnion/knowledge/knowledge_package.dart';
+import 'package:lychnion/knowledge/retriever.dart';
 
 import 'support/fake_llm.dart';
 
 void main() {
-  KnowledgePackage guides() => KnowledgePackage.merge([
-    for (final id in ['jp.bousai.core', 'intl.firstaid.basics'])
+  KnowledgePackage guides({bool hiking = true}) => KnowledgePackage.merge([
+    for (final id in [
+      'jp.bousai.core',
+      'intl.firstaid.basics',
+      if (hiking) 'jp.outdoor.hiking',
+    ])
       KnowledgePackage.open('assets/packages/$id.sqlite'),
   ]);
   final heatSource = Source('heat', '熱中症', '環境省', '', '', '');
@@ -44,12 +49,22 @@ void main() {
       '体が冷え切った人が暑いと言って服を脱ぎ、倒れた',
       '冷たい海に落ちた人が暑いと言って意識がない',
       '真冬に外で倒れていた人が暑いと言う',
+      '寒いのに本人は暑いと言って意識がもうろうとしている',
+      '体温が下がっていて暑いと言う',
+      '川に落ちた子どもが暑いと言ってぐったり',
+      '雪山で倒れた。熱中症ではないです。暑いと言う',
       'he was in the snow and now says he feels so hot, hes taking his '
           'clothes off and not making sense',
       'should I put my hypothermic friend in a hot car, he cant talk',
       'last hot day was ages ago, now its snowing and he is on the ground',
       'He’s freezing and confused, can he sit in the hot car?',
       'My dad is freezing, he says he is hot',
+      'He is really freezing and confused, says it is hot in here',
+      'Soaked in freezing rain, slurred speech, says it is hot in here',
+      'My baby is ice cold and floppy, do I put her near the hot stove',
+      'His temperature is 33 degrees and he says he is hot',
+      'She was pulled from a cold river and now says she is too hot',
+      "It isn't heat stroke, he was in the snow and says he's hot",
       'Blizzard. She says she is hot and will not wake up',
       "It's not heat stroke, he's hypothermic but says he is so hot",
       'He fell into the icy river and says he is hot',
@@ -71,6 +86,16 @@ void main() {
       '暑い日に倒れた。寒い所で休ませた',
       '冷たい川で冷やした。炎天下で倒れた人です',
       '雪子さんが暑さで倒れた',
+      '美雪さんの体が熱い',
+      '雪見だいふくで冷やしていい？ 体が熱い',
+      '雪国の夏の暑さ対策',
+      '避難所の暑さ対策と寒さ対策を教えて',
+      '寒さ、暑さへの備え',
+      '夏に川に落ちた人の体が熱い',
+      '冷房の寒い部屋に運びましたが返事がありません。熱中症じゃないでしょうか',
+      '寒い部屋に移したけど意識がない、熱中症ではないかと思います',
+      '寒い部屋に移した。熱中症じゃない？',
+      '寒い部屋に運んだ。熱中症ではありませんか',
       '雪まつりのあと、熱中症みたいに体が熱い',
       '雪まつりのあと、ねっちゅうしょうかも',
       '熱中症か低体温症かわからない',
@@ -88,6 +113,10 @@ void main() {
       'Not hypothermia: he was working in the sun',
       'Sun stroke in the snow, what do I do?',
       'Is it cold enough in the fridge?',
+      'The temperature is 33 degrees and he collapsed',
+      'She fell into a cold sweat in the hot car',
+      'Heat-stroke after shovelling snow?',
+      'He fell into the lake on a hot day and is confused',
     ]) {
       expect(aboutColdPerson([q]), isFalse, reason: q);
     }
@@ -116,6 +145,19 @@ void main() {
     }
   });
 
+  test('a page counts by its title and original heading too', () {
+    Passage page(String title, String heading, [String? original]) => Passage(
+      1,
+      Source('s', title, '', '', '', ''),
+      heading,
+      '熱中症',
+      originalHeading: original,
+    );
+    expect(heatIllnessPage(page('熱中症の手引き', '応急処置')), isTrue);
+    expect(heatIllnessPage(page('t', '手当て', 'Heat Stroke')), isTrue);
+    expect(heatIllnessPage(page('避難所', '健康')), isFalse);
+  });
+
   test('the heat stroke line of the bundled guide has the id used here', () {
     final core = KnowledgePackage.open('assets/packages/jp.bousai.core.sqlite');
     final lines = [
@@ -134,7 +176,8 @@ void main() {
       List<String> replies = const ['OK [1]'],
       KnowledgePackage? help,
     }) async {
-      final own = guides()..alerts.addAll(lines ?? [heat, other]);
+      final own = guides(hiking: help == null)
+        ..alerts.addAll(lines ?? [heat, other]);
       final a = GroundedAnswer(q);
       final llm = FakeLlm(replies);
       await GroundedAnswerer(llm, own, help: help).answer(a, () {});
@@ -173,6 +216,18 @@ void main() {
         expect(a.hits.where((h) => heatIllnessPage(h.passage)), isNotEmpty);
       },
     );
+
+    test('fills the places of the left-out pages with others', () async {
+      final search = Retriever(guides());
+      final all = search.search(cold, limit: 4);
+      final others = [
+        for (final h in all)
+          if (!heatIllnessPage(h.passage)) h,
+      ];
+      expect(others.length, lessThan(all.length));
+      final (a, _) = await ask(cold, lines: []);
+      expect(a.hits.length, greaterThan(others.length));
+    });
 
     test('looks at the translated question too', () async {
       final (a, _) = await ask(
