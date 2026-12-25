@@ -1005,6 +1005,13 @@ void main() {
       expect(cold.hits, isNotEmpty, reason: 'others take the places');
       expect(cooling(await ask('the baby in the AC room is cold', q)), isEmpty);
 
+      // In summer or the sun the line shows too, but the pages stay.
+      for (final q in ['真夏の部活で倒れた子の手足が冷たい', '夏の運動会で倒れた子の手足が冷たい']) {
+        final summer = await ask(q);
+        expect(summer.alerts, contains(wrapUp), reason: q);
+        expect(cooling(summer), isNotEmpty, reason: q);
+      }
+
       // The line stays away from heat, and then the pages on cooling stay.
       final hot = await ask('猛暑の日、エアコンの部屋に移した人の手が冷たい');
       expect(hot.alerts, isNot(contains(wrapUp)));
