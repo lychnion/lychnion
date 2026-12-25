@@ -74,6 +74,41 @@ Phones do not answer each other's questions: phones are too slow for that.
 - Opening the page by itself when a phone joins the Wi-Fi is planned
   ([#3](https://github.com/lychnion/lychnion/issues/3)).
 
+## Many phones at once
+
+The base has one model, so it answers one question after another, first
+come, first served ([#5](https://github.com/lychnion/lychnion/issues/5)).
+
+- **Place in line:** the app and the browser page show how many people are
+  ahead (「順番待ち：あと3人」 / "3 people ahead of you") and ask for it
+  every 2 seconds. Screen readers say the first place, later changes at
+  most every 10 seconds, and when it is this phone's turn.
+- **How:** the phone sends a random `ticket` with its question and asks
+  `GET /place?ticket=…`; the base answers `{"v": 1, "ahead": 3}`, `0` when
+  it is on that question, `null` when the ticket is not in the line. Only
+  the address that asked gets a number, and nobody learns who else waits or
+  what they asked. The ticket is kept in memory until the answer, never
+  logged.
+- **Limits:** one question at a time per phone (per address: phones behind
+  one hotspot share it), 24 questions in all. More are refused at once, and
+  the phone says that the base is busy or answers itself.
+- **Leaving:** a phone that closes the connection (Stop in the app, page or
+  app closed, disconnected) gives up its place at once. One that is silent
+  for 100 seconds (out of the Wi-Fi, or its screen locked) loses it. Nobody waits longer than 10 minutes.
+  Whoever loses their place this way is told so.
+- **Older apps:** they send no ticket, so they see no place and give up
+  after 2 minutes. The base takes them only while fewer than 8 questions
+  are ahead, as before. With an older base this app gets a 404 for
+  `/place`, shows no place and waits 2 minutes, as before.
+- **Browsers:** while the page waits, the base sends a space every 30
+  seconds, so that a browser does not end a silent request. An error after
+  that comes in the body, as `{"error": …, "status": 503}`.
+
+Measured with 5, 10 and 20 phones:
+[shelter-results.md](shelter-results.md#many-phones-at-once-2026-12-25).
+
+Questions asked on the base computer itself are not in this line.
+
 ## QR codes
 
 The base shows one QR code at a time, so a camera cannot pick up the

@@ -352,7 +352,7 @@ void main() {
           userRegion: () async => 'JP',
         );
         expect(r.answer, isNull);
-        expect(r.refused, isTrue);
+        expect(r.failure, BaseFailure.refused);
         expect(errors.single, isA<BadAnswerSignature>());
       });
 
@@ -371,12 +371,12 @@ void main() {
           );
           final first = await ask();
           expect(first.answer!.baseUnsigned, isFalse);
-          expect(first.refused, isFalse);
+          expect(first.failure, isNot(BaseFailure.refused));
           expect(s.baseSignedKey, signer.publicKeyText);
           strip = true;
           final second = await ask();
           expect(second.answer, isNull);
-          expect(second.refused, isTrue);
+          expect(second.failure, BaseFailure.refused);
         },
       );
 
@@ -401,7 +401,7 @@ void main() {
           userRegion: () async => 'JP',
         );
         expect(r.answer, isNull);
-        expect(r.refused, isTrue);
+        expect(r.failure, BaseFailure.refused);
         expect(s.baseSignedKey, isNull);
       });
 
@@ -419,7 +419,7 @@ void main() {
           userRegion: () async => 'JP',
         );
         expect(r.answer, isNull);
-        expect(r.refused, isFalse);
+        expect(r.failure, isNot(BaseFailure.refused));
       });
     });
 

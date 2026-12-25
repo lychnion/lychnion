@@ -1131,6 +1131,14 @@
   "@answerReading": {"placeholders": {"count": {"type": "int"}}},
   "answerTimeLeft": "About {seconds} s left",
   "@answerTimeLeft": {"placeholders": {"seconds": {"type": "int"}}},
+  "answerPlace": "{count, plural, =1{1 person ahead of you} other{{count} people ahead of you}}",
+  "@answerPlace": {
+    "description": "While a question waits at a base: how many are answered first. In the app and on the browser page, also read aloud.",
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "answerBaseBusy": "The base has too many questions right now. Please ask again in a minute.",
+  "answerBaseOneQuestion": "Another question from this phone or hotspot is not finished yet. Please ask again when it is.",
+  "answerStopped": "Stopped before the answer came.",
   "answerSlowPhone": "On this device an answer can take about a minute.",
   "answerBaseHint": "With a base, answers take seconds",
   "answerReadyAnnounce": "The answer is ready.",

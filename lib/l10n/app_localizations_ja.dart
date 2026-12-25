@@ -1747,6 +1747,21 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String answerPlace(int count) {
+    return '順番待ち：あと$count人';
+  }
+
+  @override
+  String get answerBaseBusy => 'ベースへの質問が多く、いまは回答できません。1分ほど待ってから、もう一度お試しください。';
+
+  @override
+  String get answerBaseOneQuestion =>
+      'このスマートフォン（または同じテザリング）からの別の質問が、まだ終わっていません。終わってから、もう一度お試しください。';
+
+  @override
+  String get answerStopped => '回答が出る前に停止しました。';
+
+  @override
   String get answerSlowPhone => 'この端末では、答えまで1分ほどかかることがあります。';
 
   @override
