@@ -64,11 +64,11 @@ final _hotAround = RegExp(
   caseSensitive: false,
 );
 
-/// The question names heat illness itself: the line stays, whatever else
-/// is said ("heat stroke or hypothermia?"), but not for 「熱中症じゃなくて」
+/// The question names heat illness itself: the cooling line stays and the
+/// warming line goes, whatever else is said ("heat stroke or hypothermia?"), but not for 「熱中症じゃなくて」
 /// or "not heat stroke". Only clear denials count: 「熱中症じゃないでしょ
 /// うか」 and 「熱中症じゃない？」 ask or suspect it, so they do name it.
-/// Other denials ("I don't think it's heat stroke") keep the line too.
+/// Other denials ("I don't think it's heat stroke") count as naming it too.
 final _heatIllness = RegExp(
   '(熱中症|熱射病|日射病|熱疲労|熱中省|熱中小|ねっちゅうしょう|ねっちゅう症)'
   '(?!(じゃ|では|でも|で)(なく|なさそう|ありません(?!か|よね|でし)|'
