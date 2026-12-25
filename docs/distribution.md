@@ -385,6 +385,7 @@ For each package version, the publisher signs a small record:
 
 ```json
 {
+  "format": 1,
   "id": "jp.outdoor.hiking",
   "version": "2026.11.1",
   "publisher": "lychnion",
@@ -399,6 +400,46 @@ For each package version, the publisher signs a small record:
 A record stays valid wherever it is copied. A catalog is then just a list
 of records, so a node can carry packages of several publishers **without
 re-signing them**.
+
+#### Which items may be passed on
+
+- **Every format 1 record is free to share.** Phones nearby, bases, USB
+  sticks and nodes may pass the item on, and no field in the record
+  changes that. The app does not check the licence: do not publish
+  content as format 1 when its licence does not allow copying.
+- **A restricted item (paid, encrypted or not to be passed on) never uses
+  format 1.** It needs a record format that apps already in use do not
+  know. They skip such a record, whoever signed it: they do not install
+  it and do not pass it on.
+- **Never mark a restriction only with a new field in a format 1 record.**
+  Apps ignore fields they do not know, so they would install the item and
+  share it.
+- **Emergency packages and safety lines are never restricted.** That
+  covers the guides built into the app, every guide with safety lines, and
+  maps with evacuation sites or tsunami inundation. An answer to a hazard
+  question never depends on a restricted item.
+- **A version once shared stays free.** A later version can be restricted,
+  but copies of the format 1 version may still be passed on.
+
+No restricted format exists today, and no date is set for one. The check
+is in one place, `PackageRecord.fromJson`: it reads format 1 only. What to
+solve before a restricted format is added:
+
+- **Refusing restricted emergency packages.** A map shows what it holds by
+  its file names. A guide does not: its safety lines are inside the file.
+  The new format must say in a signed field whether there are any, and the
+  app must check the file too.
+- **Older apps on the same device or stick.** They do not see an item of
+  another format. After a downgrade, a format 1 item with the same id
+  replaces it. `pull` and "Copy to a USB stick" leave its record out of
+  the catalog they write, and remove its files unless another record needs
+  them.
+- **The headless node's `serve`** sends its folder as it is. This includes a
+  record of another format that someone copied in by hand. Apps that do
+  not know the format skip it.
+- **Messages.** Today a skipped record is reported as not trusted or
+  wrongly signed. A publisher status that names a restricted version would
+  tell older apps of a newer version they cannot get.
 
 ### Node
 
@@ -595,9 +636,10 @@ holds a normal node folder (`lychnion/catalog.json`,
 `lychnion/blobs/sha256/<hash>`), so every tool reads and writes it:
 
 - Desktop app, Downloads settings → "Copy to a USB stick": everything
-  installed here is added to the stick. The stick keeps what it has; an
-  item is replaced only by a newer version, and files no record lists
-  any more are removed from it.
+  installed here is added to the stick. The stick keeps the items the app
+  can read (see "Which items may be passed on"); an item is replaced only
+  by a newer version, and files no record lists any more are removed from
+  it.
 - "Load from a USB stick": only records of Lychnion and of added
   publishers, every file checked by its hash before it is installed (all
   files of an item before any of them replaces the installed one),

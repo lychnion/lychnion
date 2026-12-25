@@ -37,6 +37,17 @@ class Source {
   }
 }
 
+/// Signs [record] as it is, whatever its format: PackageRecord.sign makes
+/// only records this version reads.
+Future<Map<String, Object?>> _signAny(
+  Map<String, Object?> record,
+  SimpleKeyPair key,
+) async {
+  final j = {...record}..remove('signature');
+  final s = await Ed25519().sign(utf8.encode(canonicalJson(j)), keyPair: key);
+  return {...j, 'signature': base64UrlEncode(s.bytes).replaceAll('=', '')};
+}
+
 void main() {
   late SimpleKeyPair city, club, stranger;
   late TrustedKeys trust;
@@ -250,6 +261,46 @@ void main() {
       await go();
       expect([for (final x in await folder.allRecords()) x.id], ['jp.a']);
       expect(folder.blob(hash)!.existsSync(), isFalse);
+    });
+
+    // lychnion/lychnion#122: restricted items will use a format this
+    // version does not know, so it must not carry them.
+    test('a record of an unknown format is not fetched, listed or kept, '
+        'whoever signed it', () async {
+      final a = await offer('jp.a', '1', 'aaa');
+      final b = await offer('jp.b', '1', 'bbb');
+      final next = await _signAny({...b.json, 'format': 2}, city);
+      publish([a]);
+      (src.catalog['records'] as List).add(next);
+      final r = await go();
+      expect(r.changed, ['jp.a 1']);
+      expect(r.notTrusted, 1);
+      expect(src.hits['/jp.b.sqlite'], isNull);
+
+      // Already in the folder (copied there by hand): dropped, with its file.
+      final hash = b.files.single.sha256;
+      folder.blob(hash)!.writeAsStringSync('bbb');
+      final j = jsonDecode(folder.catalogFile.readAsStringSync()) as Map;
+      (j['records'] as List).add(next);
+      folder.catalogFile.writeAsStringSync(jsonEncode(j));
+      await go();
+      final after = jsonDecode(folder.catalogFile.readAsStringSync()) as Map;
+      expect(after['records'], [a.json]);
+      expect(folder.blob(hash)!.existsSync(), isFalse);
+      expect(folder.keptFile.existsSync(), isFalse);
+    });
+
+    test('a new field in a format 1 record does not stop it', () async {
+      final a = await offer('jp.a', '1', 'aaa');
+      final marked = await _signAny({
+        ...a.json,
+        'requires': ['restricted'],
+        'redistribution': 'none',
+      }, city);
+      publish([]);
+      (src.catalog['records'] as List).add(marked);
+      expect((await go()).changed, ['jp.a 1']);
+      expect((await folder.allRecords()).single.json, marked);
     });
 
     test('again: nothing fetched twice', () async {
