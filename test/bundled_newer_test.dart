@@ -1,5 +1,6 @@
 // A bundled guide newer than the download of the same id is the one used:
 // corrected safety lines in an app update reach people without a network.
+// So is the bundled guide when the download cannot be opened.
 import 'dart:convert';
 import 'dart:io';
 
@@ -14,6 +15,7 @@ import 'package:lychnion/download/download_manager.dart';
 import 'package:lychnion/download/download_store.dart';
 import 'package:lychnion/download/downloads_screen.dart';
 import 'package:lychnion/knowledge/bundled_packages.dart';
+import 'package:lychnion/knowledge/knowledge_package.dart';
 import 'package:lychnion/l10n/app_localizations.dart';
 import 'package:lychnion_format/lychnion_format.dart';
 import 'package:material_ui/material_ui.dart';
@@ -57,7 +59,8 @@ void main() {
   }
 
   /// The app bundles the guide with [version].
-  void bundle(String version) {
+  /// The guides [broken] cannot be read.
+  void bundle(String version, {Set<String> broken = const {}}) {
     final bytes = guide(version);
     binding.defaultBinaryMessenger.setMockMessageHandler('flutter/assets', (
       message,
@@ -67,7 +70,7 @@ void main() {
         return ByteData.sublistView(bytes);
       }
       final other = File(name);
-      return other.existsSync()
+      return other.existsSync() && !broken.any(name.contains)
           ? ByteData.sublistView(other.readAsBytesSync())
           : null;
     });
@@ -219,7 +222,7 @@ void main() {
       buildNumber: '7',
       buildSignature: '',
     );
-    bundle('2026.12.5');
+    bundle('2026.12.5', broken: {'jp.outdoor.hiking'});
     await download('2026.12.4');
     await download(
       '9999.1.1',
@@ -258,6 +261,127 @@ void main() {
     expect(await used(), isBundled);
     expect(await store.bundledDownloadNotUsed(_id), DownloadNotUsed.signer);
   });
+
+  /// Files the app cannot open, as large as the record says.
+  Uint8List damaged(String version) {
+    // Only the passages: the name and version can still be read.
+    final f = File('${tmp.path}/g')..writeAsBytesSync(guide(version));
+    final db = sqlite3.open(f.path)
+      ..execute('UPDATE passages SET source_id = ?', ['gone']);
+    db.close();
+    return f.readAsBytesSync();
+  }
+
+  Uint8List laterFormat(String version) {
+    final f = File('${tmp.path}/g')..writeAsBytesSync(guide(version));
+    final db = sqlite3.open(f.path)
+      ..execute('ALTER TABLE alerts RENAME TO safety_lines');
+    db.close();
+    return f.readAsBytesSync();
+  }
+
+  for (final (what, content) in [
+    ('not a database', (String _) => Uint8List(4096)),
+    ('damaged passages', damaged),
+    ('a later format', laterFormat),
+  ]) {
+    test('a download that cannot be opened ($what): bundled is used', () async {
+      bundle('2026.12.5');
+      await download('2026.12.6', content: content('2026.12.6'));
+      final src = await store.bundledPackageSource(_id, '$_id.sqlite');
+      expect(src.path, isBundled);
+      expect(src.notUsed, DownloadNotUsed.unreadable);
+      expect(src.error, isNotEmpty);
+      expect(
+        await store.bundledDownloadNotUsed(_id),
+        DownloadNotUsed.unreadable,
+      );
+      // Its official safety lines are there.
+      expect(KnowledgePackage.open(src.path).alerts, isNotEmpty);
+      final infos = await builtInPackageInfo(from: store);
+      expect(infos.singleWhere((p) => p.id == _id).version, '2026.12.5');
+      // The download stays.
+      expect(store.installed(ItemKind.package, _id)!.version, '2026.12.6');
+    });
+  }
+
+  test('damaged while the app runs, then downloaded again', () async {
+    bundle('2026.12.5');
+    await download('2026.12.6');
+    expect(await used(), isDownload);
+    final f = File('${store.dirFor(ItemKind.package).path}/$_id.sqlite');
+    await f.writeAsBytes(Uint8List(await f.length()));
+    expect(await used(), isBundled);
+    await download('2026.12.6');
+    expect(await used(), isDownload);
+  });
+
+  test('neither copy can be opened: no error, the guide is left out', () async {
+    bundle('2026.12.5', broken: {'jp.outdoor.hiking'});
+    await download(
+      '9999.1.1',
+      id: 'jp.outdoor.hiking',
+      content: Uint8List(4096),
+    );
+    final src = await store.bundledPackageSource(
+      'jp.outdoor.hiking',
+      'jp.outdoor.hiking.sqlite',
+    );
+    // As before: opening it fails, and Ask skips and logs it.
+    expect(src.path, isDownload);
+    expect(src.notUsed, isNull);
+  });
+
+  for (final lang in ['en', 'ja']) {
+    testWidgets(
+      'Downloads ($lang) says that a damaged file is not used, until it is '
+      'downloaded again',
+      (t) async {
+        final manager = DownloadManager.forTest(store);
+        addTearDown(manager.dispose);
+        late CatalogItem item;
+        await t.runAsync(() async {
+          bundle('2026.12.5');
+          item = await download('2026.12.6', content: damaged('2026.12.6'));
+          await manager.refreshCatalog();
+          await store.bundledDownloadNotUsed(_id);
+        });
+        Future<void> settle() async {
+          for (var i = 0; i < 5; i++) {
+            await t.runAsync(
+              () => Future<void>.delayed(const Duration(milliseconds: 50)),
+            );
+            await t.pump();
+          }
+        }
+
+        Widget app(Key key) => MaterialApp(
+          key: key,
+          locale: Locale(lang),
+          localizationsDelegates: appTextDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: DownloadsScreen(manager: manager),
+        );
+        await t.pumpWidget(app(const ValueKey(1)));
+        await settle();
+        final says = find.text(
+          lookupAppLocalizations(Locale(lang)).downloadsNotUsedUnreadable,
+        );
+        expect(says, findsOneWidget);
+        // The same record again, with the file repaired.
+        await t.runAsync(() async {
+          final f = File('${store.dirFor(ItemKind.package).path}/$_id.sqlite');
+          final good = guide('2026.12.6');
+          expect(good.length, await f.length());
+          await f.writeAsBytes(good);
+          await store.markInstalled(item);
+          await manager.refreshCatalog();
+        });
+        await settle();
+        expect(says, findsNothing);
+      },
+    );
+  }
 
   for (final (lang, version, says) in [
     ('en', '2026.12.4', true),

@@ -318,7 +318,8 @@ The rules are kept simple for this first stage:
   one signed by a key without `safety-lines` leaves the bundled file in
   use, so its lines are never lost, and Downloads says on that item that
   it is not used (the log says why). A download older than the bundled
-  file is not used either: the app may bring corrected lines. Data releases therefore sign the
+  file is not used either: the app may bring corrected lines. Nor is one
+  that cannot be opened: its lines would be missing. Data releases therefore sign the
   bundled packages with a key that may sign safety lines: whichever key
   signs routine data releases must hold `safety-lines`, or those
   releases never reach Ask. Which scopes the everyday key gets is part of
