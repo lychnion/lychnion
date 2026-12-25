@@ -551,10 +551,31 @@ class GroundedAnswerer {
     return true; // "はい", or unclear: do not block the answer
   }
 
+  static final _saysCold = RegExp(
+    r'\b(cold|colder|chilled)\b',
+    caseSensitive: false,
+  );
+  static final _saysHot = RegExp(r'\b(hot|hotter)\b', caseSensitive: false);
+
+  /// What "cold" and "hot" mean, only for a question with these words: "my
+  /// baby is cold" became a baby with a cold or a fever, and "dad is hot" a
+  /// handsome one. With every question the small model answered some Chinese
+  /// ones instead of translating them. 暑い, not 熱い: the heat stroke line
+  /// knows the second only with 体が.
+  static String _coldOrHot(String question) {
+    final cold = _saysCold.hasMatch(question);
+    final hot = _saysHot.hasMatch(question);
+    if (!cold && !hot) return '';
+    return 'It may be about someone in danger: '
+        '${cold ? 'a person or body that is "cold" is 冷たい or 寒い. ' : ''}'
+        '${hot ? 'a person who is "hot" is 暑い. ' : ''}';
+  }
+
   Future<String> _toJapanese(String question) async {
     await llm.newChat(
       systemInstruction:
           "Translate the user's question into natural Japanese. "
+          '${_coldOrHot(question)}'
           'Reply with the Japanese question only, nothing else.',
       maxOutputTokens: 128,
     );

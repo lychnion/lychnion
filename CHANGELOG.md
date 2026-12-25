@@ -84,6 +84,11 @@ here should be relied on alone in an emergency. Source only; build it as
   hypothermia or frostbite keeps all pages, and so does one that speaks of
   snow, a cold place or falling into water, unless it names heat stroke. As
   above, the app knows only certain words.
+- **"My baby is cold" is rarely searched as a baby with a fever now.**
+  Without the search model, the AI first translates an English question into
+  Japanese. It took "cold" for an illness or even for hot, and "hot" for
+  good-looking. For a question with these words it is now told that they may
+  be about how warm a person is. This makes the mistake rare, not impossible.
 - **Guides and maps published on this computer keep their area** (the
   places they are for), so that Downloads can rank them by it.
 - **Place in line at a base.** While a base answers others first, the app
