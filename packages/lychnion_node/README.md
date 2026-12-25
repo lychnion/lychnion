@@ -93,10 +93,18 @@ In the app, a node is a catalog to follow (Settings → "Offline data" →
 
 ## Build
 
+You need git and [Dart](https://dart.dev/get-dart) 3.12.2 or newer:
+
 ```sh
+git clone https://github.com/lychnion/lychnion
+cd lychnion/packages/lychnion_node
 dart pub get
 dart compile exe bin/lychnion_node.dart -o lychnion_node
 ```
+
+This makes the program `lychnion_node` in that folder. Run it there as
+`./lychnion_node`, or move it to a folder in your `PATH` to use the
+commands above as they are.
 
 Or as a container, from the repository root:
 
