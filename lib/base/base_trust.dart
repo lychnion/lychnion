@@ -4,12 +4,14 @@
 /// or a message look the same to the app. So a link only connects; the
 /// base's notices count as official once the user compared the key's code
 /// (base_key_code.dart) with the one on the base's screen. Trusted bases
-/// are listed in Settings, where the user can remove them.
+/// are listed in Settings, where the user can remove them. Trust ends by
+/// itself after TrustList.trustLasts (lychnion/lychnion#120).
 library;
 
 import 'package:material_ui/material_ui.dart';
 
 import '../app/lang.dart';
+import '../app/settings.dart';
 import '../facts/fact_store.dart';
 import '../facts/signing.dart';
 import 'base_checks.dart';
@@ -130,57 +132,37 @@ class _ConfirmBaseDialogState extends State<_ConfirmBaseDialog> {
   }
 }
 
-/// Asks the user to compare the code of the connected base's [keyText]
-/// with its screen; true when they say it matches.
-Future<bool> compareBaseCode(
-  BuildContext context, {
-  required String keyText,
-  required String name,
-}) async {
-  final code = baseKeyCode(keyText);
-  if (code == null) return false;
-  return await showDialog<bool>(
-        context: context,
-        builder: (c) {
-          final l = c.l10n;
-          return AlertDialog(
-            icon: const Icon(Icons.verified_user_outlined),
-            title: Text(l.baseTrustTitle(name)),
-            content: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(l.baseKeyCodeLabel),
-                  const SizedBox(height: 4),
-                  BaseKeyCodeText(code),
-                  const SizedBox(height: 12),
-                  Text(l.baseTrustCodeHint),
-                ],
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(c, false),
-                child: Text(l.cancel),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(c, true),
-                child: Text(l.baseTrustSame),
-              ),
-            ],
-          );
-        },
-      ) ??
-      false;
+String _day(BuildContext context, DateTime t) =>
+    MaterialLocalizations.of(context).formatShortDate(t.toLocal());
+
+/// What to tell the user about the time of the base [key]: that its trust
+/// ends soon or has ended, and to scan its QR code again; null when there
+/// is nothing to say. There is no button to compare the code from memory:
+/// away from the base, a tap would renew a stolen key
+/// (lychnion/lychnion#120).
+String? baseTrustReminder(
+  BuildContext context,
+  TrustList trust,
+  TrustedKey key,
+) {
+  final l = context.l10n;
+  if (key.ended) return l.baseTrustEnded(key.name);
+  final end = trust.endsSoon(key.keyText);
+  return end == null ? null : l.baseTrustEndsSoon(key.name, _day(context, end));
 }
 
-/// Settings: the bases whose notices this device trusts, each with its
-/// code and a button to stop trusting it. Nothing when there are none.
+/// Settings: the bases whose code was compared, each with its code, the day
+/// it was compared and a button to remove it. Bases whose trust ended stay
+/// until removed. Nothing when there are none.
 class TrustedBasesList extends StatelessWidget {
-  const TrustedBasesList({super.key, required this.facts});
+  const TrustedBasesList({
+    super.key,
+    required this.facts,
+    required this.settings,
+  });
 
   final FactStore facts;
+  final AppSettings settings;
 
   Future<void> _remove(BuildContext context, TrustedKey key) async {
     final ok = await showDialog<bool>(
@@ -188,8 +170,18 @@ class TrustedBasesList extends StatelessWidget {
       builder: (c) {
         final l = c.l10n;
         return AlertDialog(
-          title: Text(l.baseTrustedRemoveTitle(key.name)),
-          content: Text(l.baseTrustedRemoveBody),
+          title: Text(l.baseRemoveTitle(key.name)),
+          scrollable: true,
+          content: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Two bases may have the same name.
+              Text(baseKeyCode(key.keyText) ?? key.id),
+              const SizedBox(height: 12),
+              Text(l.baseRemoveBody),
+            ],
+          ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(c, false),
@@ -197,14 +189,14 @@ class TrustedBasesList extends StatelessWidget {
             ),
             FilledButton(
               onPressed: () => Navigator.pop(c, true),
-              child: Text(l.baseTrustedRemove),
+              child: Text(l.baseRemove),
             ),
           ],
         );
       },
     );
     if (ok != true) return;
-    await forgetBaseKey(key.id, name: key.name, facts: facts);
+    await removeBase(key, facts: facts, settings: settings);
   }
 
   @override
@@ -229,12 +221,23 @@ class TrustedBasesList extends StatelessWidget {
             ),
             for (final k in keys)
               ListTile(
-                leading: const Icon(Icons.verified_user_outlined),
+                leading: Icon(
+                  k.ended
+                      ? Icons.gpp_maybe_outlined
+                      : Icons.verified_user_outlined,
+                ),
                 title: Text(k.name),
-                subtitle: Text(baseKeyCode(k.keyText) ?? k.id),
+                subtitle: Text(
+                  [
+                    baseKeyCode(k.keyText) ?? k.id,
+                    if (k.compared case final at?)
+                      l.baseCompared(_day(context, at)),
+                    ?baseTrustReminder(context, trust, k),
+                  ].join('\n'),
+                ),
                 trailing: IconButton(
-                  tooltip: l.baseTrustedRemove,
-                  icon: const Icon(Icons.remove_moderator_outlined),
+                  tooltip: l.baseRemove,
+                  icon: const Icon(Icons.delete_outline_rounded),
                   onPressed: () => _remove(context, k),
                 ),
               ),

@@ -645,30 +645,48 @@
   "baseKeyCodeLabel": "Code of this base:",
   "baseTrustCodeMatches": "The base's screen shows the same code: trust its notices",
   "baseTrustCodeHint": "Compare the code on the spot. A link from a web page or a message can name any computer; until you compare the code, its notices show as unconfirmed.",
-  "baseTrustTitle": "Trust the notices of {name}?",
-  "@baseTrustTitle": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "baseTrustSame": "Same code",
-  "baseCompareToTrust": "Its notices show as unconfirmed. Tap to compare its code with the base's screen.",
   "baseKeyCodeOnBase": "Phones show this code. People compare it before they trust this base's notices:",
   "baseSheet": "Base setup sheet for shelter staff",
   "baseSheetSave": "Save the sheet as a PDF to print",
   "baseTrustedTitle": "Trusted bases",
-  "baseTrustedRemove": "Stop trusting",
-  "baseTrustedRemoveTitle": "Stop trusting {name}?",
-  "@baseTrustedRemoveTitle": {
+  "baseRemove": "Remove this base",
+  "baseRemoveTitle": "Remove {name}?",
+  "@baseRemoveTitle": {
     "placeholders": {
       "name": {
         "type": "String"
       }
     }
   },
-  "baseTrustedRemoveBody": "Its notices will show as unconfirmed. To trust it again, scan its QR code and compare the code.",
+  "baseRemoveBody": "This phone stops trusting the base and deletes its notices. If it is connected to it, it disconnects. Downloaded guides stay.",
+  "baseCompared": "Code compared on {date}",
+  "@baseCompared": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "baseTrustEnded": "Trust in {name} has ended: its notices show as unconfirmed. To trust it again, scan the \"With the app\" QR code on its screen and compare the code.",
+  "@baseTrustEnded": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "baseTrustEndsSoon": "After {date}, notices from {name} show as unconfirmed. To keep trusting it, scan the \"With the app\" QR code on its screen and compare the code.",
+  "@baseTrustEndsSoon": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "baseTrustOthers": "You also trust other bases. If the staff say one was replaced, lost or stolen, remove it in Settings.",
   "baseAddress": "Base address",
   "baseAddressHelper": "Shown on the base, under the QR code.",
   "baseConnectComputer": "Connect to a base",

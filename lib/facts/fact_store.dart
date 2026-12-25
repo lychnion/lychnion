@@ -54,12 +54,14 @@ class FactStore extends ChangeNotifier {
     dir ??= await getApplicationSupportDirectory();
     final file = _file = File('${dir.path}/facts.jsonl');
     await _serial(() => _loadFrom(file));
+    await trust?.endDue();
     // Keys trusted since the facts were saved (a base's code compared
     // after its facts came): checked again at every start, before the
     // limit drops unverified facts first.
     await reverify();
-    // Keys no longer trusted (a base removed, and the app stopped before
-    // facts.jsonl was written again): their facts are unconfirmed again.
+    // Keys no longer trusted (their time is over, or a base was removed and
+    // the app stopped before facts.jsonl was written again): their facts
+    // are unconfirmed again.
     final dropped = _untrust();
     await _serial(() async {
       if ((_prune() || dropped > 0) &&
@@ -73,7 +75,7 @@ class FactStore extends ChangeNotifier {
 
   /// Marks unconfirmed the verified facts signed by a key id that [trust]
   /// no longer holds; returns how many. Facts from a signed radio message
-  /// keep no key id and are left as they are (see [forgetKey]).
+  /// keep no key id and are left as they are (see [removeKey]).
   int _untrust() {
     final t = trust;
     if (t == null) return 0;
@@ -175,9 +177,21 @@ class FactStore extends ChangeNotifier {
     if (fresh.isEmpty) return 0;
     final keys = trust;
     if (keys != null && !checked) {
+      final held = {
+        for (final f in fresh)
+          if (f.keyId case final id? when keys.holds(id)) id,
+      };
       for (final f in fresh) {
         f.verified = f.sourceType == SourceType.citizen || await keys.verify(f);
       }
+      // A base may have been removed, or its trust ended, while the
+      // signatures were checked.
+      fresh.removeWhere((f) => held.contains(f.keyId) && !keys.holds(f.keyId!));
+      for (final f in fresh) {
+        if (f.sourceType == SourceType.citizen) continue;
+        if (f.verified && !keys.trusts(f.keyId!)) f.verified = false;
+      }
+      if (fresh.isEmpty) return 0;
     }
     _facts.addAll(fresh);
     final pruned = _prune();
@@ -264,7 +278,7 @@ class FactStore extends ChangeNotifier {
     // A copy: facts may arrive while this waits.
     for (final f in List.of(_facts)) {
       if (f.verified || f.sourceType == SourceType.citizen) continue;
-      if (await t.verify(f)) {
+      if (await t.verify(f) && t.trusts(f.keyId!)) {
         f.verified = true;
         n++;
       }
@@ -273,27 +287,42 @@ class FactStore extends ChangeNotifier {
     return n;
   }
 
-  /// The key with id [keyId] (named [name]) is no longer trusted: facts it
-  /// signed count as unconfirmed again. Facts from a signed radio message
-  /// keep no key id; they are recognised by the key's name, which the
-  /// phone gave them when it checked the message. Names are not unique, so
-  /// radio facts of another trusted key with the same name are marked too
-  /// (unconfirmed, never the other way round). Returns how many changed.
-  Future<int> forgetKey(String keyId, {String? name}) async {
-    var n = 0;
+  /// The key with id [keyId] (named [name]) was removed: facts it signed,
+  /// or that say so, are deleted. Facts from a signed radio message keep no
+  /// key id; they are recognised by the key's name, which the phone gave
+  /// them when it checked the message. Names are not unique, so those are
+  /// only marked unconfirmed: they may be another base's. Returns how many
+  /// facts were deleted or marked.
+  Future<int> removeKey(String keyId, {String? name}) async {
+    final before = _facts.length;
+    _facts.removeWhere((f) => f.keyId == keyId);
+    var n = before - _facts.length;
     for (final f in _facts) {
-      if (!f.verified || f.sourceType == SourceType.citizen) continue;
-      final signedBy = f.keyId == keyId;
-      final fromRadio =
+      if (f.verified &&
+          f.sourceType != SourceType.citizen &&
           f.keyId == null &&
           name != null &&
           name.isNotEmpty &&
-          f.sourceName == name;
-      if (!signedBy && !fromRadio) continue;
-      f.verified = false;
-      n++;
+          f.sourceName == name) {
+        f.verified = false;
+        n++;
+      }
     }
-    if (n == 0) return 0;
+    if (n > 0) await _saveAll();
+    return n;
+  }
+
+  /// Ends the trust of bases whose time is over (TrustList.trustLasts):
+  /// their facts count as unconfirmed from now on. Called at every start
+  /// and while the app is open.
+  Future<void> endTrust() async {
+    await trust?.endDue();
+    if (_untrust() > 0) await _saveAll();
+  }
+
+  /// Writes all facts again and tells the listeners, also when the file
+  /// could not be written.
+  Future<void> _saveAll() async {
     final file = _file;
     try {
       await _serial(() async {
@@ -302,10 +331,8 @@ class FactStore extends ChangeNotifier {
         }
       });
     } finally {
-      // Shown as unconfirmed now, even when the file could not be written.
       notifyListeners();
     }
-    return n;
   }
 
   /// Facts entered on this device: official and sensor ones are signed

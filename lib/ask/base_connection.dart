@@ -47,7 +47,10 @@ mixin _BaseConnection on _AskPageBase {
     try {
       final base = _base;
       if (base == null) return;
-      final added = await store.addAll(await base.facts());
+      final facts = await base.facts();
+      // Removed or switched meanwhile: its notices are not wanted.
+      if (!identical(base, _base)) return;
+      final added = await store.addAll(facts);
       _log({'event': 'facts_pulled', 'new': added});
     } catch (e) {
       _log({'event': 'facts_failed', 'error': '$e'});

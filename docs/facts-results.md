@@ -128,5 +128,7 @@ Open:
   demo fact 「気象庁（テスト）」 is signed by the shelter computer. A real
   feed would be signed by the city or JMA key itself.
 - Keys cannot be revoked yet, and a typed address is trusted on first use.
+  (Since then: a typed address is not trusted, and a base's key only for 30
+  days, see [base-key-design.md](base-key-design.md).)
 - Official keys (city, prefecture) would ship with the map area or
   knowledge package, so phones trust them without a shelter.

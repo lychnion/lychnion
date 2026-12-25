@@ -3,7 +3,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_en.dart';
@@ -79,8 +79,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -88,9 +87,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -1557,24 +1554,6 @@ abstract class AppLocalizations {
   /// **'Compare the code on the spot. A link from a web page or a message can name any computer; until you compare the code, its notices show as unconfirmed.'**
   String get baseTrustCodeHint;
 
-  /// No description provided for @baseTrustTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Trust the notices of {name}?'**
-  String baseTrustTitle(String name);
-
-  /// No description provided for @baseTrustSame.
-  ///
-  /// In en, this message translates to:
-  /// **'Same code'**
-  String get baseTrustSame;
-
-  /// No description provided for @baseCompareToTrust.
-  ///
-  /// In en, this message translates to:
-  /// **'Its notices show as unconfirmed. Tap to compare its code with the base\'s screen.'**
-  String get baseCompareToTrust;
-
   /// No description provided for @baseKeyCodeOnBase.
   ///
   /// In en, this message translates to:
@@ -1599,23 +1578,47 @@ abstract class AppLocalizations {
   /// **'Trusted bases'**
   String get baseTrustedTitle;
 
-  /// No description provided for @baseTrustedRemove.
+  /// No description provided for @baseRemove.
   ///
   /// In en, this message translates to:
-  /// **'Stop trusting'**
-  String get baseTrustedRemove;
+  /// **'Remove this base'**
+  String get baseRemove;
 
-  /// No description provided for @baseTrustedRemoveTitle.
+  /// No description provided for @baseRemoveTitle.
   ///
   /// In en, this message translates to:
-  /// **'Stop trusting {name}?'**
-  String baseTrustedRemoveTitle(String name);
+  /// **'Remove {name}?'**
+  String baseRemoveTitle(String name);
 
-  /// No description provided for @baseTrustedRemoveBody.
+  /// No description provided for @baseRemoveBody.
   ///
   /// In en, this message translates to:
-  /// **'Its notices will show as unconfirmed. To trust it again, scan its QR code and compare the code.'**
-  String get baseTrustedRemoveBody;
+  /// **'This phone stops trusting the base and deletes its notices. If it is connected to it, it disconnects. Downloaded guides stay.'**
+  String get baseRemoveBody;
+
+  /// No description provided for @baseCompared.
+  ///
+  /// In en, this message translates to:
+  /// **'Code compared on {date}'**
+  String baseCompared(String date);
+
+  /// No description provided for @baseTrustEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'Trust in {name} has ended: its notices show as unconfirmed. To trust it again, scan the \"With the app\" QR code on its screen and compare the code.'**
+  String baseTrustEnded(String name);
+
+  /// No description provided for @baseTrustEndsSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'After {date}, notices from {name} show as unconfirmed. To keep trusting it, scan the \"With the app\" QR code on its screen and compare the code.'**
+  String baseTrustEndsSoon(String name, String date);
+
+  /// No description provided for @baseTrustOthers.
+  ///
+  /// In en, this message translates to:
+  /// **'You also trust other bases. If the staff say one was replaced, lost or stolen, remove it in Settings.'**
+  String get baseTrustOthers;
 
   /// No description provided for @baseAddress.
   ///

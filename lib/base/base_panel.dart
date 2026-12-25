@@ -8,7 +8,6 @@ import 'package:qr_flutter/qr_flutter.dart';
 import '../app/lang.dart';
 import '../app/settings.dart';
 import '../facts/fact_store.dart';
-import 'base_checks.dart' show trustBaseKey;
 import 'base_discovery.dart';
 import 'base_key_code.dart';
 import 'base_link.dart';
@@ -213,8 +212,9 @@ class _BaseQrCardState extends State<BaseQrCard> {
   }
 }
 
-/// Settings section on a phone: the saved base, connect by address, and
-/// compare the base's code to trust its notices.
+/// Settings section on a phone: the saved base, and connect by address. A
+/// base that is not trusted, or no longer, says to scan its QR code: its
+/// code is compared only then, in front of its screen.
 class BaseSettingsTile extends StatelessWidget {
   const BaseSettingsTile({
     super.key,
@@ -252,23 +252,11 @@ class BaseSettingsTile extends StatelessWidget {
     await settings.setBase(link.url, name: link.name);
   }
 
-  /// The connected base's key is pinned but not trusted: compare its code.
-  Future<void> _compare(BuildContext context, String key) async {
-    final store = facts;
-    if (store == null) return;
-    final name =
-        settings.baseName ??
-        settings.baseUrl?.replaceFirst('http://', '') ??
-        context.l10n.baseThisBase;
-    if (!await compareBaseCode(context, keyText: key, name: name)) return;
-    await trustBaseKey(key, name: name, facts: store);
-  }
-
   @override
   Widget build(BuildContext context) {
     final trust = facts?.trust;
     if (trust == null) return _build(context);
-    // The subtitle and tap change when the base's key is trusted.
+    // The subtitle changes when the base's key is trusted.
     return ListenableBuilder(
       listenable: trust,
       builder: (context, _) => _build(context),
@@ -280,7 +268,7 @@ class BaseSettingsTile extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final url = settings.baseUrl;
     final key = settings.baseKey;
-    final canCompare =
+    final untrusted =
         url != null &&
         key != null &&
         facts?.trust != null &&
@@ -302,9 +290,9 @@ class BaseSettingsTile extends StatelessWidget {
             : key == null
             ? '${l.baseAskedFirst(url.replaceFirst('http://', ''))}\n'
                   '${l.baseScanToTrust}'
-            : canCompare
+            : untrusted
             ? '${l.baseAskedFirst(url.replaceFirst('http://', ''))}\n'
-                  '${l.baseCompareToTrust}'
+                  '${l.baseScanToTrust}'
             : l.baseAskedFirst(url.replaceFirst('http://', '')),
       ),
       trailing: url == null
@@ -314,11 +302,7 @@ class BaseSettingsTile extends StatelessWidget {
               onPressed: () => settings.setBase(null),
               icon: const Icon(Icons.link_off_rounded),
             ),
-      onTap: url == null
-          ? () => _enter(context)
-          : canCompare
-          ? () => _compare(context, key)
-          : null,
+      onTap: url == null ? () => _enter(context) : null,
     );
   }
 }

@@ -15,6 +15,15 @@ here should be relied on alone in an emergency. Source only; build it as
 
 ### Added
 
+- **Trust in a base ends by itself, and one button removes a base**
+  ([#120](https://github.com/lychnion/lychnion/issues/120)). 30 days after
+  its code was compared, a base's notices show as unconfirmed until the user
+  scans its QR code and compares again; the app reminds them 3 days before.
+  "Remove this base" in Settings ends the trust, deletes the notices the base
+  signed and disconnects. So a stolen base computer cannot send official
+  notices to a phone for ever. The code can no longer be compared in Settings
+  without a scan. Base keys still cannot be backed up or revoked
+  ([design](docs/base-key-design.md)).
 - **Offline answers with sources.** Japanese or English questions are
   answered from installed guides (official pages). Answers cite their
   sources and the app checks the citation numbers; an answer without a

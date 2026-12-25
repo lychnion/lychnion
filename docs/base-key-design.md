@@ -2,7 +2,7 @@
 
 Design note, 2026-12-25, for
 [#120](https://github.com/lychnion/lychnion/issues/120). Status:
-approved by Daniel on 2026-12-25; step 1 is next, nothing built yet.
+approved by Daniel on 2026-12-25; step 1 is built, step 2 is not.
 
 ## Recommendation
 
@@ -18,7 +18,7 @@ by itself.
 - **Not planned:** a replacement signed by the old key. The honest use, a new
   computer, needs only the backup.
 
-## Today
+## Before step 1
 
 - The key is an unencrypted file on the computer. It signs facts and answers.
 - Once its code was compared, a phone trusts a key without a time limit, and
@@ -57,14 +57,14 @@ on a Wi-Fi where the thief can reach them.
    "ended". Being connected does not extend trust, or a thief's base could
    keep itself trusted.
    - **Renewing** means opening the "With the app" QR code and comparing
-     again, as the first time. Such a scan does nothing today while the key
-     is trusted; it will ask. Neither the reminder, 3 days before, nor
+     again, as the first time. In the last 3 days such a scan asks again;
+     before that it changes nothing. Neither the reminder, 3 days before, nor
      Settings offers to compare without a scan: a tap at home would renew a
      stolen key.
-   - **Clock:** for each base the app keeps the latest time it has seen since
-     the comparison, and counts to that. Comparing again starts it anew, so
-     one wrong clock does not block a base for good. A comparison date in the
-     future counts as ended.
+   - **Clock:** once the app saw that the time is over, the base stays ended,
+     also when the clock goes back. Comparing again starts it anew, so one
+     wrong clock does not block a base for good. A comparison date more than a
+     day in the future counts as ended.
    - Bases trusted before the update get 30 days from the update.
 3. **The list shows when each code was compared**, because an old and a new
    base often have the same name. After a new base is trusted, the phone says

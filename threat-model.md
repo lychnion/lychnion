@@ -46,7 +46,7 @@
   records and files; the headless node is `packages/lychnion_node`. A *record*
   is the small signed JSON that names a package version and its files by
   SHA-256. *Pinning* a key means the phone remembers it as the base's key.
-- **Draft confidence**: 132 documented / 154 maintainer / 0 inferred / 0 assumption.
+- **Draft confidence**: 133 documented / 154 maintainer / 0 inferred / 0 assumption.
 - **Backtest note**: routed a 41-item corpus in 15 clusters across all 9
   component families and all 8 contract dimensions. 15 items carry a real
   historical outcome: 13 security fixes in the git history and 2 acknowledged
@@ -446,7 +446,7 @@ dimension.
 | facts | recursive/cyclic topology | N/A | flat records | §1.7 | *(maintainer, 2026-11)* |
 | facts | callback execution | N/A | no callbacks | §1.7 | *(maintainer, 2026-11)* |
 | facts | serialization/reconstruction | claimed | changing any field breaks the signature | §1.11 `fact-verification` | *(documented, docs/facts-results.md "Signed facts (2026-11-05)")* |
-| facts | reference lifecycle | disclaimed | trusted keys cannot be revoked | §1.12 `key-revocation` | *(documented, docs/facts-results.md "Signed facts (2026-11-05)")* |
+| facts | reference lifecycle | disclaimed | trusted base keys cannot be revoked; the user can remove them, and trust ends after 30 days | §1.12 `key-revocation` | *(documented, docs/base-key-design.md "What this does not protect against")* |
 | facts | concurrency/reentrancy | N/A | writes are queued on one device | §1.7 | *(maintainer, 2026-11)* |
 | facts | resource complexity | claimed | ≤5,000 facts kept, ≤500 per pull | §1.11 `client-response-limits` | *(documented, CHANGELOG.md "Security"; lib/base/base_client.dart `maxFacts` comment)* |
 | device-data | numeric domain | N/A | no numeric input from outside | §1.7 | *(maintainer, 2026-11)* |
@@ -520,6 +520,7 @@ plus phones that also use the internet when they can.
 | USB stick author | yes | Any catalog, files and links on the stick | Signing records | Install a tampered or squatting item | *(documented, docs/distribution.md "Sync between nodes")* |
 | Publisher the user added | yes, for its own name | Sign any record, content and key statement for its name, including text that steers the model | Signing records or statements for `lychnion` or another name; naming a successor key it does not hold; shipping models; supplying the official safety line | Replace Lychnion's items or files, make its lines look official | *(maintainer, 2026-11)* |
 | Holder of an old or stolen publisher key | yes, for that name until revoked | Sign records and statements for that name; revoke the key; name a second successor | Keys it does not hold; the user's dialogs | Impersonate the publisher, or make phones drop it | *(documented, docs/distribution.md "Backing up and replacing the key")* |
+| Holder of a stolen or copied base key | yes | Sign facts and answers that phones trust, until the user removes the base or 30 days after its code was compared; slip them in at another base over plain http; show the base again in person | Making a phone trust another key without a comparison; the user's dialogs | False shelter status or answers | *(documented, docs/base-key-design.md "What this does not protect against")* |
 | Operator of a trusted base (code compared in person) | no, for content | Sign facts and answers that phones trust | — | — | *(maintainer, 2026-11)* |
 | Lychnion key holder, maintainers, build machines | no | Sign anything as Lychnion, ship builds | — | — | *(maintainer, 2026-11)* |
 | Someone controlling the device | no | Read and change app files and memory | — | — | *(documented, SECURITY.md "In scope", the "Out of scope:" paragraph)* |
@@ -578,7 +579,7 @@ plus phones that also use the internet when they can.
   becomes trusted only after the user says yes, and a base key gets fact
   trust only after the user compared its code with the base's screen in
   person (`lib/base/base_key_code.dart`); a link alone, from the QR code
-  or a web page, only pins the key. Two exceptions come from the
+  or a web page, only pins the key. Fact trust in a base key ends 30 days after the comparison, and only a new comparison, asked after its link or QR code is opened, renews it (`TrustList.trustLasts` in `lib/facts/signing.dart`); being connected does not. Once seen as ended it stays ended when the clock goes back. Two exceptions come from the
   publisher's own statements: a successor named by a trusted key's
   replacement is trusted without a dialog, and a revoked publisher's new
   link replaces its entry after a dialog. *Violation symptom*:
@@ -639,7 +640,7 @@ plus phones that also use the internet when they can.
   pinned key, or an unsigned one, carries a note saying so. *Violation symptom*:
   integrity-bypass. *Tier*: security-critical. *Voided by*: no pinned key
   (`lib/base/base_client.dart:157`); for a QR code without `s=1`, the first
-  answers before the base has signed (`lib/base/base_checks.dart:123`);
+  answers before the base has signed (`lib/base/base_checks.dart:132`);
   pinning another key (`lib/app/settings.dart:160`); a base without a signer
   (`lib/base/base_server.dart:878`). *(documented, docs/shelter-results.md
   "How it works")*
@@ -665,11 +666,11 @@ plus phones that also use the internet when they can.
   lifetime far beyond normal, does not win its topic: a fact dated more
   than 30 minutes ahead, living longer than 3 days, or expiring more than
   that from now is refused on arrival and never current
-  (`lib/facts/fact_store.dart:352`; one living longer than 3 days is also
+  (`lib/facts/fact_store.dart:379`; one living longer than 3 days is also
   dropped from storage, one only ahead of this clock is hidden until the
   clock reaches it, one more than a year ahead is dropped); among facts of
   the same trust, one dated after now loses to every one that is not
-  (`lib/facts/fact_store.dart:384`) until its date comes, so a date in the
+  (`lib/facts/fact_store.dart:411`) until its date comes, so a date in the
   30-minute window can delay an override by at most that long, as a
   report sent at that time could. *Violation symptom*: bad-data-accepted.
   *Tier*: security-critical. *Voided by*: the device's own clock, which
@@ -869,7 +870,7 @@ proves origin, not truth.
 | `signed-means-true` | Truth of signed content, or the signer's authority over a shelter | Records, facts and answers; a signature proves origin | security-critical | **yes** | *(documented, docs/facts-results.md "Signed facts (2026-11-05)")* |
 | `publisher-content` | Vetting of an added publisher's guides, including text that steers the model, synonyms and vectors | Only under that publisher's own name; not its safety lines or models; only files the app opens, within their caps (`record-file-limits`) | security-critical | no | *(maintainer, 2026-11)* |
 | `freshness` | Protection against being kept on old data | No expiry on records or key statements; catalogs unsigned; a carrier can withhold anything, a publisher status too (then only the age of the newest status seen shows); where a status is passed on, held-back versions show and its revocations and withdrawals apply; older apps ignore statements and statuses; also after delete, publisher removal, reinstall or on a fresh node | security-critical | no | *(maintainer, 2026-11)* |
-| `key-revocation` | Rotation, revocation or removal of base (fact) keys | Publisher keys, Lychnion's included, have signed replacement and revocation (`key-statement-verification`) | security-critical | no | *(documented, docs/facts-results.md "Signed facts (2026-11-05)")* |
+| `key-revocation` | Revocation or rotation of base (fact) keys by a signed message, or a limit on a thief before the phone's user removes the base or its trust ends | A phone stops trusting a base key 30 days after its code was compared, or when the user removes the base; until then a stolen key's facts and answers count as genuine, and comparing the code of a stolen base again renews it. A wrong clock can lengthen the 30 days; the app cannot tell a link from a scanned code. Older apps have no limit. Publisher keys, Lychnion's included, have signed replacement and revocation (`key-statement-verification`) | security-critical | no | *(documented, docs/base-key-design.md "What this does not protect against")* |
 | `old-key-denial` | Protection against the holder of an old or stolen publisher key who revokes it or names a second successor | Phones that added that key drop it and its successors until the user adds the new link | security-critical | no | *(maintainer, 2026-11)* |
 | `backup-passphrase-and-storage` | Resistance of a key backup to offline guessing of a weak passphrase; protection of the backup file where the operator keeps it | Passphrase of at least 12 characters; the operator chooses where to save | security-critical | no | *(maintainer, 2026-11)* |
 | `lan-confidentiality` | Confidentiality on the Wi-Fi of questions, answers, facts and the list of installed packages | Plain http on the local network; packages are public data | security-critical | no | *(maintainer, 2026-11)* |
@@ -975,7 +976,9 @@ data (`freshness`); **flooding** a base from the Wi-Fi (`lan-availability`);
 - Statements with an expiry, or a publisher status that blocks old data
   instead of only showing its age (changes `freshness`). The key-statement trigger fired before this binding and is
   folded in.
-- Rotation or revocation of base keys (changes `key-revocation`).
+- Revocation, backup or replacement of base keys (step 2 of
+  docs/base-key-design.md), or another time limit on their trust (changes
+  `key-revocation`).
 - Publishers allowed to ship models or safety lines.
 - Restricted or encrypted package types, or any package record format
   other than 1 (docs/distribution.md, "Which items may be passed on";

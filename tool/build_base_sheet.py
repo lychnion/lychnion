@@ -60,7 +60,7 @@ b, span { white-space: nowrap; }
 .boxes div { flex: 1; height: 14mm; border: .3mm solid #000; padding: .8mm 1.5mm;
              font-size: 9.5pt; line-height: 1.2; }
 """
-SIZES = {"ja": ("10.4pt", "1.4"), "en": ("10.3pt", "1.32")}
+SIZES = {"ja": ("10.2pt", "1.35"), "en": ("9.9pt", "1.24")}
 
 
 def source_hash(src):

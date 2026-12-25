@@ -66,10 +66,11 @@ mark it "No longer true". Phones that stay connected get the correction
 within about a minute, so do not tell people to disconnect.
 
 **If a computer only pretends to be the shelter's base:** staff turn it off
-or take it off the Wi-Fi. Each user taps "Disconnect" and "Stop trusting" in
-Settings → "Base". Notices already received then show as unconfirmed until
-they end (at most 3 days). Guides downloaded from it stay until the user
-deletes them.
+or take it off the Wi-Fi. Each user taps "Remove this base" in Settings →
+"Base" (or "Disconnect", if it is not under "Trusted bases"). This deletes
+the notices it signed. Guides downloaded from it stay until the user deletes
+them. The same helps when the shelter's own base computer was stolen
+([base-key-design.md](base-key-design.md)).
 
 ## How fast a step reaches phones
 
@@ -128,7 +129,8 @@ A carrier can hold news back. Phones then show only that their news is old
 
 - Remove a publisher or its guides from someone's phone.
 - Revoke another publisher's key, or a base's key. Base keys cannot be
-  revoked at all yet (lychnion/lychnion#120).
+  revoked at all yet (lychnion/lychnion#120); a phone stops trusting one 30
+  days after its code was compared, or when its user removes the base.
 - Stop someone from adding the same link again. There is no block list.
 - Reach phones that stay offline, or send a warning into the app.
 - Judge whether every guide is right. An attestation says who a publisher

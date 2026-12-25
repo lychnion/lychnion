@@ -121,7 +121,10 @@ wrong one:
   app. The app asks before it connects and remembers the base. Under
   this code the base shows its key's code (`XXXX-XXXX-XXXX`); the phone
   trusts the base's notices only when the user ticks that the code on
-  the phone is the same (lychnion/lychnion#63).
+  the phone is the same (lychnion/lychnion#63). That trust ends after 30
+  days unless the user scans and compares again, and "Remove this base" in
+  Settings ends it at once and deletes the base's notices
+  ([base-key-design.md](base-key-design.md)).
 
 Older codes (`lychnion://shelter`) still work.
 

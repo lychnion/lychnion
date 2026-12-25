@@ -706,7 +706,8 @@
       "catalog-mirror-or-file-host-that-is-not",
       "usb-stick-author",
       "publisher-the-user-added",
-      "holder-of-an-old-or-stolen-publisher-key"
+      "holder-of-an-old-or-stolen-publisher-key",
+      "holder-of-a-stolen-or-copied-base-key"
     ],
     "out_of_scope": [
       "operator-of-a-trusted-base-code-compared-in-person",
@@ -745,7 +746,7 @@
       "property": "key-consent",
       "violation_symptom": "integrity-bypass",
       "severity_tier": "security",
-      "conditions": "a publisher key or base key becomes trusted only after the user says yes, and a base key gets fact trust only after the user compared its code with the base's screen in person (`lib/base/base_key_code.dart`); a link alone, from the QR code or a web page, only pins the key. Two exceptions come from the publisher's own statements: a successor named by a trusted key's replacement is trusted without a dialog, and a revoked publisher's new link replaces its entry after a dialog.",
+      "conditions": "a publisher key or base key becomes trusted only after the user says yes, and a base key gets fact trust only after the user compared its code with the base's screen in person (`lib/base/base_key_code.dart`); a link alone, from the QR code or a web page, only pins the key. Fact trust in a base key ends 30 days after the comparison, and only a new comparison, asked after its link or QR code is opened, renews it (`TrustList.trustLasts` in `lib/facts/signing.dart`); being connected does not. Once seen as ended it stays ended when the clock goes back. Two exceptions come from the publisher's own statements: a successor named by a trusted key's replacement is trusted without a dialog, and a revoked publisher's new link replaces its entry after a dialog.",
       "provenance": "documented",
       "source": "maintainer ruling, 2026-11"
     },
@@ -809,7 +810,7 @@
       "property": "fact-time-bounds",
       "violation_symptom": "bad-data-accepted",
       "severity_tier": "security",
-      "conditions": "a fact dated in the future, or with a lifetime far beyond normal, does not win its topic: a fact dated more than 30 minutes ahead, living longer than 3 days, or expiring more than that from now is refused on arrival and never current (`lib/facts/fact_store.dart:352`); among facts of the same trust, one dated after now loses to every one that is not (`lib/facts/fact_store.dart:384`) until its date comes, so a date in the 30-minute window can delay an override by at most that long, as a report sent at that time could.",
+      "conditions": "a fact dated in the future, or with a lifetime far beyond normal, does not win its topic: a fact dated more than 30 minutes ahead, living longer than 3 days, or expiring more than that from now is refused on arrival and never current (`lib/facts/fact_store.dart:379`); among facts of the same trust, one dated after now loses to every one that is not (`lib/facts/fact_store.dart:411`) until its date comes, so a date in the 30-minute window can delay an override by at most that long, as a report sent at that time could.",
       "provenance": "documented",
       "source": "maintainer ruling, 2026-11"
     },
@@ -972,10 +973,10 @@
     },
     {
       "property": "key-revocation",
-      "reason": "Rotation, revocation or removal of base (fact) keys. Publisher keys, Lychnion's included, have signed replacement and revocation (key-statement-verification)",
+      "reason": "Revocation or rotation of base (fact) keys by a signed message, or a limit on a thief before the phone's user removes the base or its trust ends. A phone stops trusting a base key 30 days after its code was compared, or when the user removes the base; until then a stolen key's facts and answers count as genuine, and comparing the code of a stolen base again renews it. A wrong clock can lengthen the 30 days; the app cannot tell a link from a scanned code. Older apps have no limit. Publisher keys, Lychnion's included, have signed replacement and revocation (key-statement-verification)",
       "false_friend": false,
       "provenance": "documented",
-      "source": "docs/facts-results.md \"Signed facts (2026-11-05"
+      "source": "docs/base-key-design.md \"What this does not protect against\""
     },
     {
       "property": "old-key-denial",

@@ -199,44 +199,28 @@ void main() {
     }
   });
 
-  testWidgets('a pinned key that is not trusted can be compared in '
-      'Settings', (t) async {
+  testWidgets('a pinned key that is not trusted is compared only after a '
+      'scan, not in Settings', (t) async {
     final settings = AppSettings();
     final facts = FactStore(clock: () => now, trust: TrustList());
-    await t.runAsync(() async {
-      await settings.setBase(_url, name: 'Hall', key: base.publicKeyText);
-      await facts.addAll([await base.sign(status('full'))]);
-    });
-    await t.pumpWidget(
-      _app(
-        ListenableBuilder(
-          listenable: settings,
-          builder: (_, _) => BaseSettingsTile(settings: settings, facts: facts),
-        ),
-      ),
+    await t.runAsync(
+      () => settings.setBase(_url, name: 'Hall', key: base.publicKeyText),
     );
-    expect(find.textContaining('compare its code'), findsOneWidget);
-
+    await t.pumpWidget(
+      _app(BaseSettingsTile(settings: settings, facts: facts)),
+    );
+    expect(find.textContaining("scan the base's QR code"), findsOneWidget);
     await t.tap(find.byType(ListTile));
     await t.pumpAndSettle();
-    expect(find.text(baseKeyCode(base.publicKeyText)!), findsOneWidget);
-    await t.runAsync(() async {
-      await t.tap(find.widgetWithText(FilledButton, 'Same code'));
-      // Trusting checks the facts again (real crypto, not fake time).
-      for (var i = 0; i < 50 && !facts.all.single.verified; i++) {
-        await Future<void>.delayed(const Duration(milliseconds: 20));
-      }
-    });
-    await t.pumpAndSettle();
-    expect(facts.trust!.trustsKey(base.publicKeyText), isTrue);
-    expect(facts.all.single.verified, isTrue);
-    expect(find.textContaining('compare its code'), findsNothing);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(facts.trust!.trustsKey(base.publicKeyText), isFalse);
   });
 
   testWidgets('trusted bases are listed and can be removed; the own key is '
       'not listed', (t) async {
-    final trust = TrustList();
+    final trust = TrustList(clock: () => now);
     final facts = FactStore(clock: () => now, trust: trust);
+    final settings = AppSettings();
     await t.runAsync(() async {
       final own = await FactSigner.generate();
       await trust.add(
@@ -246,28 +230,77 @@ void main() {
       );
       await trustBaseKey(base.publicKeyText, name: 'Hall', facts: facts);
       await facts.addAll([await base.sign(status('full'))]);
+      await settings.setBase(_url, name: 'Hall', key: base.publicKeyText);
     });
     expect(facts.all.single.verified, isTrue);
 
-    await t.pumpWidget(_app(TrustedBasesList(facts: facts)));
+    await t.pumpWidget(
+      _app(TrustedBasesList(facts: facts, settings: settings)),
+    );
     expect(find.text('Hall'), findsOneWidget);
     expect(find.text('This computer'), findsNothing);
-    expect(find.text(baseKeyCode(base.publicKeyText)!), findsOneWidget);
+    expect(
+      find.textContaining(baseKeyCode(base.publicKeyText)!),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Code compared on'), findsOneWidget);
+    expect(find.textContaining('show as unconfirmed'), findsNothing);
 
     // Cancel keeps it.
-    await t.tap(find.byTooltip('Stop trusting'));
+    await t.tap(find.byTooltip('Remove this base'));
     await t.pumpAndSettle();
     await t.tap(find.widgetWithText(TextButton, 'Cancel'));
     await t.pumpAndSettle();
     expect(trust.trustsKey(base.publicKeyText), isTrue);
 
-    await t.tap(find.byTooltip('Stop trusting'));
+    await t.tap(find.byTooltip('Remove this base'));
     await t.pumpAndSettle();
-    await t.tap(find.widgetWithText(FilledButton, 'Stop trusting'));
+    await t.tap(find.widgetWithText(FilledButton, 'Remove this base'));
     await t.pumpAndSettle();
     expect(trust.trustsKey(base.publicKeyText), isFalse);
-    expect(facts.all.single.verified, isFalse);
+    expect(facts.all, isEmpty);
+    expect(settings.baseUrl, isNull);
     // The list is empty now and shows nothing.
     expect(find.text('Trusted bases'), findsNothing);
   });
+
+  for (final lang in ['ja', 'en']) {
+    testWidgets('the list reminds before the end and after it, on a small '
+        'screen with large text ($lang)', (t) async {
+      t.view.physicalSize = const Size(320, 640);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      var time = now;
+      final trust = TrustList(clock: () => time);
+      final facts = FactStore(clock: () => time, trust: trust);
+      await t.runAsync(
+        () => trustBaseKey(base.publicKeyText, name: 'Hall', facts: facts),
+      );
+      final l = lookupAppLocalizations(Locale(lang));
+      Future<String> shown() async {
+        await t.pumpWidget(
+          _app(
+            SingleChildScrollView(
+              key: UniqueKey(),
+              child: TrustedBasesList(facts: facts, settings: AppSettings()),
+            ),
+            lang: lang,
+            scale: 2,
+          ),
+        );
+        expect(t.takeException(), isNull);
+        return t.widgetList<Text>(find.byType(Text)).map((w) => w.data).join();
+      }
+
+      final unconfirmed = lang == 'ja' ? '「未確認」' : 'show as unconfirmed';
+      expect(await shown(), isNot(contains(unconfirmed)));
+      time = now.add(const Duration(days: 28));
+      expect(await shown(), contains(unconfirmed));
+      expect(await shown(), isNot(contains(l.baseTrustEnded('Hall'))));
+      time = now.add(const Duration(days: 30));
+      expect(await shown(), contains(l.baseTrustEnded('Hall')));
+      // Still there to remove.
+      expect(find.byTooltip(l.baseRemove), findsOneWidget);
+    });
+  }
 }

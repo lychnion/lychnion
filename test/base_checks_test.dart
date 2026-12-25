@@ -7,6 +7,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lychnion/app/settings.dart';
 import 'package:lychnion/base/answer_signing.dart';
 import 'package:lychnion/base/base_checks.dart';
 import 'package:lychnion/base/base_client.dart';
@@ -137,7 +138,7 @@ void main() {
       expect(facts.trust!.names, isEmpty);
     });
 
-    test('a removed base key makes its facts unconfirmed again', () async {
+    test('removing a base deletes its facts and disconnects', () async {
       final trust = TrustList();
       final facts = FactStore(clock: () => now, trust: trust);
       final own = await FactSigner.generate();
@@ -162,15 +163,100 @@ void main() {
       ]);
       expect(facts.all.every((f) => f.verified), isTrue);
 
-      final id = trust.keysOf(TrustedKeyKind.base).single.id;
-      await forgetBaseKey(id, name: 'Hall', facts: facts);
+      final settings = AppSettings();
+      await settings.setBase(
+        'http://192.168.1.20:8642',
+        // Another spelling of the same key.
+        key: '${base.publicKeyText}=',
+      );
+      await removeBase(
+        trust.keysOf(TrustedKeyKind.base).single,
+        facts: facts,
+        settings: settings,
+      );
 
+      expect(settings.baseUrl, isNull);
       expect(trust.trustsKey(base.publicKeyText), isFalse);
       // Only the own key is left, and it is not listed as a base.
       expect(trust.keysOf(TrustedKeyKind.base), isEmpty);
       expect(trust.trustsKey(own.publicKeyText), isTrue);
       final byValue = {for (final f in facts.all) f.value: f.verified};
-      expect(byValue, {'full': false, 'open': true});
+      expect(byValue, {'open': true});
+
+      // Sent again from anywhere, they are only unconfirmed.
+      await facts.addAll([await base.sign(status())]);
+      expect(facts.all.firstWhere((f) => f.value == 'full').verified, isFalse);
+    });
+
+    test('removing another base keeps the connected one', () async {
+      final trust = TrustList();
+      final facts = FactStore(clock: () => now, trust: trust);
+      final old = await FactSigner.generate();
+      await trustBaseKey(old.publicKeyText, name: 'Hall', facts: facts);
+      await trustBaseKey(base.publicKeyText, name: 'Hall', facts: facts);
+      await facts.addAll([await base.sign(status())]);
+      final settings = AppSettings();
+      await settings.setBase(
+        'http://192.168.1.20:8642',
+        key: base.publicKeyText,
+      );
+      await removeBase(
+        trust
+            .keysOf(TrustedKeyKind.base)
+            .firstWhere((k) => k.keyText == old.publicKeyText),
+        facts: facts,
+        settings: settings,
+      );
+      expect(settings.baseKey, base.publicKeyText);
+      expect(trust.trustsKey(old.publicKeyText), isFalse);
+      expect(trust.trustsKey(base.publicKeyText), isTrue);
+      expect(facts.all.single.verified, isTrue);
+    });
+
+    test('facts still being checked when their base is removed do not '
+        'come back', () async {
+      final trust = TrustList();
+      final facts = FactStore(clock: () => now, trust: trust);
+      await trustBaseKey(base.publicKeyText, name: 'Hall', facts: facts);
+      final f = await base.sign(status());
+      final adding = facts.addAll([f]);
+      final removing = removeBase(
+        trust.keysOf(TrustedKeyKind.base).single,
+        facts: facts,
+        settings: AppSettings(),
+      );
+      await Future.wait([adding, removing]);
+      expect(facts.all, isEmpty);
+      expect(trust.trustsKey(base.publicKeyText), isFalse);
+    });
+
+    test('a base is removed even when its facts cannot be saved', () async {
+      final dir = await Directory.systemTemp.createTemp('facts');
+      addTearDown(() => dir.delete(recursive: true));
+      final trust = TrustList();
+      final facts = FactStore(clock: () => now, trust: trust);
+      await facts.load(dir: dir);
+      await trustBaseKey(base.publicKeyText, name: 'Hall', facts: facts);
+      await facts.addAll([await base.sign(status())]);
+      // A folder where the new file is written first.
+      final blocked = Directory('${dir.path}/facts.jsonl.tmp');
+      await blocked.create();
+      await expectLater(
+        removeBase(
+          trust.keysOf(TrustedKeyKind.base).single,
+          facts: facts,
+          settings: AppSettings(),
+        ),
+        throwsA(isA<FileSystemException>()),
+      );
+      expect(trust.holds(keyIdOf(base.publicKey)), isFalse);
+      expect(facts.all, isEmpty);
+
+      // The next start reads the old file: unconfirmed, never official.
+      await blocked.delete();
+      final again = FactStore(clock: () => now, trust: TrustList());
+      await again.load(dir: dir);
+      expect(again.all.single.verified, isFalse);
     });
 
     test('radio facts of a removed base are unconfirmed again', () async {
@@ -193,8 +279,11 @@ void main() {
       expect(facts.all.single.verified, isTrue);
       expect(facts.all.single.keyId, isNull);
 
-      final id = trust.keysOf(TrustedKeyKind.base).single.id;
-      await forgetBaseKey(id, name: 'Hall', facts: facts);
+      await removeBase(
+        trust.keysOf(TrustedKeyKind.base).single,
+        facts: facts,
+        settings: AppSettings(),
+      );
       expect(facts.all.single.verified, isFalse);
     });
 

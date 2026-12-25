@@ -7,6 +7,7 @@ mixin _IncomingLinks on State<AppShell> {
   FactStore get _facts;
   set _tab(int value);
   void _openDownloads();
+  void _openSettings();
 
   bool _asking = false;
 
@@ -54,13 +55,17 @@ mixin _IncomingLinks on State<AppShell> {
     // Already connected, and nothing new: a QR code with the key of a base
     // connected by address or found on the Wi-Fi pins that key, and one
     // saying the base signs is taken too. A key not trusted yet is asked
-    // about again: the user may compare its code now.
+    // about again: the user may compare its code now. So is one whose
+    // trust ends soon (#120).
     final s = widget.settings;
     if (link.changesNothing(
       url: s.baseUrl,
       key: s.baseKey,
       signedKey: s.baseSignedKey,
-      keyTrusted: _facts.trust?.trustsKey(link.key) ?? true,
+      keyTrusted: switch (_facts.trust) {
+        null => true,
+        final t => t.trustsKey(link.key) && t.endsSoon(link.key) == null,
+      },
     )) {
       return;
     }
@@ -83,12 +88,38 @@ mixin _IncomingLinks on State<AppShell> {
           name: link.name ?? link.url.replaceFirst('http://', ''),
           facts: _facts,
         );
+        _tellOtherBases(key);
       }
       if (mounted) setState(() => _tab = 0);
     } finally {
       _asking = false;
     }
   }
+
+  /// The base [key] is trusted now. An older one may have been replaced or
+  /// stolen: its notices still count, so the user is told where to remove
+  /// it. Not here: someone showing a stolen base could use a question at
+  /// this moment to get the real one removed (#120).
+  void _tellOtherBases(String key) {
+    final others = _facts.trust
+        ?.keysOf(TrustedKeyKind.base)
+        .where((k) => !k.ended && !samePublicKey(k.keyText, key));
+    if (!mounted || others == null || others.isEmpty) return;
+    _tellAboutBases(context.l10n.baseTrustOthers);
+  }
+
+  /// Shows [text] with a button to Settings, where the bases are listed.
+  void _tellAboutBases(String text) =>
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(text),
+          duration: const Duration(seconds: 12),
+          action: SnackBarAction(
+            label: context.l10n.settings,
+            onPressed: _openSettings,
+          ),
+        ),
+      );
 
   /// A publisher link that arrived before Downloads was ready.
   PublisherLink? _pendingPublisher;
