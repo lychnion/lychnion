@@ -65,6 +65,12 @@ here should be relied on alone in an emergency. Source only; build it as
   does not replace a doctor's diagnosis or treatment. In the snow guide,
   the line on signs of an avalanche no longer shows for words such as
   "signal" or "design".
+- **No "cool the body" for a person who is cold.** The safety line on heat
+  stroke stays away when the question speaks of snow, a cold place or
+  hypothermia, and the AI gets no page on heat illness for it: people with
+  severe hypothermia may say they are hot. A question that names heat
+  stroke keeps both. The app knows only certain words, so it cannot catch
+  every such question.
 - **Guides and maps published on this computer keep their area** (the
   places they are for), so that Downloads can rank them by it.
 - **Place in line at a base.** While a base answers others first, the app
@@ -143,6 +149,12 @@ here should be relied on alone in an emergency. Source only; build it as
 
 ### Changed
 
+- **A newer built-in guide is used instead of an older download.** After an
+  app update that brings a newer version of a built-in guide, Ask uses it at
+  once, also without a network, so corrected safety lines reach people who
+  had downloaded an older version. Before, the download was used until it was
+  updated in Downloads. The download stays on the device; Downloads says that
+  it is not used, and Settings shows the version in use.
 - Search gives the model the rest of a guide's section when fewer
   passages than it reads (4) pass the relevance cut-off: the Japanese question about
   carbon monoxide in a tent found only the prevention passage, now also

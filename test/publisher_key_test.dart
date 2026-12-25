@@ -573,6 +573,127 @@ void main() {
     });
   });
 
+  // The key was revoked and the guide signed again at the same version: the
+  // record installed here is no longer trusted, so it must not count as
+  // "not newer" when the user has added the new link.
+  group('a stick after a revocation', () {
+    const id = 'jp.city.kobe.guide';
+    late DownloadStore there;
+
+    setUp(() async {
+      there = DownloadStore(
+        Directory('${tmp.path}/there'),
+        publishers: PublisherList(File('${tmp.path}/there/publishers.json')),
+      );
+      await there.publishers.add(me.link);
+    });
+
+    Future<Directory> stickOf(DownloadStore s, String name) async {
+      final d = Directory('${tmp.path}/$name')..createSync();
+      await copyToStick(s, d);
+      return d;
+    }
+
+    /// What the app does with a load (downloads_screen.dart).
+    Future<StickResult> load(Directory stick) async {
+      final r = await loadFromStick(there, stick);
+      if (r.keysChanged) await there.reverify();
+      return r;
+    }
+
+    /// [there] has the guide at [version], then learns from a stick that
+    /// the key was revoked, and the user adds the new link. Returns the new
+    /// publisher and the stick with the guide signed again.
+    Future<(LocalPublisher, Directory)> revoked(String version) async {
+      await publishOne(version);
+      expect((await load(await stickOf(desk, 's1'))).added, 1);
+      final next = await me.revokeAndRenew(pubDir);
+      await adoptNewKey(desk, pubDir, next);
+      final stick = await stickOf(desk, 's2');
+      final l = await load(stick);
+      expect((l.added, l.notTrusted, l.keysChanged), (0, 1, true));
+      expect(there.installed(ItemKind.package, id), isNull);
+      await there.publishers.add(next.link);
+      await there.reverify();
+      expect(there.installed(ItemKind.package, id), isNull);
+      return (next, stick);
+    }
+
+    test('the same version, signed again, is installed', () async {
+      final (next, stick) = await revoked('2026.11.1');
+      final l = await load(stick);
+      expect((l.added, l.notNewer), (1, 0));
+      expect(l.failed, isEmpty);
+      final now = there.installed(ItemKind.package, id)!;
+      expect(now.version, '2026.11.1');
+      expect(now.record.keyId, next.keyId);
+      // Trusted now: the same stick again brings nothing new.
+      final again = await load(stick);
+      expect((again.added, again.notNewer), (0, 1));
+    });
+
+    test('a lower version is refused', () async {
+      final (next, _) = await revoked('2026.11.2');
+      final old = DownloadStore(
+        Directory('${tmp.path}/old'),
+        publishers: PublisherList(File('${tmp.path}/old/publishers.json')),
+      );
+      await publish(
+        requestFromPackage(
+          packageFile(tmp, id, '2026.11.1', area: '["JP-28"]'),
+        )!,
+        publisher: next,
+        store: old,
+        publisherDir: Directory('${tmp.path}/oldpub'),
+      );
+      final l = await load(await stickOf(old, 's3'));
+      expect((l.added, l.notNewer), (0, 1));
+      expect(there.installed(ItemKind.package, id), isNull);
+      expect(there.recordOnDisk(ItemKind.package, id)!.version, '2026.11.2');
+    });
+
+    test("another publisher's item of the same version is refused", () async {
+      await revoked('2026.11.1');
+      final otherDir = Directory('${tmp.path}/other');
+      final other = await LocalPublisher.create(
+        otherDir,
+        name: 'jp.city.other',
+        title: 'Other',
+      );
+      final shop = DownloadStore(
+        Directory('${tmp.path}/shop'),
+        publishers: PublisherList(File('${tmp.path}/shop/publishers.json')),
+      );
+      await shop.publishers.add(other.link);
+      final data = utf8.encode('other');
+      final r = await PackageRecord.sign({
+        'format': 1,
+        'id': id,
+        'kind': 'package',
+        'version': '2026.11.1',
+        'publisher': other.name,
+        'files': [
+          {
+            'name': '$id.sqlite',
+            'size': data.length,
+            'sha256': sha256.convert(data).toString(),
+          },
+        ],
+        'signed': nowStamp(),
+      }, await other.keyPair());
+      final f = File('${shop.dirFor(ItemKind.package).path}/$id.sqlite');
+      await f.create(recursive: true);
+      await f.writeAsBytes(data);
+      await shop.markInstalled(CatalogItem.fromRecord(r));
+      await there.publishers.add(other.link);
+      await there.reverify();
+
+      final l = await load(await stickOf(shop, 's3'));
+      expect((l.added, l.taken), (0, 1));
+      expect(there.recordOnDisk(ItemKind.package, id)!.publisher, _name);
+    });
+  });
+
   // lychnion/lychnion#59: a full list must not make this computer forget
   // that its old key was replaced.
   group('own statements, full list', () {

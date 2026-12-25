@@ -317,7 +317,8 @@ The rules are kept simple for this first stage:
   scope). Lychnion's download of a bundled package is used only then;
   one signed by a key without `safety-lines` leaves the bundled file in
   use, so its lines are never lost, and Downloads says on that item that
-  it is not used (the log says why). Data releases therefore sign the
+  it is not used (the log says why). A download older than the bundled
+  file is not used either: the app may bring corrected lines. Data releases therefore sign the
   bundled packages with a key that may sign safety lines: whichever key
   signs routine data releases must hold `safety-lines`, or those
   releases never reach Ask. Which scopes the everyday key gets is part of
@@ -346,8 +347,9 @@ last copy), a USB stick (the desktop app writes the statements it knows
 to the stick and reads them from it), a base and a phone nearby (their
 catalog carries the statements the computer knows), and the headless
 node (`pull` keeps the statements made by keys it trusts and serves
-them; a record whose key was revoked is set aside, its files kept). A phone keeps statements made by a key it trusts at that
-moment for that publisher (anyone can sign a statement about a key of
+them; a record whose key was revoked is set aside, its files kept, until a
+source has the same or a newer version signed with a trusted key). A
+phone keeps statements made by a key it trusts at that moment for that publisher (anyone can sign a statement about a key of
 their own; those are not kept), at most 1000, in `publishers.json`
 (format 2). Statements are taken in rounds, so their order in a list
 does not matter, and only those made by a trusted key are verified;
@@ -643,9 +645,11 @@ holds a normal node folder (`lychnion/catalog.json`,
 - "Load from a USB stick": only records of Lychnion and of added
   publishers, every file checked by its hash before it is installed (all
   files of an item before any of them replaces the installed one),
-  versions only go up, ids and file names stay with their publisher. A
-  summary says what was new, what was not newer, and what was not
-  trusted. A base then passes it on to phones as usual.
+  versions only go up, ids and file names stay with their publisher. When
+  the item here can no longer be used (its key was revoked, or a file is
+  missing), the same version signed with a trusted key is installed too,
+  an older one never. A summary says what was new, what was not newer, and
+  what was not trusted. A base then passes it on to phones as usual.
 - Headless node: `pull` also takes a folder
   (`lychnion_node pull --into /srv/lychnion /media/stick`); a node's
   own folder can be copied to a stick as it is.

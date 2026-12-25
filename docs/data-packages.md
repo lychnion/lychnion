@@ -19,8 +19,11 @@ How to use downloads, publishers and catalogs in the app:
 | `assets/downloads/catalog.json` | The app's own copy of the download catalog |
 | `assets/help/app.help.sqlite` | The app's help, built from `help/` by `tool/build_help.py` |
 
-A newer download from the catalog replaces a bundled copy. To refresh the
-bundled files, copy the built files from a `lychnion-data` checkout.
+A download from the catalog replaces a bundled copy, unless the bundled
+copy is newer: after an app update its guides count at once, also without
+a network. The older download stays on disk, and Downloads says that it is
+not used. To refresh the bundled files, copy the built files from a
+`lychnion-data` checkout.
 
 To compare answers with the model alone, without any package, run with
 `--dart-define=BARE=true`.

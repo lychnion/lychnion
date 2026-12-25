@@ -111,6 +111,73 @@ void main() {
     expect(older.installed(ItemKind.package, 'jp.a')!.version, '2');
   });
 
+  test('a stick that revokes a key brings the guide signed again', () async {
+    final data = await Ed25519().newKeyPair();
+    const signed = '2026-11-26T09:00:00+09:00';
+    final there = store(
+      'there',
+      keys: trust.withStatements([
+        await KeyStatement.grant(
+          publisher: 'lychnion',
+          granter: key,
+          newKey: data,
+          scope: [KeyScope.data],
+          signed: signed,
+        ),
+      ]),
+    );
+    await install(there, 'jp.a', '2', 'two', by: data);
+    await install(there, 'jp.b', '2', 'two', by: data);
+
+    final here = store('here');
+    final a = await install(here, 'jp.a', '2', 'two');
+    await install(here, 'jp.b', '1', 'one');
+    await copyToStick(here, stick);
+    final cat = File('${stickFolder(stick).path}/catalog.json');
+    final revoke = await KeyStatement.revoke(
+      publisher: 'lychnion',
+      revoked: await publicKeyOf(data),
+      by: key,
+      signed: signed,
+    );
+    await cat.writeAsString(
+      jsonEncode({
+        ...jsonDecode(await cat.readAsString()) as Map<String, dynamic>,
+        'keys': [revoke.json],
+      }),
+    );
+
+    // In one load: the same version is installed, the lower one is not.
+    final l = await loadFromStick(there, stick);
+    expect((l.added, l.notNewer), (1, 1));
+    expect(there.recordOnDisk(ItemKind.package, 'jp.a')!.keyId, a.keyId);
+    expect(there.recordOnDisk(ItemKind.package, 'jp.b')!.version, '2');
+  });
+
+  test('a broken install is repaired from a stick at the same version, '
+      'and stays as it was when the stick is damaged', () async {
+    final here = store('here');
+    final r = await install(here, 'jp.a', '1', 'good');
+    await copyToStick(here, stick);
+    final there = store('there');
+    await install(there, 'jp.a', '1', 'good');
+    final file = File('${there.dirFor(ItemKind.package).path}/jp.a.sqlite')
+      ..writeAsStringSync('go');
+    expect(there.installed(ItemKind.package, 'jp.a'), isNull);
+
+    final blob = File(
+      '${stickFolder(stick).path}/blobs/sha256/${r.files.single.sha256}',
+    )..writeAsStringSync('evil');
+    expect((await loadFromStick(there, stick)).failed, ['jp.a 1']);
+    expect(file.readAsStringSync(), 'go');
+    expect(there.recordOnDisk(ItemKind.package, 'jp.a')!.version, '1');
+
+    blob.writeAsStringSync('good');
+    expect((await loadFromStick(there, stick)).added, 1);
+    expect(file.readAsStringSync(), 'good');
+    expect(there.installed(ItemKind.package, 'jp.a'), isNotNull);
+  });
+
   test('a changed file is not installed; the old version stays', () async {
     final here = store('here');
     final r = await install(here, 'jp.a', '2', 'good');
