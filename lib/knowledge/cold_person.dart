@@ -157,6 +157,50 @@ List<Alert> linesWithoutHarm(List<Alert> matched, List<String> questionTexts) {
   ]);
 }
 
+final _tsunami = RegExp(r'津波|\btsunamis?\b', caseSensitive: false);
+
+/// The safety lines for a question, in the order they are shown: of [all]
+/// lines those that [matched], as [linesWithoutHarm] leaves them, and
+///
+/// - with a line that tells to warm the person, also the [tsunamiLines] when
+///   the question names a tsunami: "tsunami warning, my daughter is wet and
+///   shivering" must not only say to wrap up. Their own words need an
+///   earthquake too. They keep their place in the guide, above that line.
+/// - the [avalancheLines] above the line on 119 and an AED and the one that
+///   tells to warm: digging out cannot wait. Not above the line on fresh air:
+///   the avalanche words also match a car stuck in snow when there is an
+///   avalanche warning.
+/// - the [lostLines] after all others, also those of other guides: walking
+///   back can wait, an exhaust pipe under snow, thunder or a person who cannot
+///   stop shivering cannot.
+List<Alert> safetyLines(
+  List<Alert> all,
+  List<Alert> matched,
+  List<String> questionTexts,
+) {
+  var lines = linesWithoutHarm(matched, questionTexts);
+  if (lines.any((l) => warmingLines.contains(l.id)) &&
+      questionTexts.any(_tsunami.hasMatch)) {
+    lines = linesWithoutHarm([
+      for (final l in all)
+        if (matched.contains(l) || tsunamiLines.contains(l.id)) l,
+    ], questionTexts);
+  }
+  final at = lines.indexWhere(
+    (l) => l.id == noResponseLine || warmingLines.contains(l.id),
+  );
+  if (at >= 0) {
+    bool late(Alert l) => avalancheLines.contains(l.id);
+    lines = [
+      ...lines.take(at),
+      ...lines.skip(at).where(late),
+      ...lines.skip(at).where((l) => !late(l)),
+    ];
+  }
+  bool lost(Alert l) => lostLines.contains(l.id);
+  return [...lines.where((l) => !lost(l)), ...lines.where(lost)];
+}
+
 final _heatPage = RegExp(
   '熱中症|熱射病|熱疲労|暑熱|heat[ -]?stroke|heat[ -](exhaustion|illness|injur)',
   caseSensitive: false,

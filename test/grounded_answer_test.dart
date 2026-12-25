@@ -453,7 +453,7 @@ void main() {
     });
 
     test('take at most half the places', () async {
-      final a = await ask('山で道に迷いました。雷も鳴っています。', [
+      final a = await ask('An earthquake at the beach, and I hear thunder', [
         for (final p in merged.passages)
           if (p.source.id == 'kantei-sonae') p,
         for (final line in merged.alerts) ?merged.passageOf(line),
@@ -464,7 +464,7 @@ void main() {
       final ids = [for (final h in a.hits) h.passage.id];
       expect(ids.take(2), everyElement(isIn(lines)));
       // The third line's page has to earn its place like any other.
-      expect(ids[2], of('kantei-sonae').id);
+      expect(ids.skip(2), everyElement(isNot(isIn(lines))));
     });
 
     test("another publisher's page with the same source id does not lead", () {

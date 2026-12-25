@@ -622,7 +622,14 @@ plus phones that also use the internet when they can.
   is very hot, unless the question also names hypothermia or frostbite, or has
   other words for a cold place or falling into water and does not name heat
   illness (the app knows only certain words)
-  (`lib/knowledge/cold_person.dart`); a line in a guide's `guarded_alerts` is
+  (`lib/knowledge/cold_person.dart`);
+  when a line that tells to warm a person shows and the question names a
+  tsunami, the line that tells to leave the coast shows too, although its
+  own words do not match; a line on people buried by an avalanche stands
+  above the ones on calling 119 and on warming;
+  the line that tells someone who is lost
+  to walk back is always the last;
+  a line in a guide's `guarded_alerts` is
   left out without a log entry when the app has no rule for its id.
   *Violation symptom*: x-missing-or-forged-safety-line. *Tier*:
   security-critical. *Voided by*: nothing in this build voids it for a
