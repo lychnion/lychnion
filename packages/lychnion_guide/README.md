@@ -10,7 +10,8 @@ Lychnion's guide files (knowledge packages, `<id>.sqlite`), in pure Dart:
 
 Used by the desktop app before it signs a guide, and by
 [lychnion-studio](https://github.com/lychnion/lychnion-studio). The app's
-tests make sure every guide `checkGuide` accepts opens in the app.
+tests compare the two. `checkGuide` does not check every size limit of the
+app (such as the length of a text).
 
 ```sh
 dart pub get

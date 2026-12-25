@@ -396,7 +396,14 @@ class KnowledgePackage {
       [for (final p in packages) p.version].join('+'),
       sources,
       passages,
-      [for (final p in packages) ...p.alerts],
+      [
+        // Lines from guarded_alerts after those of all guides, not only of
+        // their own: "move to a safe place" comes before "wrap up".
+        for (final last in [false, true])
+          for (final p in packages)
+            for (final a in p.alerts)
+              if (warmingLines.contains(a.id) == last) a,
+      ],
       synonyms,
       vectors,
       parts: [for (final p in packages) ...p.parts],

@@ -291,7 +291,10 @@ class GroundedAnswerer {
     if (lang != 'ja' && hybrid == null && readWaterQuestion(q) != null) {
       answer.hits = retriever.search(_waterSearch, limit: topK);
       if (_calculated(answer)) {
-        answer.alerts = package.alerts.where((a) => a.matches(q)).toList();
+        answer.alerts = linesWithoutHarm(
+          package.alerts.where((a) => a.matches(q)).toList(),
+          [q],
+        );
         onUpdate();
         return;
       }

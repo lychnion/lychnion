@@ -213,6 +213,44 @@ void main() {
       expect(checkGuide(ok.path).passages, greaterThan(0));
     });
 
+    const cols = 'source_id TEXT, text TEXT, match_all TEXT';
+    for (final (why, sql) in [
+      ('a view', 'CREATE VIEW guarded_alerts AS SELECT * FROM alerts'),
+      (
+        'a virtual table',
+        'CREATE VIRTUAL TABLE guarded_alerts USING '
+            'fts5(id, source_id, text, match_all)',
+      ),
+      (
+        'a generated column',
+        "CREATE TABLE guarded_alerts(id TEXT, $cols, text_en AS ('x'))",
+      ),
+      (
+        'a computed default',
+        'CREATE TABLE guarded_alerts(id TEXT, $cols, '
+            'text_en TEXT DEFAULT (hex(zeroblob(9))))',
+      ),
+      (
+        'a missing column',
+        'CREATE TABLE guarded_alerts(id TEXT, source_id TEXT, text TEXT)',
+      ),
+      (
+        'too many lines',
+        'CREATE TABLE guarded_alerts AS WITH RECURSIVE c(i) AS (SELECT 1 '
+            'UNION ALL SELECT i + 1 FROM c WHERE i <= $maxGuideAlerts) '
+            "SELECT 'x' || i AS id, 's1' AS source_id, 't' AS text, "
+            "'[]' AS match_all FROM c",
+      ),
+    ]) {
+      test('is refused for $why, as in the app', () {
+        final f = write();
+        sqlite3.open(f.path)
+          ..execute(sql)
+          ..close();
+        expect(() => checkGuide(f.path), throwsA(isA<GuideProblem>()));
+      });
+    }
+
     for (final (why, values) in [
       ('a missing source', "'a', 'none', 't', '[]', NULL, NULL"),
       ('no text', "'a', 's1', NULL, '[]', NULL, NULL"),

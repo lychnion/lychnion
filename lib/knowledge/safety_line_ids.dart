@@ -9,7 +9,8 @@ const coolingLines = {'heatstroke-call-ambulance'};
 
 /// Lines that tell the reader to keep a person warm: harmful for someone
 /// with heat illness. A guide keeps them in its table `guarded_alerts`, which
-/// apps without this rule do not read: they never show such a line.
+/// apps without this rule do not read, so no guide makes them show such a
+/// line.
 const warmingLines = {'hypothermia-wrap-up'};
 
 /// Lines on exhaust gas and carbon monoxide (jp.bousai.core, jp.bousai.snow).

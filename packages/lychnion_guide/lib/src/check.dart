@@ -29,6 +29,10 @@ class GuideProblem implements Exception {
   String toString() => message;
 }
 
+/// The most safety lines the app reads from a guide, `alerts` and
+/// `guarded_alerts` together.
+const maxGuideAlerts = 500;
+
 /// Opens the guide at [path] as the app does; throws [GuideProblem] when
 /// the app could not use it. Stricter than the app on purpose in a few
 /// places (an empty id, no passages, a region not like JP or JP-28,
@@ -155,10 +159,19 @@ GuideSummary checkGuide(String path) {
         }
       }
     }
+    final guarded = has('guarded_alerts');
+    var lines = 0;
+    for (final table in ['alerts', if (guarded) 'guarded_alerts']) {
+      _checkLineTable(db, table);
+      lines += db.select('SELECT count(*) AS n FROM $table').first['n'] as int;
+    }
+    if (lines > maxGuideAlerts) {
+      throw GuideProblem('$lines alerts, more than $maxGuideAlerts');
+    }
     for (final r in [
       ...db.select('SELECT * FROM alerts'),
       // Safety lines the app shows only with a rule of its own.
-      if (has('guarded_alerts')) ...db.select('SELECT * FROM guarded_alerts'),
+      if (guarded) ...db.select('SELECT * FROM guarded_alerts'),
     ]) {
       if (!sources.contains(r['source_id'])) {
         throw GuideProblem('alert ${r['id']}: its source is missing');
@@ -194,3 +207,35 @@ GuideSummary checkGuide(String path) {
     db.close();
   }
 }
+
+/// The app refuses a table of safety lines that is a view or a virtual table,
+/// computes a column, has a long or computed default, or lacks a column.
+void _checkLineTable(Database db, String name) {
+  final row = db.select('SELECT type, sql FROM sqlite_master WHERE name = ?', [
+    name,
+  ]).firstOrNull;
+  final sql = (row?['sql'] as String? ?? '').trimLeft().toUpperCase();
+  if (row?['type'] != 'table' || sql.startsWith('CREATE VIRTUAL')) {
+    throw GuideProblem('$name is not an ordinary table');
+  }
+  final missing = {'id', 'source_id', 'text', 'match_all'};
+  for (final c in db.select(
+    'SELECT name, hidden, dflt_value FROM pragma_table_xinfo(?)',
+    [name],
+  )) {
+    if (c['hidden'] != 0) throw GuideProblem('$name: a generated column');
+    final value = c['dflt_value'] as String?;
+    if (value != null && !_shortDefault.hasMatch(value.trim())) {
+      throw GuideProblem('$name: ${c['name']} has a long default');
+    }
+    missing.remove(c['name']);
+  }
+  if (missing.isNotEmpty) {
+    throw GuideProblem('$name: no ${missing.join(', ')}');
+  }
+}
+
+/// As in the app (lib/util/safe_sqlite.dart).
+final _shortDefault = RegExp(
+  r"^(NULL|[-+]?[0-9]{1,20}(\.[0-9]{1,20})?|'[^']{0,64}')$",
+);

@@ -615,7 +615,8 @@ plus phones that also use the internet when they can.
   person with hypothermia; the other way round, a line that tells to keep a
   person warm is hidden when a line that tells to cool them shows, or when
   the question names heat illness, a fever, sweat or cooling
-  (`lib/knowledge/cold_person.dart`).
+  (`lib/knowledge/cold_person.dart`); a line in a guide's `guarded_alerts` is
+  left out without a log entry when the app has no rule for its id.
   *Violation symptom*: x-missing-or-forged-safety-line. *Tier*:
   security-critical. *Voided by*: nothing in this build voids it for a
   matching question: a question about the app goes to the app help (without

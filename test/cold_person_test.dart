@@ -150,6 +150,24 @@ void main() {
     }
   });
 
+  test('every gas line stands above the cooling and warming lines', () {
+    final src = Source('s', 't', 'p', '', '', '');
+    // By name: a line missing from gasLines must fail here.
+    for (final gas in [
+      'carbon-monoxide-fresh-air',
+      'carbon-monoxide-no-response',
+      'generator-never-indoors',
+      'snow-car-exhaust',
+    ]) {
+      for (final other in [...coolingLines, ...warmingLines]) {
+        final sorted = gasLinesFirst([
+          for (final id in [other, 'x', gas]) Alert(id, src, 't'),
+        ]);
+        expect([for (final l in sorted) l.id], ['x', gas, other]);
+      }
+    }
+  });
+
   test('a denial of heat illness does not name it', () {
     for (final q in [
       '熱中症じゃないと思う。雪の中で倒れて震えている',
@@ -301,6 +319,10 @@ void main() {
         mode: OpenMode.readOnly,
       );
       addTearDown(db.close);
+      // In alerts, apps without the rule would show the line.
+      expect([
+        for (final r in db.select('SELECT id FROM alerts')) r['id'],
+      ], isNot(anyElement(isIn(warmingLines))));
       if (!hasTable(db, 'guarded_alerts')) continue;
       expect(
         warmingLines,

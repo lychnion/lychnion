@@ -12,6 +12,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:lychnion/knowledge/knowledge_package.dart';
+import 'package:lychnion/knowledge/open_guide.dart';
 import 'package:lychnion/map/evac_sites.dart';
 import 'package:lychnion/map/inundation_tiles.dart';
 import 'package:lychnion/map/route_graph.dart';
@@ -158,11 +159,60 @@ void main() {
         expect([for (final l in lines) l.id], ['hypothermia-wrap-up']);
       });
 
-      test('go with the others for a signer without safety lines', () {
-        final p = KnowledgePackage.open(smallGuide(extra: [table, wrapUp]));
-        // Not empty, so that Ask looks at who signed it.
-        expect(p.alerts, isNotEmpty);
-        expect(p.withoutAlerts().alerts, isEmpty);
+      test('need a signer that may sign safety lines', () {
+        // As Ask opens every guide.
+        final path = smallGuide(extra: [table, wrapUp]);
+        for (final may in [true, false]) {
+          final log = <Map<String, Object?>>[];
+          final p = openGuide(
+            'x.test',
+            path,
+            safetyLines: may,
+            signer: 'someone',
+            noLinesReason: 'why',
+            log: log.add,
+          )!;
+          expect(p.passages, isNotEmpty);
+          expect(p.alerts, hasLength(may ? 1 : 0));
+          expect(log, may ? isEmpty : hasLength(1));
+          if (!may) expect(log.single['reason'], 'why');
+        }
+        final log = <Map<String, Object?>>[];
+        expect(
+          openGuide(
+            'x.test',
+            '$path.none',
+            safetyLines: true,
+            signer: 'someone',
+            log: log.add,
+          ),
+          isNull,
+        );
+        expect(log.single['event'], 'package_skipped');
+      });
+
+      test('come after the lines of all guides', () {
+        final merged = KnowledgePackage.merge([
+          for (final sql in [
+            [table, wrapUp, "INSERT INTO alerts VALUES ('a', 's', 't', '[]')"],
+            ["INSERT INTO alerts VALUES ('b', 's', 't', '[]')"],
+          ])
+            KnowledgePackage.open(smallGuide(extra: sql)),
+        ]);
+        expect(
+          [for (final l in merged.alerts) l.id],
+          ['a', 'b', 'hypothermia-wrap-up'],
+        );
+      });
+
+      test('are read from a table WITHOUT ROWID', () {
+        final lines = read([
+          'CREATE TABLE guarded_alerts(id TEXT PRIMARY KEY, source_id TEXT, '
+              'text TEXT, match_all TEXT) WITHOUT ROWID',
+          "INSERT INTO guarded_alerts VALUES "
+              "('hypothermia-wrap-up', 's', 't', '[]')",
+        ]);
+        expect(lines, hasLength(1));
       });
 
       test('have the same limits and checks', () {
