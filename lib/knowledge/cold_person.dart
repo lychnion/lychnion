@@ -1,46 +1,85 @@
 import 'knowledge_package.dart';
 
 /// Lines that tell the reader to cool a person (jp.bousai.core). For
-/// someone with hypothermia that is harmful, and words that must be there
-/// cannot tell the two apart: people with severe hypothermia may say they
-/// are hot and undress (「雪山で友達が暑いと言って服を脱ぎ始めた」). So
-/// these lines need words that must *not* be there as well.
+/// someone with hypothermia that is harmful, and the words that bring up a
+/// line cannot tell the two apart: people with severe hypothermia may say
+/// they are hot and undress (「雪山で友達が暑いと言って服を脱ぎ始めた」).
+/// So [aboutColdPerson] looks for words that must *not* be there.
 const coolingLines = {'heatstroke-call-ambulance'};
 
-/// Words that say it is cold around the person, or that the person is.
+/// It is cold around the person, or the person is, whatever else is said.
+///
 /// Kept narrow, since a hit hides a safety line. Left out on purpose:
 ///
 /// - 震え, "shivering", 「寒いと言う」, 寒気: also seen with heat stroke.
-/// - 冷たい, 氷, "cold", "ice", "frozen", "freezing water": said of what
-///   is used to cool a person.
+/// - 冷たい, 氷, "cold", "ice", "frozen": said of what cools a person.
 final _cold = RegExp(
-  '雪|低体温|凍え|こごえ|凍死|凍傷|'
-  '寒さ|寒い(中|外|部屋|家|所|場所|避難所|車|日|夜|朝|冬|山)|'
+  // Not the names 雪子 and 美雪, nor the ice cream 雪見だいふく.
+  '(?<!美)雪(?![子見])|低体温|凍死|凍傷|体温[がはも]?(低|3[0-4]|３[０-４])|'
   r'\b(snow(y|ed|ing|fall|storm|field|drift)?|blizzard|avalanche|'
-  r'hypotherm\w*|frostbit\w*|'
-  r"(is|are|am|was|were|he's|she's|it's|they're|i'm|hes|shes) freezing"
-  r'(?! (cold )?(water|pack|towel|drink)))\b',
+  r'(?<!\bnot )hypotherm\w*|frostbit\w*|'
+  r'body temp(erature)? is (very |too |so )?low|'
+  r'(fell|fallen|falls) (in|into|through) (the |a |an )?'
+  r'(icy|ice|freezing|cold)( cold)?( water| river| lake| sea| pond)?)\b',
+  caseSensitive: false,
+);
+
+/// Also cold, but said with heat stroke too: of chills (「凍えるように震え
+/// ている」, "he's freezing") or of where to cool the person (寒い部屋).
+/// Counts only when [_hotAround] finds nothing.
+final _maybeCold = RegExp(
+  '凍え|こごえ|凍りそう|冷え切|冷えき|真冬|冷たい(海|川)|'
+  '(?<!暑さ|暑さ[とやも])寒さ(?![とやも]?暑さ)|'
+  '寒い(中|外|部屋|家|所|場所|避難所|車|日|夜|朝|冬|山)|'
+  r'\b(out in the cold|freezing temperatures|(feel|feels|feeling) freezing|'
+  // A person: "the water is freezing" says nothing about them.
+  "(he|she|they|we|i|who|man|woman|boy|girl|child|kid|son|daughter|baby|"
+  'friend|husband|wife|partner|mom|mum|mother|dad|father|grandma|'
+  "grandmother|grandpa|grandfather|brother|sister|person|neighbou?r)('s|'re|"
+  r"'m| is| are| am| was| were) freezing|(im|hes|shes|theyre) freezing)"
+  r'(?! (cold )?(water|pack|towel|drink))\b',
+  caseSensitive: false,
+);
+
+/// The question says it is hot around the person.
+final _hotAround = RegExp(
+  '炎天下|猛暑|真夏|夏の|夏に|暑さで|暑い日|暑い中|日なた|日向|直射日光|'
+  r'\b(hot (day|weather|sun|summer)|(in|from|by|of) (the|this) (heat|sun)|'
+  r'heat ?wave|summer)\b',
   caseSensitive: false,
 );
 
 /// The question names heat illness itself: the line stays, whatever else
-/// is said ("heat stroke or hypothermia?"), but not for 「熱中症じゃなくて」.
+/// is said ("heat stroke or hypothermia?"), but not for 「熱中症じゃなくて」
+/// or "not heat stroke".
 final _heatIllness = RegExp(
-  '熱中症(?!じゃな|ではな|でな)|熱射病|日射病|熱疲労|'
-  r'heat ?stroke|heat exhaustion|heat illness|sun ?stroke',
+  '(熱中症|熱射病|日射病|熱疲労|熱中省|熱中小|ねっちゅうしょう|ねっちゅう症)'
+  '(?!じゃな|じゃあり|ではな|ではあり|でな|でもな)|'
+  r'(?<!\bnot (a )?)\b(heat ?stroke|heat exhaustion|heat illness|'
+  r'sun ?stroke|hyperthermi\w*)',
   caseSensitive: false,
 );
 
-/// Those of [lines] that must not be shown for this question: advice to
-/// cool a person when the question says it is cold. [questionTexts] is the
-/// question and, if there is one, its translation.
-List<Alert> wrongForCold(List<Alert> lines, List<String> questionTexts) {
+/// Whether the question is about someone who is cold and must not be
+/// cooled. [questionTexts] is the question and, if there is one, its
+/// translation.
+bool aboutColdPerson(List<String> questionTexts) {
   final texts = [for (final t in questionTexts) t.replaceAll('’', "'")];
-  if (!texts.any(_cold.hasMatch) || texts.any(_heatIllness.hasMatch)) {
-    return const [];
-  }
-  return [
-    for (final l in lines)
-      if (coolingLines.contains(l.id)) l,
-  ];
+  if (texts.any(_heatIllness.hasMatch)) return false;
+  return texts.any(_cold.hasMatch) ||
+      texts.any(_maybeCold.hasMatch) && !texts.any(_hotAround.hasMatch);
 }
+
+final _heatPage = RegExp(
+  '熱中症|熱射病|熱疲労|暑熱|heat ?stroke|heat (exhaustion|illness|injur)',
+  caseSensitive: false,
+);
+
+/// A page about heat illness, by its title or heading, from any guide.
+/// These say to cool the person, so the AI must not see them for someone
+/// who is cold. Pages that only mention it in the text stay.
+bool heatIllnessPage(Passage p) => [
+  p.source.title,
+  p.heading,
+  p.originalHeading ?? '',
+].any(_heatPage.hasMatch);

@@ -609,15 +609,16 @@ plus phones that also use the internet when they can.
   used: the bundled file is, and Downloads says so
   (`DownloadStore.bundledPackageSource`); an empty trigger word matches
   nothing; one exception, on purpose: a line that tells to cool a person is
-  hidden when the question says it is cold (snow, hypothermia) and does not
-  name heat stroke, because cooling harms a person with hypothermia
-  (`lib/knowledge/cold_person.dart`).
+  hidden, and pages on heat illness are left out of the answer, when the
+  question has words for a cold person or place (such as snow or
+  hypothermia) and does not name heat illness, because cooling harms a
+  person with hypothermia (`lib/knowledge/cold_person.dart`).
   *Violation symptom*: x-missing-or-forged-safety-line. *Tier*:
   security-critical. *Voided by*: nothing in this build voids it for a
   matching question: a question about the app goes to the app help (without
   safety lines) only when no hazard matches, also when it has an app word
   such as 「ベース」 or "offline" in it
-  (`lib/knowledge/grounded_answer.dart:325`). A base answers with its own
+  (`lib/knowledge/grounded_answer.dart:320`). A base answers with its own
   build, and the phone shows the lines the base sent
   (`base-answer-signature`).
   *(maintainer, 2026-11)*

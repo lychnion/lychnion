@@ -291,12 +291,7 @@ class GroundedAnswerer {
     if (lang != 'ja' && hybrid == null && readWaterQuestion(q) != null) {
       answer.hits = retriever.search(_waterSearch, limit: topK);
       if (_calculated(answer)) {
-        final matched = package.alerts.where((a) => a.matches(q)).toList();
-        final wrong = wrongForCold(matched, [q]);
-        answer.alerts = [
-          for (final a in matched)
-            if (!wrong.contains(a)) a,
-        ];
+        answer.alerts = package.alerts.where((a) => a.matches(q)).toList();
         onUpdate();
         return;
       }
@@ -314,10 +309,10 @@ class GroundedAnswerer {
         .where((a) => a.matches(q) || a.matches(search))
         .toList();
     // "Cool the body" is harmful for a person who is cold.
-    final wrong = wrongForCold(matched, [q, search]);
+    final cold = aboutColdPerson([q, search]);
     final alerts = [
       for (final a in matched)
-        if (!wrong.contains(a)) a,
+        if (!(cold && coolingLines.contains(a.id))) a,
     ];
     // Questions about the app itself: from the app's help, without safety
     // lines; other questions never see help passages.
@@ -352,17 +347,19 @@ class GroundedAnswerer {
         if (package.passageOf(line) case final p? when linePageFits(p)) p.id,
     ];
     final fits = sameAnimal(asked);
-    // The pages a hidden line comes from go with it, or the AI text says
-    // what the line no longer does.
-    final wrongSources = {for (final a in wrong) a.source.id};
-    bool keep(Passage p) =>
-        !wrongSources.contains(p.source.id) &&
-        (fits(p) || leading.contains(p.id));
+    // For a person who is cold no page on heat illness, from any guide and
+    // also without a line: the AI text would say to cool them.
+    bool safe(Passage p) => !cold || !heatIllnessPage(p);
+    bool keep(Passage p) => safe(p) && (fits(p) || leading.contains(p.id));
     final other = otherDanger(asked, alerts);
     // Without a line the animal check comes after the search, and the
     // places it empties stay empty: with a fourth snake passage in place of
     // one about something else, the model found "no answer" to a snake bite.
-    final early = matched.isEmpty ? null : keep;
+    final early = alerts.isNotEmpty
+        ? keep
+        : cold
+        ? safe
+        : null;
     final found = hybrid != null
         ? await hybrid!.search(
             search,

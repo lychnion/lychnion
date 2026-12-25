@@ -1827,9 +1827,10 @@ properties_claimed:
     `KnowledgePackage.withoutAlerts`), and the log says why; another publisher''s copy of a bundled Lychnion
     package is not loaded, and Lychnion''s download of one that is not valid for `safety-lines` is not used:
     the bundled file is, and Downloads says so (`DownloadStore.bundledPackageSource`); an empty trigger word
-    matches nothing; one exception, on purpose: a line that tells to cool a person is hidden when the
-    question says it is cold (snow, hypothermia) and does not name heat stroke, because cooling harms a
-    person with hypothermia (`lib/knowledge/cold_person.dart`).'
+    matches nothing; one exception, on purpose: a line that tells to cool a person is hidden, and
+    pages on heat illness are left out of the answer, when the question has words for a cold person or
+    place (such as snow or hypothermia) and does not name heat illness, because cooling harms a person with
+    hypothermia (`lib/knowledge/cold_person.dart`).'
   violation_symptoms:
   - x-missing-or-forged-safety-line
   provenance:
