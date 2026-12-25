@@ -83,11 +83,13 @@ mixin _ModelLoading on _AskPageBase {
       }
       return;
     }
+    // With the time: a damaged guide may be downloaded again in the same
+    // version.
     final sig = [
       chat,
       store.embedModelPath(),
       for (final i in store.allInstalled(ItemKind.package))
-        '${i.id}@${i.version}',
+        '${i.id}@${i.version} ${store.installedAt(i)}',
     ].join('|');
     if (sig == _loadedDownloads) return;
     _loadedDownloads = sig;

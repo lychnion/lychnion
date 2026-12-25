@@ -332,51 +332,56 @@ void main() {
     expect(src.notUsed, isNull);
   });
 
-  testWidgets('Downloads says that a damaged file is not used, until it is '
-      'downloaded again', (t) async {
-    final manager = DownloadManager.forTest(store);
-    addTearDown(manager.dispose);
-    late CatalogItem item;
-    await t.runAsync(() async {
-      bundle('2026.12.5');
-      item = await download('2026.12.6', content: damaged('2026.12.6'));
-      await manager.refreshCatalog();
-      await store.bundledDownloadNotUsed(_id);
-    });
-    Future<void> settle() async {
-      for (var i = 0; i < 5; i++) {
-        await t.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 50)),
-        );
-        await t.pump();
-      }
-    }
+  for (final lang in ['en', 'ja']) {
+    testWidgets(
+      'Downloads ($lang) says that a damaged file is not used, until it is '
+      'downloaded again',
+      (t) async {
+        final manager = DownloadManager.forTest(store);
+        addTearDown(manager.dispose);
+        late CatalogItem item;
+        await t.runAsync(() async {
+          bundle('2026.12.5');
+          item = await download('2026.12.6', content: damaged('2026.12.6'));
+          await manager.refreshCatalog();
+          await store.bundledDownloadNotUsed(_id);
+        });
+        Future<void> settle() async {
+          for (var i = 0; i < 5; i++) {
+            await t.runAsync(
+              () => Future<void>.delayed(const Duration(milliseconds: 50)),
+            );
+            await t.pump();
+          }
+        }
 
-    Widget app(Key key) => MaterialApp(
-      key: key,
-      locale: const Locale('en'),
-      localizationsDelegates: appTextDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: DownloadsScreen(manager: manager),
+        Widget app(Key key) => MaterialApp(
+          key: key,
+          locale: Locale(lang),
+          localizationsDelegates: appTextDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: DownloadsScreen(manager: manager),
+        );
+        await t.pumpWidget(app(const ValueKey(1)));
+        await settle();
+        final says = find.text(
+          lookupAppLocalizations(Locale(lang)).downloadsNotUsedUnreadable,
+        );
+        expect(says, findsOneWidget);
+        // The same record again, with the file repaired.
+        await t.runAsync(() async {
+          final f = File('${store.dirFor(ItemKind.package).path}/$_id.sqlite');
+          final good = guide('2026.12.6');
+          expect(good.length, await f.length());
+          await f.writeAsBytes(good);
+          await store.markInstalled(item);
+          await manager.refreshCatalog();
+        });
+        await settle();
+        expect(says, findsNothing);
+      },
     );
-    await t.pumpWidget(app(const ValueKey(1)));
-    await settle();
-    final says = find.text(
-      lookupAppLocalizations(const Locale('en')).downloadsNotUsedUnreadable,
-    );
-    expect(says, findsOneWidget);
-    // The same record again, with the file repaired.
-    await t.runAsync(() async {
-      final f = File('${store.dirFor(ItemKind.package).path}/$_id.sqlite');
-      final good = guide('2026.12.6');
-      expect(good.length, await f.length());
-      await f.writeAsBytes(good);
-      await store.markInstalled(item);
-      await manager.refreshCatalog();
-    });
-    await settle();
-    expect(says, findsNothing);
-  });
+  }
 
   for (final (lang, version, says) in [
     ('en', '2026.12.4', true),
