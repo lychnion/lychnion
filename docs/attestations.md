@@ -102,7 +102,8 @@ method so far; a new one is written down here before it is used.
 
 - The attestation keeps the day of the check, and the app shows it.
   Lychnion checks the page again when the body applies with a new key
-  and when someone reports a problem.
+  and when someone reports a problem
+  ([abuse-response.md](abuse-response.md)).
 - A key the body **replaces** by its own key statement stays attested:
   the statement proves the new key is the body's. A key the body
   **revokes** is shown as revoked, attested or not.

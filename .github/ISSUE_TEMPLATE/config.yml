@@ -1,0 +1,6 @@
+# Other issues stay possible without a form.
+blank_issues_enabled: true
+contact_links:
+  - name: 有害な内容を非公開で知らせる / Report harmful content in private
+    url: https://github.com/lychnion/lychnion/blob/main/SECURITY.md#report-harmful-content
+    about: 個人に関わる内容はこちらへ / For reports that name a person or are sensitive

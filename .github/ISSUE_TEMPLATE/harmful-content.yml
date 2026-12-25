@@ -1,0 +1,73 @@
+name: 有害な内容の報告 / Report harmful content
+description: うその情報、偽の発行元、偽の QR コードなどを知らせる（公開） / False information, a fake publisher or a fake QR code (public)
+title: "有害な内容 / Harmful content: "
+labels: ["harmful-content"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **危険が迫っているときは、119 番か 110 番に電話し、その場の職員にも伝えてください。** リクニオンは緊急通報の窓口ではありません。
+
+        **この報告は、GitHub のアカウント名も添付ファイルも含めて、誰でも読めます。** 名前、電話番号、メールアドレス、住所、人が写った写真など、個人に関する情報は書かないでください。個人に関わる内容は、公開せずに [hello@lychnion.com](mailto:hello@lychnion.com) か [GitHub の非公開の報告](https://github.com/lychnion/lychnion/security/advisories/new) で知らせてください。メールはエンドツーエンドでは暗号化されません。
+
+        ---
+
+        **If someone is in danger, call 119 or 110 (in Japan) and tell the staff on site.** Lychnion is not an emergency service.
+
+        **Everyone can read this report, with your GitHub account name and any attached files.** Do not write personal data: no names, phone numbers, email or home addresses, and no photos of people. If it is about a person, tell us in private: [hello@lychnion.com](mailto:hello@lychnion.com) or [GitHub's private reporting](https://github.com/lychnion/lychnion/security/advisories/new). Email is not end-to-end encrypted.
+
+        [報告の後の流れ（英語） / What happens next](https://github.com/lychnion/lychnion/blob/main/docs/abuse-response.md)
+  - type: dropdown
+    id: what
+    attributes:
+      label: 何についての報告ですか？ / What is it about?
+      options:
+        - 資料や地図の内容 / A guide or a map
+        - 発行元 / A publisher
+        - ベース / A base
+        - QR コード、ポスター、リンク / A QR code, a poster or a link
+        - その他・わからない / Something else, or not sure
+    validations:
+      required: true
+  - type: textarea
+    id: wrong
+    attributes:
+      label: 何が問題ですか？ / What is wrong?
+      description: |
+        書かれている内容と、正しい内容を教えてください。個人に関する情報は書かないでください。
+        What does it say, and what is right? No personal data.
+      placeholder: |
+        例：閉鎖中の避難所を「開いています」と案内している。
+        Example: it says a closed shelter is open.
+    validations:
+      required: true
+  - type: input
+    id: publisher
+    attributes:
+      label: 発行元かベースの名前とコード / Name and code of the publisher or base
+      description: |
+        わかる範囲で構いません。発行元は、設定 →「オフラインデータ」→「発行元」に表示されます。ベースは、設定 →「ベース」に表示されます。
+        As far as you know. Publishers: Settings → "Offline data" → "Publishers". Bases: Settings → "Base".
+  - type: input
+    id: item
+    attributes:
+      label: 資料や地図の題名と版 / Title and version of the guide or map
+  - type: textarea
+    id: where
+    attributes:
+      label: いつ、どこで見つけましたか？ / When and where did you find it?
+      description: |
+        市町村や施設の名前で十分です。偽の QR コードやリンクは、ほかの人が開かないように、ここに貼らずにメールで送ってください。
+        The city or the building is enough. Do not paste a fake QR code or link here, so that nobody opens it: send it by email.
+  - type: input
+    id: source
+    attributes:
+      label: 正しい情報のページ / Page with the right information
+      description: 市町村の公式ウェブサイトなど / For example the city's official website
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: 送信の前に / Before you send
+      options:
+        - label: 個人に関する情報を書いていません。 / I wrote no personal data.
+          required: true

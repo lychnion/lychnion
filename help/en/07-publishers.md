@@ -8,6 +8,18 @@ A person or group that makes guides and maps and signs them. Lychnion signs its 
 
 Open the link or QR code the publisher gives you; the app asks before it adds it. The list is in Settings → "Offline data" → "Publishers". Add only publishers you know. Removing one also deletes its guides and maps from this device.
 
+## How do I remove a publisher?
+
+Go to Settings → "Offline data" → "Publishers", tap the bin next to the publisher, then "Remove". This also works without internet. Its guides and maps are deleted from this device. If you follow its catalog, also tap "Stop following" in "Catalogs". Answers you already have stay in the "Ask" tab until you delete them.
+
+If a base gives answers from this publisher, the publisher must also be removed on the base's computer. Tell the staff.
+
+## What if a publisher or a QR code is harmful?
+
+In danger, call 119 or 110 (in Japan), and follow official warnings and the staff on site. Remove the publisher from your device, and tell the staff if a poster or a QR code is fake. Then report it to Lychnion: write to hello@lychnion.com, or use the public form at github.com/lychnion/lychnion/issues/new/choose (it needs a GitHub account; do not write personal data there). For one wrong answer, tap "Report this answer" under it.
+
+If Lychnion checked this publisher, it can take back its check. It can also post a warning on the web, but the app does not show it. Lychnion cannot delete anything from your device. Only you can do that.
+
 ## What does "Checked by Lychnion" mean?
 
 Lychnion checked that the publisher's key belongs to it, for example on a city's official website, and signed a note saying so. The app shows the name Lychnion checked. A publisher you added that Lychnion has not checked shows "Added by you · not checked by Lychnion": it still works, Lychnion just does not know it. When Lychnion checks it later, the label changes by itself.
