@@ -613,7 +613,8 @@ plus phones that also use the internet when they can.
   question has words for a cold person or place (such as snow or
   hypothermia) and does not name heat illness, because cooling harms a
   person with hypothermia; the other way round, a line that tells to keep a
-  person warm is hidden when the question names heat illness
+  person warm is hidden when a line that tells to cool them shows, or when
+  the question names heat illness, a fever, sweat or cooling
   (`lib/knowledge/cold_person.dart`).
   *Violation symptom*: x-missing-or-forged-safety-line. *Tier*:
   security-critical. *Voided by*: nothing in this build voids it for a

@@ -3,7 +3,8 @@ import 'knowledge_package.dart';
 
 /// Knowledge packages built into the app (`assets/packages/<id>.sqlite`).
 /// A download from the catalog replaces the built-in copy, unless the
-/// built-in copy is newer (DownloadStore.bundledPackageSource).
+/// built-in copy is newer or the download cannot be opened
+/// (DownloadStore.bundledPackageSource).
 const bundledPackages = [
   'jp.bousai.core',
   'jp.bousai.recovery',

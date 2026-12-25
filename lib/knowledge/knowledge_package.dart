@@ -570,16 +570,23 @@ class KnowledgePackage {
             List<String>.from(g as List),
         ],
       );
+      final alertColumns = selectColumns(db, 'alerts', const [
+        'id',
+        'source_id',
+        'text',
+        'match_all',
+        'text_en',
+        'match_all_en',
+      ]);
       final alerts = [
+        // In the order the guide stores them: every matching line is shown,
+        // the most urgent first (carbon monoxide before heat stroke).
+        // Without ORDER BY, SQLite may follow an index. A table made
+        // WITHOUT ROWID has no stored order to keep, but must still open.
         for (final r in db.select(
-          selectColumns(db, 'alerts', const [
-            'id',
-            'source_id',
-            'text',
-            'match_all',
-            'text_en',
-            'match_all_en',
-          ]),
+          hasRowid(db, 'alerts')
+              ? '$alertColumns ORDER BY rowid'
+              : alertColumns,
         ))
           Alert(
             r.text('id', max: PackageLimits.sourceField),
@@ -690,8 +697,8 @@ T _parsed<T>(String what, T Function() f) {
 }
 
 /// Limits for a knowledge package file (lychnion/lychnion#115). Far above
-/// what real packages hold (jp.bousai.core: 123 passages of at most 437
-/// characters, 9 sources, 3 safety lines, 1.5 MB with two sets of
+/// what real packages hold (jp.bousai.core: 148 passages of at most 437
+/// characters, 18 sources, 7 safety lines, 1.9 MB with two sets of
 /// vectors), yet low enough that a crafted file cannot make the app build
 /// millions of objects or keep a huge text.
 abstract final class PackageLimits {
@@ -704,7 +711,7 @@ abstract final class PackageLimits {
   static const vectorModels = 8, vectorBytes = 4 * 8192;
 
   /// All vector values together, kept as float32 (64 MB at most, the
-  /// file limit): jp.bousai.core has 2 × 123 × 768. Enough for 10,000
+  /// file limit): jp.bousai.core has 2 × 148 × 768. Enough for 10,000
   /// passages with two models of 768 values.
   static const vectorFloats = 16000000;
 

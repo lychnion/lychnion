@@ -3486,6 +3486,12 @@ abstract class AppLocalizations {
   /// **'Not used: the copy built into the app is newer, so that one is used.'**
   String get downloadsNotUsedOlder;
 
+  /// A downloaded built-in package whose file is damaged, or in a later format than the app reads.
+  ///
+  /// In en, this message translates to:
+  /// **'Not used: this download cannot be opened, so the copy built into the app is used.'**
+  String get downloadsNotUsedUnreadable;
+
   /// No description provided for @downloadsNewerElsewhere.
   ///
   /// In en, this message translates to:

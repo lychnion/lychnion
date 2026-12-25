@@ -1282,6 +1282,8 @@
   "@downloadsNotUsedSafetyLines": {"description": "A downloaded update of a built-in package signed by a key without the safety-lines scope (lychnion#125)."},
   "downloadsNotUsedOlder": "Not used: the copy built into the app is newer, so that one is used.",
   "@downloadsNotUsedOlder": {"description": "A downloaded built-in package that is older than the copy the app came with."},
+  "downloadsNotUsedUnreadable": "Not used: this download cannot be opened, so the copy built into the app is used.",
+  "@downloadsNotUsedUnreadable": {"description": "A downloaded built-in package whose file is damaged, or in a later format than the app reads."},
   "downloadsNewerElsewhere": "A newer version {version} exists, but it is not available here yet.",
   "@downloadsNewerElsewhere": {"placeholders": {"version": {"type": "String"}}},
   "downloadsLastNews": "Latest news from {app}: {date}",

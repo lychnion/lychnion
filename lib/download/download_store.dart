@@ -840,14 +840,18 @@ class DownloadStore {
 
   /// The file to answer from for the bundled package [id], whose official
   /// safety lines always count: a download of it signed by Lychnion that
-  /// is not older than the bundled file, else the bundled file.
+  /// is not older than the bundled file and can be opened, else the
+  /// bundled file.
   ///
   /// - A copy of that id installed from a publisher the user added is not
   ///   used: it would replace Lychnion's guide and its safety lines (#66,
   ///   #68). `shadowed` names that copy's publisher, for the log.
   /// - `notUsed` says why Lychnion's own download is not used, for the log
   ///   and Downloads ([bundledDownloadNotUsed]). The download stays on disk.
-  Future<({String path, String? shadowed, DownloadNotUsed? notUsed})>
+  /// - `error` is what opening the download gave, when that is why.
+  Future<
+    ({String path, String? shadowed, DownloadNotUsed? notUsed, String? error})
+  >
   bundledPackageSource(String id, String asset) async {
     final i = installed(ItemKind.package, id);
     if (!useInstalledBundled(i)) {
@@ -855,15 +859,17 @@ class DownloadStore {
         path: await copyBundled('packages', asset),
         shadowed: i?.record.publisher,
         notUsed: null,
+        error: null,
       );
     }
-    final why = await _whyNotUsed(i!, asset);
+    final (:why, :error) = await _whyNotUsed(i!, asset);
     return (
       path: why == null
           ? path(i, i.fileEnding('.sqlite')!)
           : await copyBundled('packages', asset),
       shadowed: null,
       notUsed: why,
+      error: error,
     );
   }
 
@@ -873,15 +879,32 @@ class DownloadStore {
   Future<DownloadNotUsed?> bundledDownloadNotUsed(String id) async {
     if (!bundledPackages.contains(id)) return null;
     final i = installed(ItemKind.package, id);
-    return useInstalledBundled(i) ? _whyNotUsed(i!, '$id.sqlite') : null;
+    if (!useInstalledBundled(i)) return null;
+    return (await _whyNotUsed(i!, '$id.sqlite')).why;
   }
 
-  Future<DownloadNotUsed?> _whyNotUsed(Installed i, String asset) async {
-    if (!await givesSafetyLines(i)) return DownloadNotUsed.signer;
+  Future<({DownloadNotUsed? why, String? error})> _whyNotUsed(
+    Installed i,
+    String asset,
+  ) async {
+    if (!await givesSafetyLines(i)) {
+      return (why: DownloadNotUsed.signer, error: null);
+    }
     final bundled = await _bundledVersion(asset);
-    return bundled != null && isOlder(i.version, bundled)
-        ? DownloadNotUsed.older
-        : null;
+    // No bundled file to use instead.
+    if (bundled == null) return (why: null, error: null);
+    if (isOlder(i.version, bundled)) {
+      return (why: DownloadNotUsed.older, error: null);
+    }
+    // Opened as Ask does: the name and version alone can be read from a
+    // file whose passages or safety lines are damaged. Not remembered, as
+    // a file can be damaged, or downloaded again, while the app runs.
+    try {
+      KnowledgePackage.open(path(i, i.fileEnding('.sqlite')!));
+      return (why: null, error: null);
+    } on Object catch (e) {
+      return (why: DownloadNotUsed.unreadable, error: '$e');
+    }
   }
 
   /// Versions of the bundled packages by asset name: they stay the same
@@ -945,10 +968,11 @@ class DownloadStore {
   installedMaps() => [
     for (final i in allInstalled(ItemKind.map))
       if (_mapPathsOf(i) case final p?)
-        (item: i, paths: p, installedAt: _installedAt(i)),
+        (item: i, paths: p, installedAt: installedAt(i)),
   ];
 
-  DateTime _installedAt(Installed i) {
+  /// When [i] was installed (its marker's time).
+  DateTime installedAt(Installed i) {
     try {
       return _marker(i.kind, i.id).lastModifiedSync();
     } on FileSystemException {
@@ -1013,6 +1037,10 @@ enum DownloadNotUsed {
   /// The app came with a newer version: corrected safety lines count
   /// without a network, before the download is updated.
   older,
+
+  /// It cannot be opened: damaged on disk after it was installed, or in a
+  /// later format than this app reads.
+  unreadable,
 }
 
 /// The files of one installed map area.

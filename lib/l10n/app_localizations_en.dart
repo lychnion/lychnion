@@ -2239,6 +2239,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Not used: the copy built into the app is newer, so that one is used.';
 
   @override
+  String get downloadsNotUsedUnreadable =>
+      'Not used: this download cannot be opened, so the copy built into the app is used.';
+
+  @override
   String downloadsNewerElsewhere(String version) {
     return 'A newer version $version exists, but it is not available here yet.';
   }

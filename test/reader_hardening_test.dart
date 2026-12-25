@@ -91,6 +91,37 @@ void main() {
       expect(KnowledgePackage.open(smallGuide()).passages, hasLength(1));
     });
 
+    test('safety lines keep their stored order, whatever the index', () {
+      // SQLite reads this index instead of the table (it holds every column
+      // the app asks for), so without ORDER BY the lines come out by id.
+      final path = smallGuide(
+        extra: [
+          'ALTER TABLE alerts ADD COLUMN unused_1 TEXT',
+          'ALTER TABLE alerts ADD COLUMN unused_2 TEXT',
+          'CREATE INDEX by_id ON alerts(id, source_id, text, match_all)',
+          for (final id in ['c', 'a', 'b'])
+            "INSERT INTO alerts(id, source_id, text, match_all) "
+                "VALUES ('$id', 's', 't', '[]')",
+        ],
+      );
+      expect(
+        [for (final a in KnowledgePackage.open(path).alerts) a.id],
+        ['c', 'a', 'b'],
+      );
+    });
+
+    test('a guide whose safety lines are WITHOUT ROWID still opens', () {
+      final path = smallGuide(
+        extra: [
+          'DROP TABLE alerts',
+          'CREATE TABLE alerts(id TEXT PRIMARY KEY, source_id TEXT, '
+              'text TEXT, match_all TEXT) WITHOUT ROWID',
+          "INSERT INTO alerts VALUES ('a', 's', 't', '[]')",
+        ],
+      );
+      expect(KnowledgePackage.open(path).alerts.single.id, 'a');
+    });
+
     test('no extension loading, no writes', () {
       final db = openPackageSqlite(
         smallGuide(),

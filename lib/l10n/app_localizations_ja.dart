@@ -2082,6 +2082,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get downloadsNotUsedOlder => '使われていません：アプリに内蔵の版のほうが新しいため、内蔵の版を使っています。';
 
   @override
+  String get downloadsNotUsedUnreadable =>
+      '使われていません：ダウンロードしたファイルを開けないため、内蔵の版を使っています。';
+
+  @override
   String downloadsNewerElsewhere(String version) {
     return '新しい版 $version がありますが、ここではまだ入手できません。';
   }

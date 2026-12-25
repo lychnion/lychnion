@@ -56,14 +56,24 @@ here should be relied on alone in an emergency. Source only; build it as
   rules and the signs of an avalanche, from official Japanese pages. Three
   new safety lines: exhaust gas in a car stuck in snow, generators
   indoors, and signs of an avalanche. It is not a warning or a forecast.
+- **Heat illness, first aid and carbon monoxide in the disaster guide**
+  (data 2026.12.5), from official Japanese pages, also without a network.
+  Four new safety lines: heat stroke, carbon monoxide, a person who does
+  not respond near something that burns, and a person buried by an
+  avalanche. Matching lines of a guide are shown in the order the guide
+  stores them, and lines on exhaust gas or carbon monoxide from any
+  built-in guide stay above heat stroke. It
+  does not replace a doctor's diagnosis or treatment. In the snow guide,
+  the line on signs of an avalanche no longer shows for words such as
+  "signal" or "design".
 - **No "cool the body" for a person who is cold.** The safety line on heat
   stroke stays away when the question speaks of snow, a cold place or
   hypothermia, and the AI gets no page on heat illness for it: people with
   severe hypothermia may say they are hot. A question that names heat
   stroke keeps both. The app knows only certain words, so it cannot catch
   every such question. The other way round, a later safety line for
-  hypothermia ("wrap up") will stay away when the question names heat
-  stroke.
+  hypothermia ("wrap up") will stay away when the heat stroke line shows,
+  or when the question names heat stroke, a fever, sweat or cooling.
 - **Guides and maps published on this computer keep their area** (the
   places they are for), so that Downloads can rank them by it.
 - **Place in line at a base.** While a base answers others first, the app
@@ -148,6 +158,11 @@ here should be relied on alone in an emergency. Source only; build it as
   had downloaded an older version. Before, the download was used until it was
   updated in Downloads. The download stays on the device; Downloads says that
   it is not used, and Settings shows the version in use.
+- **The built-in guide is used when its download cannot be opened** (the file
+  is damaged, or in a later format than this app reads). Before, that guide
+  and its official safety lines were missing from Ask, and Downloads did not
+  say so. The download stays on the device; Downloads says that it is not
+  used, and Settings shows the version in use.
 - Search gives the model the rest of a guide's section when fewer
   passages than it reads (4) pass the relevance cut-off: the Japanese question about
   carbon monoxide in a tent found only the prevention passage, now also
@@ -174,7 +189,7 @@ here should be relied on alone in an emergency. Source only; build it as
   3.9 and newer native build tools.
 - The data tools moved to
   [lychnion-data](https://github.com/lychnion/lychnion-data). Bundled
-  data is from its release 2026.12.3. Release 2026.12.1 corrected two
+  data is from its release 2026.12.5. Release 2026.12.1 corrected two
   English safety lines of the disaster guide: tsunami ("see or hear a tsunami warning or
   a similar alert", "warnings and advisories may come too late") and bears
   ("move quietly and slowly", not "move away").

@@ -309,17 +309,9 @@ class GroundedAnswerer {
         .where((a) => a.matches(q) || a.matches(search))
         .toList();
     // "Cool the body" is harmful for a person who is cold, "wrap up" for
-    // one with heat illness.
+    // one who is too hot.
     final cold = aboutColdPerson([q, search]);
-    final hidden = cold
-        ? coolingLines
-        : namesHeatIllness([q, search])
-        ? warmingLines
-        : const <String>{};
-    final alerts = [
-      for (final a in matched)
-        if (!hidden.contains(a.id)) a,
-    ];
+    final alerts = linesWithoutHarm(matched, [q, search]);
     // Questions about the app itself: from the app's help, without safety
     // lines; other questions never see help passages.
     if (help case final h?

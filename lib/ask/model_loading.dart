@@ -83,11 +83,13 @@ mixin _ModelLoading on _AskPageBase {
       }
       return;
     }
+    // With the time: a damaged guide may be downloaded again in the same
+    // version.
     final sig = [
       chat,
       store.embedModelPath(),
       for (final i in store.allInstalled(ItemKind.package))
-        '${i.id}@${i.version}',
+        '${i.id}@${i.version} ${store.installedAt(i)}',
     ].join('|');
     if (sig == _loadedDownloads) return;
     _loadedDownloads = sig;
@@ -174,7 +176,7 @@ mixin _ModelLoading on _AskPageBase {
         }
 
         // Bundled ids: Lychnion's download of them, else the bundled file
-        // (also when it is newer than the download);
+        // (also when it is newer, or the download cannot be opened);
         // never a copy of that id from an added publisher.
         final bundled = <KnowledgePackage>[];
         for (final id in bundledPackages) {
@@ -190,7 +192,9 @@ mixin _ModelLoading on _AskPageBase {
               'reason': switch (why) {
                 DownloadNotUsed.signer => 'signer may not sign safety lines',
                 DownloadNotUsed.older => 'older than the bundled file',
+                DownloadNotUsed.unreadable => 'cannot be opened',
               },
+              'error': ?src.error,
             });
           }
           bundled.addAll([
