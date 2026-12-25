@@ -16,6 +16,17 @@ void main() {
     ..hits = [Hit(passage, 1)]
     ..text = text;
 
+  test('the translation is told what a cold and a hot person are', () async {
+    final llm = FakeLlm(['赤ちゃんの体が冷たい', 'OK [1]']);
+    final a = GroundedAnswer('my baby is cold');
+    await GroundedAnswerer(llm, pkg).answer(a, () {});
+    expect(a.searchQuery, '赤ちゃんの体が冷たい');
+    expect(
+      llm.instructions.first,
+      allOf(contains('"cold" is 冷たい or 寒い'), contains('"hot" is 熱い or 暑い')),
+    );
+  });
+
   test('detects answers that admit a gap', () {
     expect(
       answer('クマ', '具体的な対処方法についての記述は資料にありませんが、[2]。').admitsGap,

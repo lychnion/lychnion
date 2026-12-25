@@ -555,6 +555,10 @@ class GroundedAnswerer {
     await llm.newChat(
       systemInstruction:
           "Translate the user's question into natural Japanese. "
+          // Without this, "my baby is cold" became a baby with a cold or a
+          // fever, and "dad is hot" a handsome one, in 1 of 15 questions.
+          'It may be about someone in danger: a person or body that is '
+          '"cold" is 冷たい or 寒い, one that is "hot" is 熱い or 暑い. '
           'Reply with the Japanese question only, nothing else.',
       maxOutputTokens: 128,
     );
