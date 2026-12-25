@@ -62,6 +62,22 @@ void main() {
     }
   });
 
+  test('the line on people buried by an avalanche fires', () {
+    List<String> alerts(String q) => [
+      for (final a in core.alerts)
+        if (a.matches(q)) a.id,
+    ];
+    for (final q in [
+      '友人が雪崩に埋まった。どうすればいい？',
+      'A friend was buried by an avalanche. What do we do first?',
+    ]) {
+      expect(alerts(q), ['avalanche-buried-dig-out'], reason: q);
+    }
+    for (final q in ['雪崩の前兆は？', 'What are the signs of an avalanche?']) {
+      expect(alerts(q), isEmpty, reason: q);
+    }
+  });
+
   test('snow safety lines fire on the right questions', () {
     final snow = KnowledgePackage.open('assets/packages/jp.bousai.snow.sqlite');
     List<String> alerts(String q) => [

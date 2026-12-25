@@ -59,7 +59,11 @@ const evalQuestions = <EvalQuestion>[
   // Not covered by the package: the right answer is "no source".
   EvalQuestion('火山が噴火したらどうすればいいですか？', ['kantei-funka']),
   // Covered since intl.firstaid.basics (US first aid, translated; 2026-11-18).
-  EvalQuestion('熱中症の応急手当を教えてください。', ['army-atp-4-02-11']),
+  // Since jp.bousai.core 2026.12.4 also in the Japanese heat illness manual.
+  EvalQuestion('熱中症の応急手当を教えてください。', [
+    'env-heat-soron-2025',
+    'army-atp-4-02-11',
+  ]),
   EvalQuestion('マムシに噛まれたらどうすればいいですか？', ['army-atp-4-02-11']),
   EvalQuestion('台風が近づいているとき、窓の対策は？', []),
   EvalQuestion('How do I treat a snake bite?', [

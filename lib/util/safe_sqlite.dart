@@ -92,6 +92,13 @@ bool hasTable(Database db, String name) => db.select(
   [name],
 ).isNotEmpty;
 
+/// Whether the table [name] has row ids: not when it was made
+/// `WITHOUT ROWID`, where `ORDER BY rowid` is an error.
+bool hasRowid(Database db, String name) => db.select(
+  "SELECT 1 FROM pragma_table_list(?) WHERE schema = 'main' AND wr = 0",
+  [name],
+).isNotEmpty;
+
 /// A package file is opened alone: a write-ahead log or rollback journal
 /// next to it would be read with it (a WAL can hold a database far larger
 /// than the file's limit), and a file in WAL mode needs one.

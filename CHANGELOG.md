@@ -60,9 +60,11 @@ here should be relied on alone in an emergency. Source only; build it as
   (data 2026.12.4), from official Japanese pages, also without a network.
   Four new safety lines: heat stroke, carbon monoxide, a person who does
   not respond near something that burns, and a person buried by an
-  avalanche. When several lines match, they are shown in the order the
-  guide stores them, so carbon monoxide stays above heat stroke. It does
-  not replace a doctor's diagnosis or treatment.
+  avalanche. Matching lines of a guide are shown in the order the guide
+  stores them, so its carbon monoxide lines stay above heat stroke. It
+  does not replace a doctor's diagnosis or treatment. In the snow guide,
+  the line on signs of an avalanche no longer shows for words such as
+  "signal" or "design".
 - **Guides and maps published on this computer keep their area** (the
   places they are for), so that Downloads can rank them by it.
 - **Place in line at a base.** While a base answers others first, the app

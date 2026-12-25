@@ -110,6 +110,18 @@ void main() {
       );
     });
 
+    test('a guide whose safety lines are WITHOUT ROWID still opens', () {
+      final path = smallGuide(
+        extra: [
+          'DROP TABLE alerts',
+          'CREATE TABLE alerts(id TEXT PRIMARY KEY, source_id TEXT, '
+              'text TEXT, match_all TEXT) WITHOUT ROWID',
+          "INSERT INTO alerts VALUES ('a', 's', 't', '[]')",
+        ],
+      );
+      expect(KnowledgePackage.open(path).alerts.single.id, 'a');
+    });
+
     test('no extension loading, no writes', () {
       final db = openPackageSqlite(
         smallGuide(),
