@@ -134,6 +134,12 @@ here should be relied on alone in an emergency. Source only; build it as
 
 ### Changed
 
+- The safety line for heat stroke ("cool the body") is left out when a
+  question has a word for cold, such as "Unconscious from hypothermia, hot
+  tent ok?": cooling a cold person can harm them. The app
+  decides this itself, so it also works with guides already on the phone.
+  A question that names heat stroke keeps the line. The same rule will keep
+  a later line for hypothermia ("wrap up") away from heat stroke.
 - Search gives the model the rest of a guide's section when fewer
   passages than it reads (4) pass the relevance cut-off: the Japanese question about
   carbon monoxide in a tent found only the prevention passage, now also

@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' show ValueNotifier, visibleForTesting;
 
 import '../llm/local_llm.dart';
 import 'app_help.dart';
+import 'heat_or_cold.dart';
 import 'hybrid_retriever.dart';
 import 'knowledge_package.dart';
 import 'retriever.dart';
@@ -290,7 +291,10 @@ class GroundedAnswerer {
     if (lang != 'ja' && hybrid == null && readWaterQuestion(q) != null) {
       answer.hits = retriever.search(_waterSearch, limit: topK);
       if (_calculated(answer)) {
-        answer.alerts = package.alerts.where((a) => a.matches(q)).toList();
+        answer.alerts = withoutOppositeLine(
+          matchingLines(package.alerts, [q]),
+          [q],
+        );
         onUpdate();
         return;
       }
@@ -304,13 +308,14 @@ class GroundedAnswerer {
     // Hazards first: a question that matches one starts with its safety
     // line, also when it has an app word in it (「ベースキャンプ」,
     // "offline"; lychnion/lychnion#77).
-    final alerts = package.alerts
-        .where((a) => a.matches(q) || a.matches(search))
-        .toList();
+    final asked = [q, search];
+    final matched = matchingLines(package.alerts, asked);
+    final alerts = withoutOppositeLine(matched, asked);
     // Questions about the app itself: from the app's help, without safety
-    // lines; other questions never see help passages.
+    // lines; other questions never see help passages. A question whose only
+    // line was hidden is still about a danger, not about the app.
     if (help case final h?
-        when alerts.isEmpty && (isAppQuestion(q) || isAppQuestion(search))) {
+        when matched.isEmpty && (isAppQuestion(q) || isAppQuestion(search))) {
       final hits = helpHybrid != null
           ? await helpHybrid!.search(
               search,
@@ -327,7 +332,6 @@ class GroundedAnswerer {
       }
     }
     answer.alerts = alerts;
-    final asked = [q, search];
     // The pages the safety lines come from lead, before pages about another
     // danger. The lines match on the hazard's own words; the search also
     // weighs the rest of the question: "Thunder in the mountains: what
