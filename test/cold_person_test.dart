@@ -242,8 +242,17 @@ void main() {
       for (final id in bundledPackages)
         KnowledgePackage.open('assets/packages/$id.sqlite'),
     ]);
-    // Skip the made-up line once the guide has its own.
-    if (!all.alerts.any((l) => warmingLines.contains(l.id))) {
+    // The made-up line is not needed once the guide has its own, which must
+    // have the id the app knows.
+    final own = {
+      for (final l in all.alerts)
+        if (l.text.contains('低体温') ||
+            l.source.title.contains('低体温') ||
+            l.id.contains('hypothermia'))
+          l.id,
+    };
+    expect(warmingLines, containsAll(own));
+    if (own.isEmpty) {
       all.alerts.add(
         Alert(
           'hypothermia-wrap-up',
@@ -274,7 +283,21 @@ void main() {
     final warned = coldQuestions.where(
       (q) => shown(q).contains('hypothermia-wrap-up'),
     );
-    expect(warned.length, greaterThan(coldQuestions.length ~/ 2));
+    expect(warned.length, greaterThanOrEqualTo(178), reason: 'of 201');
+    // The line for someone who does not respond is never hidden.
+    for (final q in [
+      '炭の火鉢のそばで低体温症の人が反応がない、汗で濡れている',
+      'Unconscious next to the charcoal stove, heat stroke? He is sweating',
+    ]) {
+      expect(shown(q), contains('carbon-monoxide-no-response'), reason: q);
+      expect(shown(q), isNot(contains('hypothermia-wrap-up')), reason: q);
+    }
+    // Out of the gas first, also with the lines of two guides.
+    final car = [
+      for (final id in shown('大雪で車が立ち往生、車内で凍えて意識がもうろう'))
+        if (id == 'snow-car-exhaust' || id == 'hypothermia-wrap-up') id,
+    ];
+    expect(car, ['snow-car-exhaust', 'hypothermia-wrap-up']);
   });
 
   test('lines on exhaust gas come before the cooling line', () async {
@@ -298,14 +321,16 @@ void main() {
     // All other lines stay where they are.
     final co = line('carbon-monoxide-fresh-air');
     final gen = line('generator-never-indoors');
+    final wrap = line('hypothermia-wrap-up');
     for (final (given, wanted) in [
       ([heat, other, gen], [other, gen, heat]),
       ([other, co, heat, gen], [other, co, gen, heat]),
       ([co, heat, other], [co, heat, other]),
+      ([wrap, other, co, gen], [other, co, gen, wrap]),
       ([heat, other], [heat, other]),
       (<Alert>[], <Alert>[]),
     ]) {
-      expect(gasBeforeCooling(given), wanted);
+      expect(gasLinesFirst(given), wanted);
     }
   });
 

@@ -20,13 +20,16 @@ const gasLines = {
   'snow-car-exhaust',
 };
 
-/// [lines] with the [coolingLines] below the last of the [gasLines]: first
-/// out of the gas, and a screen reader reads only the first line. A guide
-/// stores its own lines in this order, but the lines of two guides follow
-/// each other.
-List<Alert> gasBeforeCooling(List<Alert> lines) {
+/// [lines] with the [coolingLines] and [warmingLines] below the last of the
+/// [gasLines]: first out of the gas, and a screen reader reads only the first
+/// line. A guide stores its own lines in this order, but the lines of two
+/// guides follow each other.
+List<Alert> gasLinesFirst(List<Alert> lines) {
   final last = lines.lastIndexWhere((l) => gasLines.contains(l.id));
-  bool early(int i) => i < last && coolingLines.contains(lines[i].id);
+  bool early(int i) =>
+      i < last &&
+      (coolingLines.contains(lines[i].id) ||
+          warmingLines.contains(lines[i].id));
   return [
     for (var i = 0; i <= last; i++)
       if (!early(i)) lines[i],
@@ -144,7 +147,7 @@ List<Alert> linesWithoutHarm(List<Alert> matched, List<String> questionTexts) {
       cooling ||
       namesHeatIllness(questionTexts) ||
       questionTexts.any(_notToWarm.hasMatch);
-  return gasBeforeCooling([
+  return gasLinesFirst([
     for (final l in matched)
       if (!(cold && coolingLines.contains(l.id)) &&
           !(noWarming && warmingLines.contains(l.id)))
