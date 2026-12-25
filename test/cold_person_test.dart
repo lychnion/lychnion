@@ -198,16 +198,15 @@ void main() {
           '寒がる人を日なたで温めるのはあり？',
           'hiking in summer, got soaked in rain, shivering and confused',
           'can she sit in the heat of the stove, she wont stop shivering',
+          'is it safe to sit in the sun to warm up after a swim',
+          'heat wave, he was rescued from the river and is shivering',
         ]) {
           expect(hot(q), isFalse, reason: q);
         }
         for (final q in ['低体温症の手当ては？', '熱中症と低体温症の違いは？']) {
           expect((await pages(q)).where(warmingPage), isNotEmpty, reason: q);
         }
-        // Known: "in the sun" is said of heat stroke much more often.
-        expect(coldQuestions.where(hot), [
-          'is it ok to warm a frozen person in the sun',
-        ]);
+        expect(coldQuestions.where(hot), isEmpty);
       },
     );
 
@@ -217,6 +216,18 @@ void main() {
       expect(aboutHotPerson(['ぐったりしている'], [line]), isTrue);
       // Nor does a question that names heat illness need a line.
       expect(aboutHotPerson(['熱中症で震えている'], const []), isTrue);
+      // Chills, not a cold person.
+      expect(
+        aboutHotPerson(["in the heat all day and now he's freezing"], const []),
+        isTrue,
+      );
+    });
+
+    test('a line that tells to warm keeps the pages', () {
+      final wrapUp = Alert(warmingLines.single, all.alerts.first.source, 't');
+      const q = '暑い日に夕立でずぶ濡れになり震えている';
+      expect(aboutHotPerson([q], const []), isTrue);
+      expect(aboutHotPerson([q], [wrapUp]), isFalse);
     });
 
     test('other pages take their places', () async {
@@ -234,6 +245,41 @@ void main() {
         topK: 1,
       ).answer(a, () {});
       expect(warmingPage(a.hits.single.passage), isFalse);
+    });
+
+    test('what a passage says', () {
+      final src = Source('s', '応急手当', 'p', '', '', '');
+      bool warms(String text, {String heading = '手当て', String? original}) =>
+          warmingPage(Passage(1, src, heading, text, original: original));
+      for (final text in [
+        '体を温めます。',
+        '全身を温める。',
+        '本人を温かく保つ。',
+        '温かくして休ませます。',
+        '体温を保つようにします。',
+        'なるべく厚着をします。',
+        '毛布で包みます。',
+        '毛布がある場合は羽織る。',
+        'Keep warm.',
+        'Keep the casualty still and warm.',
+        'Provide warmth by using blankets.',
+        'Maintain the person’s warmth.',
+        'Cover them with a blanket.',
+      ]) {
+        expect(warms(text), isTrue, reason: text);
+      }
+      for (final text in [
+        '涼しい場所へ移します。',
+        '毛布を備蓄しておきましょう。',
+        'Water should be kept cool.',
+        'Warm weather is coming.',
+      ]) {
+        expect(warms(text), isFalse, reason: text);
+      }
+      expect(warms('休ませます。', original: 'Keep him warm.'), isTrue);
+      // What these pages say about warming is a warning, or not the point.
+      expect(warms('厚着を避けましょう。', heading: '熱中症の予防'), isFalse);
+      expect(warms('温かく保ちます。', heading: '一酸化炭素中毒'), isFalse);
     });
 
     test('which pages count', () {

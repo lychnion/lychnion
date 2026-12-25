@@ -616,9 +616,11 @@ plus phones that also use the internet when they can.
   person warm is hidden when a line that tells to cool them shows, or when
   the question names heat illness, a fever, sweat or cooling;
   pages on hypothermia or frostbite and passages that say to warm a person
-  (not those on carbon monoxide poisoning) are left out of the answer when the
+  (not pages with carbon monoxide in the title or heading) are left out of the answer when the
   question names heat illness, brings up a line that tells to cool, or says it
-  is very hot around the person, and does not name hypothermia
+  is very hot around the person, unless the person is cold or fell into water,
+  a line that tells to warm them shows, or the question names hypothermia or
+  frostbite
   (`lib/knowledge/cold_person.dart`); a line in a guide's `guarded_alerts` is
   left out without a log entry when the app has no rule for its id.
   *Violation symptom*: x-missing-or-forged-safety-line. *Tier*:
