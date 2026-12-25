@@ -17,14 +17,35 @@ void main() {
     ..text = text;
 
   test('the translation is told what a cold and a hot person are', () async {
-    final llm = FakeLlm(['赤ちゃんの体が冷たい', 'OK [1]']);
-    final a = GroundedAnswer('my baby is cold');
-    await GroundedAnswerer(llm, pkg).answer(a, () {});
-    expect(a.searchQuery, '赤ちゃんの体が冷たい');
+    const plain =
+        "Translate the user's question into natural Japanese. "
+        'Reply with the Japanese question only, nothing else.';
+    Future<String> told(String q) async {
+      final llm = FakeLlm(['赤ちゃんの体が冷たい', 'OK [1]']);
+      final a = GroundedAnswer(q);
+      await GroundedAnswerer(llm, pkg).answer(a, () {});
+      expect(a.searchQuery, '赤ちゃんの体が冷たい', reason: q);
+      return llm.instructions.first;
+    }
+
+    const cold = '"cold" is 冷たい or 寒い';
+    const hot = '"hot" is 暑い';
     expect(
-      llm.instructions.first,
-      allOf(contains('"cold" is 冷たい or 寒い'), contains('"hot" is 熱い or 暑い')),
+      await told('My baby is Cold'),
+      allOf(contains(cold), isNot(contains(hot))),
     );
+    expect(
+      await told('dad is hot'),
+      allOf(contains(hot), isNot(contains(cold))),
+    );
+    expect(
+      await told('grandpa was hot, now he is chilled'),
+      allOf(contains(hot), contains(cold)),
+    );
+    // Other questions, and other languages, are translated as before.
+    for (final q in ['is there a hotline', 'what do I pack', '宝宝很冷怎么办']) {
+      expect(await told(q), plain, reason: q);
+    }
   });
 
   test('detects answers that admit a gap', () {
