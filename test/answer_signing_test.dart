@@ -380,6 +380,36 @@ void main() {
         },
       );
 
+      test('that the base signs is saved when the answer is there', () async {
+        await askBase(
+          direct(),
+          '津波は一回だけですか？',
+          pinnedKey: signer.publicKeyText,
+          settings: await settings(),
+          userRegion: () async => 'JP',
+        );
+        // Read at once: waiting here would give a late save time to finish.
+        final saved = File('${tmp.path}/settings.json').readAsStringSync();
+        expect(saved, contains('"base_signed_key"'));
+      });
+
+      test('a save that fails does not cost the answer', () async {
+        final s = await settings();
+        // A folder in place of the file: writing it fails.
+        File('${tmp.path}/settings.json').deleteSync();
+        Directory('${tmp.path}/settings.json').createSync();
+        final r = await askBase(
+          direct(),
+          '津波は一回だけですか？',
+          pinnedKey: signer.publicKeyText,
+          settings: s,
+          userRegion: () async => 'JP',
+        );
+        expect(r.answer!.baseUnsigned, isFalse);
+        expect(r.failure, isNull);
+        expect(s.baseSignedKey, signer.publicKeyText);
+      });
+
       test('the answer gets the region of this phone', () async {
         final r = await askBase(
           direct(),

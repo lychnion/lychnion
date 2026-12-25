@@ -1,4 +1,4 @@
-import 'dart:async';
+import 'package:flutter/foundation.dart' show debugPrint;
 
 import '../app/settings.dart';
 import '../facts/fact_store.dart';
@@ -179,7 +179,8 @@ typedef BaseReply = ({GroundedAnswer? answer, BaseFailure? failure});
 
 /// [answerFromBase] as the Ask page calls it: [settings] knows whether
 /// the base signs (from its QR code or an earlier answer) and remembers
-/// when it does. [userRegion]: where this phone is.
+/// when it does: that is saved before the answer is given, and a save that
+/// fails does not cost the answer. [userRegion]: where this phone is.
 Future<BaseReply> askBase(
   BaseClient base,
   String question, {
@@ -192,13 +193,14 @@ Future<BaseReply> askBase(
   void Function(Object error)? onError,
 }) async {
   BaseFailure? failure;
+  Future<void>? saved;
   final answer = await answerFromBase(
     base,
     question,
     pinnedKey: pinnedKey,
     keyTrusted: keyTrusted,
     signedKey: settings?.baseSignedKey,
-    onSigned: (key) => unawaited(settings?.setBaseSigned(key)),
+    onSigned: (key) => saved = settings?.setBaseSigned(key),
     onPlace: onPlace,
     leave: leave,
     onError: (e) {
@@ -206,6 +208,13 @@ Future<BaseReply> askBase(
       onError?.call(e);
     },
   );
+  try {
+    await saved;
+  } on Object catch (e) {
+    // Still remembered until the app closes. After a restart, the next
+    // signed answer saves it again.
+    debugPrint('not saved that the base signs: $e');
+  }
   // The phone's own region, never the base's word: it tells which sources
   // are from abroad.
   answer?.userRegion = await userRegion();
