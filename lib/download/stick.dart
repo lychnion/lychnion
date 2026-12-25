@@ -337,9 +337,10 @@ void _clear(File f) {
   }
 }
 
-/// Installs from [stick] what is newer than what [store] has: records of
-/// trusted publishers only, every file checked by its hash, versions only
-/// go up, ids and file names stay with their publisher. The files of one
+/// Installs from [stick] what is newer than what [store] has, or the same
+/// version when the one here is no longer usable (its key was revoked):
+/// records of trusted publishers only, every file checked by its hash,
+/// versions never go down, ids and file names stay with their publisher. The files of one
 /// item are all checked before any of them replaces an installed one, and
 /// the installed files come back if the install fails half way.
 Future<StickResult> loadFromStick(DownloadStore store, Directory stick) async {
@@ -409,8 +410,18 @@ Future<StickResult> loadFromStick(DownloadStore store, Directory stick) async {
       result.taken++;
       continue;
     }
-    final have = store.installedVersion(item) ?? store.recordedVersion(item);
-    if (have != null && !isOlder(have, r.version)) {
+    // A usable install is replaced only by a newer version. A record on
+    // disk that is no longer usable (its key was revoked, its files are
+    // gone) also by the same version, but never by an older one.
+    // Checked with the keys from this stick too: they may have revoked the
+    // key of what is installed.
+    final mine = store.installed(item.kind, item.id)?.record;
+    final usable = mine != null && await trust.verify(mine)
+        ? mine.version
+        : null;
+    final onDisk = usable ?? store.recordedVersion(item);
+    if ((usable != null && !isOlder(usable, r.version)) ||
+        (onDisk != null && isOlder(r.version, onDisk))) {
       result.notNewer++;
       continue;
     }
