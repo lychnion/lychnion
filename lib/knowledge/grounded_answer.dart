@@ -310,10 +310,10 @@ class GroundedAnswerer {
         .toList();
     // "Cool the body" is harmful for a person who is cold.
     final cold = aboutColdPerson([q, search]);
-    final alerts = [
+    final alerts = gasBeforeCooling([
       for (final a in matched)
         if (!(cold && coolingLines.contains(a.id))) a,
-    ];
+    ]);
     // Questions about the app itself: from the app's help, without safety
     // lines; other questions never see help passages.
     if (help case final h?

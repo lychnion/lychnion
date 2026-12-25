@@ -2,6 +2,7 @@
 // hypothermia people may say they are hot. The words are kept narrow, so
 // that no one with heat stroke loses the line.
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lychnion/knowledge/bundled_packages.dart';
 import 'package:lychnion/knowledge/cold_person.dart';
 import 'package:lychnion/knowledge/grounded_answer.dart';
 import 'package:lychnion/knowledge/knowledge_package.dart';
@@ -193,6 +194,79 @@ void main() {
     expect(coolingLines, containsAll(lines));
   });
 
+  // With the lines and trigger words the app ships.
+  test('all bundled guides: nothing about cooling for a cold person', () async {
+    final all = KnowledgePackage.merge([
+      for (final id in bundledPackages)
+        KnowledgePackage.open('assets/packages/$id.sqlite'),
+    ]);
+    Future<GroundedAnswer> ask(String q) async {
+      final a = GroundedAnswer(q);
+      final llm = FakeLlm([if (a.lang != 'ja') q, 'OK [1]']);
+      await GroundedAnswerer(llm, all).answer(a, () {});
+      return a;
+    }
+
+    bool cools(Alert a) => coolingLines.contains(a.id);
+    for (final q in [
+      '雪山で友達がぐったり、暑いと言って服を脱ぎ始めた',
+      // The guide's words alone bring up the line for these (2026.12.5).
+      '低体温症で意識がもうろう。暑い部屋に移す？',
+      '低体温症の母、意識がない。暑いお風呂に入れる？',
+      '寒さで震えて意識がない、部屋を暑くすればいい？',
+      'hypothermia: she is confused, put her in a hot place?',
+      'Unconscious from hypothermia, hot tent ok?',
+    ]) {
+      expect(
+        all.alerts.any((l) => cools(l) && l.matches(q)),
+        isTrue,
+        reason: q,
+      );
+      final a = await ask(q);
+      expect(a.alerts.where(cools), isEmpty, reason: q);
+      expect(
+        a.hits.where((h) => heatIllnessPage(h.passage)),
+        isEmpty,
+        reason: q,
+      );
+    }
+    for (final q in ['炎天下で倒れた', 'He collapsed in the heat']) {
+      expect((await ask(q)).alerts.where(cools), isNotEmpty, reason: q);
+    }
+  });
+
+  test('lines on exhaust gas come before the cooling line', () async {
+    final all = KnowledgePackage.merge([
+      for (final id in bundledPackages)
+        KnowledgePackage.open('assets/packages/$id.sqlite'),
+    ]);
+    expect([for (final l in all.alerts) l.id], containsAll(gasLines));
+    // The gas line is from the snow guide, the other one from the core guide.
+    for (final (q, gas) in [
+      ('発電機の横で暑くて足がつった', 'generator-never-indoors'),
+      ('暑いので発電機でクーラーを動かしていたら子どもが脱水', 'generator-never-indoors'),
+      ('大雪で立ち往生、車中泊で熱中症みたいに体が熱い、マフラーが埋まった', 'snow-car-exhaust'),
+    ]) {
+      final a = GroundedAnswer(q);
+      await GroundedAnswerer(FakeLlm(['OK [1]']), all).answer(a, () {});
+      final ids = [for (final l in a.alerts) l.id];
+      expect(ids, containsAll([gas, ...coolingLines]), reason: q);
+      expect(ids.indexOf(gas), lessThan(ids.indexOf(heat.id)), reason: q);
+    }
+    // All other lines stay where they are.
+    final co = line('carbon-monoxide-fresh-air');
+    final gen = line('generator-never-indoors');
+    for (final (given, wanted) in [
+      ([heat, other, gen], [other, gen, heat]),
+      ([other, co, heat, gen], [other, co, gen, heat]),
+      ([co, heat, other], [co, heat, other]),
+      ([heat, other], [heat, other]),
+      (<Alert>[], <Alert>[]),
+    ]) {
+      expect(gasBeforeCooling(given), wanted);
+    }
+  });
+
   group('an answer', () {
     Future<(GroundedAnswer, FakeLlm)> ask(
       String q, {
@@ -200,8 +274,11 @@ void main() {
       List<String> replies = const ['OK [1]'],
       KnowledgePackage? help,
     }) async {
-      final own = guides(hiking: help == null)
-        ..alerts.addAll(lines ?? [heat, other]);
+      // Only these lines, not the guide's own ones.
+      final own = guides(hiking: help == null);
+      own.alerts
+        ..clear()
+        ..addAll(lines ?? [heat, other]);
       final a = GroundedAnswer(q);
       final llm = FakeLlm(replies);
       await GroundedAnswerer(llm, own, help: help).answer(a, () {});
