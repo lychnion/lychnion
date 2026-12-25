@@ -122,6 +122,88 @@ void main() {
       expect(KnowledgePackage.open(path).alerts.single.id, 'a');
     });
 
+    group('safety lines in guarded_alerts', () {
+      const table =
+          'CREATE TABLE guarded_alerts(id TEXT, source_id TEXT, text TEXT, '
+          'match_all TEXT, text_en TEXT, match_all_en TEXT)';
+      const wrapUp =
+          "INSERT INTO guarded_alerts VALUES ('hypothermia-wrap-up', 's', "
+          "'くるまる', '[[\"寒い\"]]', 'Wrap up', '[[\"cold\"]]')";
+      List<Alert> read(List<String> sql) =>
+          KnowledgePackage.open(smallGuide(extra: sql)).alerts;
+
+      test('come after all others, with their words and texts', () {
+        final lines = read([
+          table,
+          wrapUp,
+          "INSERT INTO alerts VALUES ('b', 's', 't', '[]'), "
+              "('a', 's', 't', '[]')",
+        ]);
+        expect(
+          [for (final l in lines) l.id],
+          ['b', 'a', 'hypothermia-wrap-up'],
+        );
+        expect(lines.last.textIn('en'), 'Wrap up');
+        expect(lines.last.matches('寒い'), isTrue);
+        expect(lines.last.matches('He is COLD'), isTrue);
+      });
+
+      test('without a rule in this app are left out', () {
+        final lines = read([
+          table,
+          "INSERT INTO guarded_alerts VALUES "
+              "('from-a-later-version', 's', 't', '[[\"寒い\"]]', NULL, NULL)",
+          wrapUp,
+        ]);
+        expect([for (final l in lines) l.id], ['hypothermia-wrap-up']);
+      });
+
+      test('go with the others for a signer without safety lines', () {
+        final p = KnowledgePackage.open(smallGuide(extra: [table, wrapUp]));
+        // Not empty, so that Ask looks at who signed it.
+        expect(p.alerts, isNotEmpty);
+        expect(p.withoutAlerts().alerts, isEmpty);
+      });
+
+      test('have the same limits and checks', () {
+        String rows(String into, int n) =>
+            'WITH RECURSIVE c(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM c '
+            'WHERE i < $n) INSERT INTO $into(id, source_id, text, match_all) '
+            "SELECT 'x' || i, 's', 't', '[]' FROM c";
+        // Both tables count together.
+        const max = PackageLimits.alerts;
+        expect(read([table, rows('alerts', max - 1), wrapUp]), hasLength(max));
+        final long = 'x' * (PackageLimits.alertText + 1);
+        for (final sql in [
+          [table, rows('alerts', max), wrapUp],
+          [table, rows('guarded_alerts', max + 1)],
+          [
+            table,
+            "INSERT INTO guarded_alerts VALUES ('i', 'none', 't', '[]', "
+                'NULL, NULL)',
+          ],
+          [
+            table,
+            "INSERT INTO guarded_alerts VALUES ('i', 's', '$long', '[]', "
+                'NULL, NULL)',
+          ],
+          [
+            table,
+            "INSERT INTO guarded_alerts VALUES ('i', 's', 't', '{\"a\": 1}', "
+                'NULL, NULL)',
+          ],
+          ['CREATE VIEW guarded_alerts AS SELECT * FROM alerts'],
+          ['CREATE TABLE guarded_alerts(id TEXT, text TEXT)'],
+        ]) {
+          expect(
+            () => read(sql),
+            throwsFormat,
+            reason: sql.last.substring(0, 40),
+          );
+        }
+      });
+    });
+
     test('no extension loading, no writes', () {
       final db = openPackageSqlite(
         smallGuide(),

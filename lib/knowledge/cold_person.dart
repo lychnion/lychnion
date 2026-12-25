@@ -1,24 +1,7 @@
 import 'knowledge_package.dart';
+import 'safety_line_ids.dart';
 
-/// Lines that tell the reader to cool a person (jp.bousai.core). For
-/// someone with hypothermia that is harmful, and the words that bring up a
-/// line cannot tell the two apart: people with severe hypothermia may say
-/// they are hot and undress (「雪山で友達が暑いと言って服を脱ぎ始めた」).
-/// So [aboutColdPerson] looks for words that must *not* be there.
-const coolingLines = {'heatstroke-call-ambulance'};
-
-/// Lines that tell the reader to keep a person warm: harmful for someone
-/// with heat illness. Not in a released guide yet. The app has to know the
-/// id first, because an app without this check would show the line.
-const warmingLines = {'hypothermia-wrap-up'};
-
-/// Lines on exhaust gas and carbon monoxide (jp.bousai.core, jp.bousai.snow).
-const gasLines = {
-  'carbon-monoxide-fresh-air',
-  'carbon-monoxide-no-response',
-  'generator-never-indoors',
-  'snow-car-exhaust',
-};
+export 'safety_line_ids.dart';
 
 /// [lines] with the [coolingLines] and [warmingLines] below the last of the
 /// [gasLines]: first out of the gas, and a screen reader reads only the first
@@ -137,11 +120,12 @@ final _notToWarm = RegExp(
   'サウナ|のぼせ|熱があ(?!りま?せん)|高熱|発熱(?!カイロ|シート|素材)|'
   '熱(が|を|は)(出|だ)|高い熱|熱[がは]?(3[89]|4[0-2])|(3[89]|4[0-2])(\\.\\d)?度の熱|'
   '体温[がはも]?(3[89]|4[0-2])|(3[89]|4[0-2])(\\.\\d)?度あ|インフル|熱けいれん|'
-  '保冷剤|氷水(で|に入れ)|体が熱い|'
+  '保冷剤|氷水(で|に入れ)|体が熱い|冷暖房|冷たいタオル|冷却シート|氷枕|'
   r'sauna|sweat(?!er|shirt|pants|suit)|(?<!\bno )fever|(?<!n)ice (bath|pack)|'
   r'cool(ed|ing)? (him|her|them|down)|overheat|'
   r'\b(his|her|my|their|body|a) temp(erature)? (of |is |was )?(3[89]|4[0-2]|10[0-6])|a high temp|'
-  r'\bflu\b|heat cramp|skin is hot',
+  r'\bflu\b|heat cramp|skin is hot|'
+  'frozen bottle|cold (towel|pack|drink|compress)',
   caseSensitive: false,
 );
 

@@ -14,7 +14,7 @@
       "name": "answers",
       "entry_points": [
         "_prompt",
-        "package alerts",
+        "package alerts and guarded_alerts",
         "package vectors, synonyms",
         "KnowledgePackage.open",
         "LocalLlm.loadFile",
@@ -376,7 +376,7 @@
       "source": "maintainer ruling, 2026-11"
     },
     {
-      "entry_point": "package alerts",
+      "entry_point": "package alerts and guarded_alerts",
       "parameter": "safety line text and trigger words",
       "attacker_controllable": "yes",
       "component": "answers",

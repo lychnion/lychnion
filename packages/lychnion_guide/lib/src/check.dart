@@ -8,8 +8,8 @@ import 'shapes.dart';
 
 // Reads a guide file the way the Lychnion app does when it loads it
 // (KnowledgePackage.open, lib/knowledge/knowledge_package.dart): the meta,
-// sources, passages and alerts tables with the same types and JSON
-// shapes, every passage and alert with its source. lychnion-studio checks
+// sources, passages, alerts and guarded_alerts tables with the same types
+// and JSON shapes, every passage and alert with its source. lychnion-studio checks
 // what it builds with it, and the desktop app before it signs a guide.
 
 /// What the app needs to use the guide.
@@ -155,7 +155,11 @@ GuideSummary checkGuide(String path) {
         }
       }
     }
-    for (final r in db.select('SELECT * FROM alerts')) {
+    for (final r in [
+      ...db.select('SELECT * FROM alerts'),
+      // Safety lines the app shows only with a rule of its own.
+      if (has('guarded_alerts')) ...db.select('SELECT * FROM guarded_alerts'),
+    ]) {
       if (!sources.contains(r['source_id'])) {
         throw GuideProblem('alert ${r['id']}: its source is missing');
       }

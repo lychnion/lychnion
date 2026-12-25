@@ -2,8 +2,9 @@ import 'package:sqlite3/sqlite3.dart';
 
 // The tables of a guide file, as lychnion-data's tool/build_package.py
 // writes them. Optional tables the app also reads when they are there:
-// passage_texts (translations) and vectors (search), written by the data
-// tools.
+// passage_texts (translations), vectors (search) and guarded_alerts (safety
+// lines like those in alerts, shown only by apps with a rule for them),
+// written by the data tools.
 
 /// Creates the tables of a guide in the empty database [db].
 void createGuideTables(Database db) => db.execute('''

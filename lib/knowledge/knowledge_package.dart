@@ -10,6 +10,7 @@ import '../download/download_store.dart';
 import '../util/safe_sqlite.dart';
 import 'language.dart';
 import 'source_label.dart';
+import 'safety_line_ids.dart';
 
 class Source {
   Source(
@@ -447,6 +448,7 @@ class KnowledgePackage {
       'alerts': {'id', 'source_id', 'text', 'match_all'},
     },
     optionalTables: const {
+      'guarded_alerts': {'id', 'source_id', 'text', 'match_all'},
       'passage_texts': {'passage_id', 'lang', 'heading', 'text'},
       'vectors': {'model', 'passage_id', 'vec'},
     },
@@ -477,7 +479,13 @@ class KnowledgePackage {
       _parsed('meta', () => parseLabels(meta));
       checkRowCount(db, 'sources', PackageLimits.sources);
       checkRowCount(db, 'passages', PackageLimits.passages);
+      final guarded = hasTable(db, 'guarded_alerts');
       checkRowCount(db, 'alerts', PackageLimits.alerts);
+      if (guarded) {
+        // Both tables together.
+        final n = db.select('SELECT count(*) AS n FROM alerts').first['n'];
+        checkRowCount(db, 'guarded_alerts', PackageLimits.alerts - (n as int));
+      }
       final rows = db.select(
         selectColumns(db, 'sources', const [
           'id',
@@ -570,41 +578,50 @@ class KnowledgePackage {
             List<String>.from(g as List),
         ],
       );
-      final alertColumns = selectColumns(db, 'alerts', const [
-        'id',
-        'source_id',
-        'text',
-        'match_all',
-        'text_en',
-        'match_all_en',
-      ]);
+      List<Alert> alertsIn(String table) {
+        final columns = selectColumns(db, table, const [
+          'id',
+          'source_id',
+          'text',
+          'match_all',
+          'text_en',
+          'match_all_en',
+        ]);
+        return [
+          // In the order the guide stores them: every matching line is shown,
+          // the most urgent first (carbon monoxide before heat stroke).
+          // Without ORDER BY, SQLite may follow an index. A table made
+          // WITHOUT ROWID has no stored order to keep, but must still open.
+          for (final r in db.select(
+            hasRowid(db, table) ? '$columns ORDER BY rowid' : columns,
+          ))
+            Alert(
+              r.text('id', max: PackageLimits.sourceField),
+              sourceOf(r),
+              r.text('text', max: PackageLimits.alertText),
+              // The package language's trigger words, plus English ones.
+              matchAll: {
+                meta['language'] ?? 'ja': groups(
+                  r.textOrNull('match_all', max: PackageLimits.alertWords),
+                ),
+                'en': groups(
+                  r.textOrNull('match_all_en', max: PackageLimits.alertWords),
+                ),
+              },
+              translations: {
+                'en': ?r.textOrNull('text_en', max: PackageLimits.alertText),
+              },
+            ),
+        ];
+      }
+
       final alerts = [
-        // In the order the guide stores them: every matching line is shown,
-        // the most urgent first (carbon monoxide before heat stroke).
-        // Without ORDER BY, SQLite may follow an index. A table made
-        // WITHOUT ROWID has no stored order to keep, but must still open.
-        for (final r in db.select(
-          hasRowid(db, 'alerts')
-              ? '$alertColumns ORDER BY rowid'
-              : alertColumns,
-        ))
-          Alert(
-            r.text('id', max: PackageLimits.sourceField),
-            sourceOf(r),
-            r.text('text', max: PackageLimits.alertText),
-            // The package language's trigger words, plus English ones.
-            matchAll: {
-              meta['language'] ?? 'ja': groups(
-                r.textOrNull('match_all', max: PackageLimits.alertWords),
-              ),
-              'en': groups(
-                r.textOrNull('match_all_en', max: PackageLimits.alertWords),
-              ),
-            },
-            translations: {
-              'en': ?r.textOrNull('text_en', max: PackageLimits.alertText),
-            },
-          ),
+        ...alertsIn('alerts'),
+        // Lines that could harm without a rule of the app. Those it has no
+        // rule for are left out: a newer app knows them.
+        if (guarded)
+          for (final a in alertsIn('guarded_alerts'))
+            if (warmingLines.contains(a.id)) a,
       ];
       final synonyms = _parsed(
         'meta synonyms',

@@ -194,4 +194,38 @@ void main() {
     expect(s.sources, 1);
     expect(s.passages, 1);
   });
+
+  group('guarded_alerts', () {
+    File guarded(String values) {
+      final f = write();
+      sqlite3.open(f.path)
+        ..execute(
+          'CREATE TABLE guarded_alerts(id TEXT PRIMARY KEY, source_id TEXT, '
+          'text TEXT, match_all TEXT, text_en TEXT, match_all_en TEXT)',
+        )
+        ..execute('INSERT INTO guarded_alerts VALUES($values)')
+        ..close();
+      return f;
+    }
+
+    test('is checked like alerts', () {
+      final ok = guarded("'a', 's1', 't', '[[\"寒い\"]]', NULL, NULL");
+      expect(checkGuide(ok.path).passages, greaterThan(0));
+    });
+
+    for (final (why, values) in [
+      ('a missing source', "'a', 'none', 't', '[]', NULL, NULL"),
+      ('no text', "'a', 's1', NULL, '[]', NULL, NULL"),
+      ('broken words', "'a', 's1', 't', '[', NULL, NULL"),
+      ('words of the wrong shape', "'a', 's1', 't', '{}', NULL, NULL"),
+      ('an English text that is no text', "'a', 's1', 't', '[]', x'00', NULL"),
+    ]) {
+      test('is refused for $why', () {
+        expect(
+          () => checkGuide(guarded(values).path),
+          throwsA(isA<GuideProblem>()),
+        );
+      });
+    }
+  });
 }

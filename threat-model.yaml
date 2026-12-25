@@ -390,7 +390,7 @@ entry_points:
     provenance:
       kind: maintainer
       date: 2026-11
-- id: package alerts
+- id: package alerts and guarded_alerts
   component: answers
   parameters:
   - name: safety line text and trigger words

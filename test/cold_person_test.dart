@@ -7,6 +7,8 @@ import 'package:lychnion/knowledge/cold_person.dart';
 import 'package:lychnion/knowledge/grounded_answer.dart';
 import 'package:lychnion/knowledge/knowledge_package.dart';
 import 'package:lychnion/knowledge/retriever.dart';
+import 'package:lychnion/util/safe_sqlite.dart';
+import 'package:sqlite3/sqlite3.dart' show OpenMode, sqlite3;
 
 import 'support/fake_llm.dart';
 import 'support/heat_cold_questions.dart';
@@ -292,6 +294,21 @@ void main() {
           l.id,
     };
     expect(warmingLines, containsAll(own));
+    // The app leaves out guarded lines it does not know, without a word.
+    for (final id in bundledPackages) {
+      final db = sqlite3.open(
+        'assets/packages/$id.sqlite',
+        mode: OpenMode.readOnly,
+      );
+      addTearDown(db.close);
+      if (!hasTable(db, 'guarded_alerts')) continue;
+      expect(
+        warmingLines,
+        containsAll([
+          for (final r in db.select('SELECT id FROM guarded_alerts')) r['id'],
+        ]),
+      );
+    }
     if (own.isEmpty) {
       all.alerts.add(
         Alert(
@@ -516,6 +533,16 @@ void main() {
           'Hot, cooling them made them shiver',
           'It is hot, how do I cool down?',
           'He overheated',
+          '暑い、冷暖房のきいた部屋で震えている',
+          '暑い、保冷剤を当てて震えている',
+          '暑い、冷たいタオルで震えている',
+          '熱い、冷却シートを貼って震えている',
+          '暑い、氷枕で震えている',
+          'Hot, a Frozen Bottle under his arm, shivering',
+          'Hot, cold towel on her, shivering',
+          'Hot, cold pack on his neck, shivering',
+          'Hot, he had a cold drink and shivers',
+          'Hot, cold compress, shivering',
         ]) {
           expect(await shown(q), ['other'], reason: q);
         }
