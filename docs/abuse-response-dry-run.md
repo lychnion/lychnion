@@ -28,12 +28,12 @@ connection fails.
 | --- | --- | --- | --- |
 | 09:10 | A visitor sees that the answer is wrong and tells the staff | (danger: staff first) | Yes |
 | 09:20 | The visitor sends the public form from outside, with the publisher name and key code | Report | Yes, with a GitHub account. Without one: email |
-| 11:40 | The maintainer sees the report, 2 h 20 min later | First look | Within the proposed 4 hours. At 22:30 nobody would look before 07:00 |
+| 11:40 | The maintainer sees the report, 2 h 20 min later | First look | Within the 4 hours of the plan. At 22:30 nobody would look before 07:00 |
 | 11:55 | The guide is compared with the city's website: the school is on the closed list | 1 | Yes |
 | 12:05 | Call to the city, at the number on its website | 2 | Lines may be busy after an earthquake. There is no other contact on file |
 | 12:20 | The staff take the poster down and remove the publisher on the base | 2 | Yes. The base stops using the guide at once, without internet |
 | 12:25 | Contact the publisher | 3 | No. It is fake, and nobody but its owner can revoke the key |
-| 12:40 | Public warning in a GitHub issue and on lychnion.com | 4 | Only for people who are online and look there |
+| 12:40 | Public warning in a GitHub issue | 4 | Only for people who are online and look there |
 | 12:50 | The host of the files is asked to take them down | 5 | Helps against new downloads. Takes hours or days |
 | – | Withdraw the attestation | 6 | **Not possible:** there never was one |
 | evening | Phones that added the publisher still use its guide in answers, with the label "not checked by Lychnion" | – | Only their owners can remove it |
@@ -64,7 +64,7 @@ city at all, in the middle of the disaster.
 | # | Missing | Idea |
 | --- | --- | --- |
 | 1 | **No stand-in.** At night, on a journey or in the same earthquake, nobody acts | Name a second person who can at least read reports, call the city and publish a warning. None of this needs the key |
-| 2 | **No way to warn in the app.** The most likely case, a fake publisher Lychnion never checked, cannot be marked | A signed warning for a key, carried like an attestation: a label, never a block. Needs a design |
+| 2 | **No way to warn in the app.** The most likely case, a fake publisher Lychnion never checked, cannot be marked | A signed warning for a key, carried like an attestation: a label, never a block. Needs a design: lychnion/lychnion#187 |
 | 3 | **A withdrawn label is weak.** The guide is still used in answers | Decide whether a withdrawal should also ask the user to remove the publisher |
 | 4 | **No report button** for a publisher or a base; only for answers | Add one, or show the address on the publishers screen |
 | 5 | **"Report this answer" names no key and no base.** It sends the source titles and whether a base answered | Think about adding publisher name and key code; this changes the privacy policy |

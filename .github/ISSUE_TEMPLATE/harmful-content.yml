@@ -1,6 +1,7 @@
 name: 有害な内容の報告 / Report harmful content
 description: うその情報、偽の発行元、偽の QR コードなどを知らせる（公開） / False information, a fake publisher or a fake QR code (public)
 title: "有害な内容 / Harmful content: "
+labels: ["harmful-content"]
 body:
   - type: markdown
     attributes:

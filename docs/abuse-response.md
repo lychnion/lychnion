@@ -6,7 +6,8 @@ something, not that it is true
 ([threat-model.md](../threat-model.md) §1.12 `signed-means-true`), so
 harmful content from a valid key is a case to expect.
 
-Values marked **(proposal)** are not decided yet. This page describes the
+The maintainer decided the times and rules below on 2026-12-25. Who stands
+in for the maintainer is still open. This page describes the
 app as of 2026-12-25; check it again when attestations, key scopes or
 base keys change. It was tried once on paper:
 [practice run](abuse-response-dry-run.md).
@@ -33,7 +34,7 @@ only holder of Lychnion's key. **There is no stand-in.** If the maintainer
 cannot be reached, nobody reads the reports and nobody can sign. This is open
 (see also [key-custody.md](key-custody.md)).
 
-First look **(proposal)**: within 4 hours, between 7:00 and 22:00 JST,
+First look: within 4 hours, between 7:00 and 22:00 JST,
 when people may be harmed now; otherwise within 3 days. These are goals,
 not a promise to people who report.
 
@@ -48,7 +49,7 @@ key.
 | 1 | **Check the report.** Look at the guide or link on a test device, compare it with the official source, note the publisher name, key code and full link | Shows whether it is wrong, fake or a misunderstanding | |
 | 2 | **Tell the place.** Shelter or city staff take the poster down, and remove the publisher on the base's computer | Stops new scans, and new answers from that base | Phones that added the publisher keep it |
 | 3 | **Contact the publisher**, with contact details from its official website, never from the link. Ask for a corrected version, or for "Revoke the key" if the key was stolen | A new version replaces the old one. A revocation makes phones that learn of it stop using everything that key signed | Only the publisher can do either. A revocation also stops its good guides, until the user adds the new link: hand out the new QR code at the same time |
-| 4 | **Warn in public**, in a GitHub issue and on lychnion.com (which has no place for this yet): name, key code, full key, what is wrong, how to remove it | Reaches people who read it there | The app cannot show such a warning |
+| 4 | **Warn in public**, in a GitHub issue: name, key code, full key, what is wrong, how to remove it | Reaches people who read it there | Most users of the app do not look there. lychnion.com has no place for warnings yet; a page is planned. The app cannot show such a warning (lychnion/lychnion#187) |
 | 5 | **Ask the host** (GitHub, a web host) to take the files down | Stops downloads from there | Copies elsewhere still work |
 | 6 | **Withdraw the attestation**, if there is one ([attestations.md](attestations.md)) | The app shows "Lychnion took back its check" in red | Only a label: the guides stay and are still used in answers. A publisher that never had an attestation cannot be marked at all |
 
@@ -91,8 +92,6 @@ A carrier can hold news back. Phones then show only that their news is old
 
 ## Who is told
 
-All of this is a **(proposal)**.
-
 - **The city or shelter concerned**, by telephone, at the number on its
   official website. First of all when its name is misused or people there
   may be harmed.
@@ -106,16 +105,15 @@ All of this is a **(proposal)**.
 - **Private record**, as a draft security advisory on GitHub: when the
   report came, what was checked, the publisher name and key, the signed
   record and its hash, each decision with its reason, and times in JST.
-  Names of people only when needed, and deleted after 90 days
-  **(proposal)**.
-- **Public summary (proposal)**, in the issue, once the case is closed and
+  Names of people only when needed, and deleted after 90 days.
+- **Public summary**, in the issue, once the case is closed and
   if users were affected. No personal data.
 - **A public report that holds personal data:** save what is needed in the
   private record, then delete the issue. Editing alone is not enough,
   because GitHub keeps the old text. Emails already sent cannot be called
   back. Only an owner of the GitHub organisation can delete issues, so a
   stand-in would need that right.
-- **Afterwards**, within 2 weeks **(proposal)**: what was slow or missing,
+- **Afterwards**, within 2 weeks: what was slow or missing,
   and an issue for each. Update the threat model when a case shows a misuse
   or a limit that §1.12 to §1.14 do not name.
 
