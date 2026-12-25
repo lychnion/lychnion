@@ -803,6 +803,87 @@ void main() {
     }
   });
 
+  test('tsunami and avalanche before the line that tells to warm', () async {
+    final all = KnowledgePackage.merge([
+      for (final id in bundledPackages)
+        KnowledgePackage.open('assets/packages/$id.sqlite'),
+    ]);
+    final help = all.alerts.firstWhere(
+      (l) => l.id == 'carbon-monoxide-no-response',
+    );
+    all.alerts
+      ..removeWhere((l) => warmingLines.contains(l.id) || l == help)
+      ..insert(
+        // Its place in the guide.
+        1 + all.alerts.indexWhere((l) => l.id == 'carbon-monoxide-fresh-air'),
+        Alert(
+          help.id,
+          help.source,
+          help.text,
+          matchAll: const {
+            'ja': [
+              ['反応がない'],
+            ],
+            'en': [
+              ['not answering'],
+            ],
+          },
+        ),
+      )
+      ..add(
+        Alert(
+          warmingLines.single,
+          help.source,
+          't',
+          matchAll: const {
+            'ja': [
+              ['冷たい', '寒い'],
+            ],
+            'en': [
+              ['shivering', 'is cold'],
+            ],
+          },
+        ),
+      );
+    Future<List<String>> shown(String q, [String? ja]) async {
+      final a = GroundedAnswer(q);
+      await GroundedAnswerer(FakeLlm([?ja, 'OK [1]']), all).answer(a, () {});
+      return [for (final l in a.alerts) l.id];
+    }
+
+    const tsunami = 'tsunami-go-high';
+    const buried = 'avalanche-buried-dig-out';
+    final warm = warmingLines.single;
+    for (final (q, ja, wanted) in [
+      ('津波警報が出た。海辺にいる。濡れて寒い、震えている', null, [tsunami, warm]),
+      (
+        'Tsunami warning, my daughter is wet and shivering',
+        '警報が出ていて、娘が濡れて震えています',
+        [tsunami, warm],
+      ),
+      // Named only in the translation.
+      ('The big wave is coming, he is cold', '津波が来ます。彼は寒いです', [tsunami, warm]),
+      ('津波のあと、反応がない、体が冷たい', null, [tsunami, help.id, warm]),
+      // The new rule is only for the line that tells to warm.
+      ('津波警報が出た。どうすればいい？', null, <String>[]),
+      ('海辺にいる。濡れて寒い、震えている', null, [warm]),
+      ('雪崩で埋まった友達が反応がない、体が冷たい', null, [buried, help.id, warm]),
+      (
+        'My friend is buried in an avalanche and not answering',
+        '友達が雪崩に埋まって答えません',
+        [buried, help.id],
+      ),
+      // First out of the gas, also when nobody is buried.
+      (
+        '雪崩注意報が出ている。車が雪に埋まって動けない。エンジンをかけたまま、反応がない',
+        null,
+        ['carbon-monoxide-fresh-air', buried, help.id, 'snow-car-exhaust'],
+      ),
+    ]) {
+      expect(await shown(q, ja), wanted, reason: q);
+    }
+  });
+
   group('an answer', () {
     Future<(GroundedAnswer, FakeLlm)> ask(
       String q, {

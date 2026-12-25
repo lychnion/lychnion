@@ -13,10 +13,21 @@ const coolingLines = {'heatstroke-call-ambulance'};
 /// line.
 const warmingLines = {'hypothermia-wrap-up'};
 
+/// Lines that tell the reader to leave the coast (jp.bousai.core).
+const tsunamiLines = {'tsunami-go-high'};
+
+/// Lines on finding and digging out people under an avalanche
+/// (jp.bousai.core).
+const avalancheLines = {'avalanche-buried-dig-out'};
+
+/// The line on calling 119 and an AED for someone who does not respond
+/// (jp.bousai.core).
+const noResponseLine = 'carbon-monoxide-no-response';
+
 /// Lines on exhaust gas and carbon monoxide (jp.bousai.core, jp.bousai.snow).
 const gasLines = {
   'carbon-monoxide-fresh-air',
-  'carbon-monoxide-no-response',
+  noResponseLine,
   'generator-never-indoors',
   'snow-car-exhaust',
 };
