@@ -56,6 +56,14 @@ here should be relied on alone in an emergency. Source only; build it as
   rules and the signs of an avalanche, from official Japanese pages. Three
   new safety lines: exhaust gas in a car stuck in snow, generators
   indoors, and signs of an avalanche. It is not a warning or a forecast.
+- **No "cool the body" for a person who is cold.** The safety line on heat
+  stroke stays away when the question speaks of snow, a cold place or
+  hypothermia, and the AI gets no page on heat illness for it: people with
+  severe hypothermia may say they are hot. A question that names heat
+  stroke keeps both. The app knows only certain words, so it cannot catch
+  every such question. The other way round, a later safety line for
+  hypothermia ("wrap up") will stay away when the question names heat
+  stroke.
 - **Guides and maps published on this computer keep their area** (the
   places they are for), so that Downloads can rank them by it.
 - **Place in line at a base.** While a base answers others first, the app
@@ -134,12 +142,12 @@ here should be relied on alone in an emergency. Source only; build it as
 
 ### Changed
 
-- The safety line for heat stroke ("cool the body") is left out when a
-  question has a word for cold, such as "Unconscious from hypothermia, hot
-  tent ok?": cooling a cold person can harm them. The app
-  decides this itself, so it also works with guides already on the phone.
-  A question that names heat stroke keeps the line. The same rule will keep
-  a later line for hypothermia ("wrap up") away from heat stroke.
+- **A newer built-in guide is used instead of an older download.** After an
+  app update that brings a newer version of a built-in guide, Ask uses it at
+  once, also without a network, so corrected safety lines reach people who
+  had downloaded an older version. Before, the download was used until it was
+  updated in Downloads. The download stays on the device; Downloads says that
+  it is not used, and Settings shows the version in use.
 - Search gives the model the rest of a guide's section when fewer
   passages than it reads (4) pass the relevance cut-off: the Japanese question about
   carbon monoxide in a tent found only the prevention passage, now also
