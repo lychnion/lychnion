@@ -81,7 +81,8 @@ here should be relied on alone in an emergency. Source only; build it as
 - **Tsunami and avalanche come before "wrap up".** When the line on
   hypothermia shows and the question names a tsunami, the line on leaving the
   coast shows too, above it. For someone buried by an avalanche the line on
-  digging them out comes first, before the one on calling 119 and an AED.
+  digging them out comes before the one on calling 119 and an AED, but after
+  the one on fresh air when the question is also about carbon monoxide.
 - **No pages on warming for a person who is too hot.** When a question names
   heat stroke, brings up its safety line or says it is very hot, the
   AI no longer gets pages on hypothermia or frostbite, nor passages that say

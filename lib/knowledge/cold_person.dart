@@ -167,9 +167,9 @@ final _tsunami = RegExp(r'津波|\btsunamis?\b', caseSensitive: false);
 ///   shivering" must not only say to wrap up. Their own words need an
 ///   earthquake too. They keep their place in the guide, above that line.
 /// - the [avalancheLines] above the line on 119 and an AED and the one that
-///   tells to warm: digging out cannot wait. Not above the other [gasLines]:
-///   their words also match a car stuck in snow when there is an avalanche
-///   warning.
+///   tells to warm: digging out cannot wait. Not above the line on fresh air:
+///   the avalanche words also match a car stuck in snow when there is an
+///   avalanche warning.
 List<Alert> safetyLines(
   List<Alert> all,
   List<Alert> matched,
