@@ -611,7 +611,8 @@ plus phones that also use the internet when they can.
   nothing; two exceptions, on purpose: a line that tells to cool a person is
   hidden, and pages on heat illness are left out of the answer, when the
   question has words for a cold person or place (such as snow or
-  hypothermia) and does not name heat illness, because cooling harms a
+  hypothermia) and does not name heat illness (the pages also when a line
+  that tells to warm the person shows), because cooling harms a
   person with hypothermia; the other way round, a line that tells to keep a
   person warm is hidden when a line that tells to cool them shows, or when
   the question names heat illness, very hot weather, a fever, sweat or cooling;

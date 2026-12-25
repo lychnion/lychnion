@@ -313,7 +313,6 @@ class GroundedAnswerer {
         .toList();
     // "Cool the body" is harmful for a person who is cold, "wrap up" for
     // one who is too hot.
-    final cold = aboutColdPerson([q, search]);
     final alerts = linesWithoutHarm(matched, [q, search]);
     // Questions about the app itself: from the app's help, without safety
     // lines; other questions never see help passages.
@@ -349,8 +348,13 @@ class GroundedAnswerer {
     ];
     final fits = sameAnimal(asked);
     // For a person who is cold no page on heat illness, from any guide and
-    // also without a line: the AI text would say to cool them. For one who
+    // also without a line: the AI text would say to cool them. A line that
+    // tells to warm them counts too: it knows more words for cold, and stays
+    // away when the question speaks of heat ([linesWithoutHarm]). For one who
     // is too hot no page that says to warm them.
+    final cold =
+        aboutColdPerson(asked) ||
+        alerts.any((l) => warmingLines.contains(l.id));
     final hot = aboutHotPerson(asked, alerts);
     bool safe(Passage p) =>
         !(cold && heatIllnessPage(p)) && !(hot && warmingPage(p));
