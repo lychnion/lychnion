@@ -55,8 +55,9 @@ node current, for example every hour.
 Key statements in a catalog's `keys` (a publisher replaced or revoked
 its key) count when they are made by a key `pull` trusts: records of a
 new key are taken, a record whose key was revoked is set aside (its
-files kept). `catalog.json` lists the statements again, so the node
-passes them on to phones and other nodes.
+files kept). The same version signed with the new key then replaces it;
+an older one is still refused. `catalog.json` lists the statements
+again, so the node passes them on to phones and other nodes.
 
 `pull` also reads a folder instead of an address, for example a USB
 stick written by the desktop app ("Copy to a USB stick") or another
