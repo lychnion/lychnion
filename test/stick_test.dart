@@ -154,6 +154,30 @@ void main() {
     expect(there.recordOnDisk(ItemKind.package, 'jp.b')!.version, '2');
   });
 
+  test('a broken install is repaired from a stick at the same version, '
+      'and stays as it was when the stick is damaged', () async {
+    final here = store('here');
+    final r = await install(here, 'jp.a', '1', 'good');
+    await copyToStick(here, stick);
+    final there = store('there');
+    await install(there, 'jp.a', '1', 'good');
+    final file = File('${there.dirFor(ItemKind.package).path}/jp.a.sqlite')
+      ..writeAsStringSync('go');
+    expect(there.installed(ItemKind.package, 'jp.a'), isNull);
+
+    final blob = File(
+      '${stickFolder(stick).path}/blobs/sha256/${r.files.single.sha256}',
+    )..writeAsStringSync('evil');
+    expect((await loadFromStick(there, stick)).failed, ['jp.a 1']);
+    expect(file.readAsStringSync(), 'go');
+    expect(there.recordOnDisk(ItemKind.package, 'jp.a')!.version, '1');
+
+    blob.writeAsStringSync('good');
+    expect((await loadFromStick(there, stick)).added, 1);
+    expect(file.readAsStringSync(), 'good');
+    expect(there.installed(ItemKind.package, 'jp.a'), isNotNull);
+  });
+
   test('a changed file is not installed; the old version stays', () async {
     final here = store('here');
     final r = await install(here, 'jp.a', '2', 'good');
