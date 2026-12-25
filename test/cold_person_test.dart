@@ -168,43 +168,22 @@ void main() {
     }
   });
 
-  test('a denial of heat illness does not name it', () {
+  test('doubt about heat illness keeps the cooling line', () {
+    // Said of people who may have it, also with snow or a cold room.
     for (final q in [
-      '熱中症じゃないと思う。雪の中で倒れて震えている',
-      '熱中症ではないと思います、雪に埋まって震えている',
-      '熱射病じゃないと思って毛布をかけた、雪で濡れている',
-      '熱中症じゃないのに暑いと言う、雪山で倒れた',
-      '熱中症じゃないみたい。雪山で倒れた',
-      '熱中症とは違う、雪の中で倒れて震えている',
-      '熱中症とは違います。雪の中にいました',
-      '熱中症ではありませんでした。低体温症です',
-      "I don't think it's heat stroke, he was in the snow and is shivering",
-      'I don’t think it’s heat stroke, he was in the snow',
-      'I dont think its heat stroke, she is hypothermic',
-      'I do not think this is heat stroke, he was in a blizzard',
-      "We don't think he has heat stroke, he was in the snow",
-      "He doesn't have heat stroke, he fell through the ice",
-      "It can't be heatstroke, he was buried in snow",
-      'It is hypothermia rather than heat stroke',
-    ]) {
-      expect(namesHeatIllness([q]), isFalse, reason: q);
-    }
-    // They ask, or suspect it.
-    for (final q in [
-      '熱中症じゃないと思う？雪かきのあと',
-      '雪かき後、熱中症じゃないかと思う',
-      '熱中症じゃないと思うんだけど合ってる？雪の日',
-      '熱中症ではないと思いたいけど雪まつりで倒れた',
-      '熱中症とは違うの？雪の日',
-      '熱中症とは違いますか、雪かきのあと体が熱い',
-      '雪かき後に倒れた。熱中症とは違いますよね？',
-      '雪かきで熱中症ではありませんでしたか',
-      "Don't you think it's heat stroke? He was shovelling snow",
-      "I don't know if it's heat stroke, he was shovelling snow",
-      "Why can't it be heat stroke? He was in the snow",
-      "Doesn't he have heat stroke? He was in the snow",
+      '熱中症じゃないと思って水だけ飲ませていたら意識がなくなった。寒い部屋に移した',
+      '熱中症じゃないと思っていたけど、寒い部屋に移しても体が熱くて返事がない',
+      '熱中症じゃないと思うけど心配。寒い部屋で休ませてもぐったりしている',
+      '雪かきのあと体が熱い。熱中症じゃないと思いますか？',
+      '雪かきのあと倒れて体が熱い。熱中症とは違うよね？',
+      '熱中症ではありませんでしたよね？雪かきのあと体が熱い',
+      '熱中症じゃないみたいだけど心配、雪かきのあと',
+      "He was shovelling snow and feels hot. I don't think it's heat stroke, is it?",
+      "It can't be heat stroke in the snow, can it? He is hot and collapsed",
+      "How do I know he doesn't have heat stroke? He collapsed after shovelling snow",
     ]) {
       expect(namesHeatIllness([q]), isTrue, reason: q);
+      expect(aboutColdPerson([q]), isFalse, reason: q);
     }
   });
 

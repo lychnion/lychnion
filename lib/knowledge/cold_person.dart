@@ -76,19 +76,16 @@ final _hotAround = RegExp(
 
 /// The question names heat illness itself: the cooling line stays and the
 /// warming line goes, whatever else is said ("heat stroke or
-/// hypothermia?"), but not when it is denied: 「熱中症じゃなくて」, "I don't
-/// think it's heat stroke". Only clear denials count: 「熱中症じゃないでしょ
-/// うか」 and 「熱中症じゃない？」 ask or suspect it, so they do name it.
-/// Denials the pattern does not know ("not heat exhaustion or heat stroke")
-/// count as naming it too.
+/// hypothermia?"), but not for 「熱中症じゃなくて」 or "not heat stroke".
+/// Only a few denials count: 「熱中症じゃないでしょうか」 and
+/// 「熱中症じゃない？」 ask or suspect it, so they do name it. "I don't think
+/// it's heat stroke" names it too, on purpose: people say that of someone
+/// who turns out to have it, and need the cooling line.
 final _heatIllness = RegExp(
   '(熱中症|熱射病|日射病|熱疲労|熱中省|熱中小|ねっちゅうしょう|ねっちゅう症)'
-  '(?!とは(違|ちが)(う(?!？|[?]|か|の)|い(?!ます(か|よね)|ません))|'
-  '(じゃ|では|でも|で)(なく|ありませんでした(?!か)|ない(と思(う(?!？|[?]|か|の|ん)|い(?!たい)|って)|のに|みたい(?!？|[?]|で|に))|なさそう|ありません(?!か|よね|でし)|'
+  '(?!(じゃ|では|でも|で)(なく|なさそう|ありません(?!か|よね|でし)|'
   r'ない(です)?([。、]|し|が|けど|から|ので(?!は|し|す)|$)))|'
-  r"(?<!\b(not|isn't|isnt|wasn't|no|without|rather than|"
-  r"(don't|dont|do not) think (it's|its|it is|this is|that's|he has|she has|they have)|"
-  r"(doesn't|doesnt|does not|don't|didn't) have|(can't|cant|cannot) be) (a |an )?)\b"
+  r"(?<!\b(not|isn't|isnt|wasn't|no|without) (a )?)\b"
   r'(heat[ -]?stroke|heat[ -]exhaustion|heat[ -]illness|'
   r'sun[ -]?stroke|hyperthermi\w*)',
   caseSensitive: false,
