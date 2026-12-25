@@ -561,7 +561,7 @@ class GroundedAnswerer {
   /// baby is cold" became a baby with a cold or a fever, and "dad is hot" a
   /// handsome one. With every question the small model answered some Chinese
   /// ones instead of translating them. 暑い, not 熱い: the heat stroke line
-  /// knows only the first.
+  /// knows the second only with 体が.
   static String _coldOrHot(String question) {
     final cold = _saysCold.hasMatch(question);
     final hot = _saysHot.hasMatch(question);

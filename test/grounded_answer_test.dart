@@ -42,6 +42,11 @@ void main() {
       await told('grandpa was hot, now he is chilled'),
       allOf(contains(hot), contains(cold)),
     );
+    expect(await told('the baby gets colder'), contains(cold));
+    expect(
+      await told('he gets hotter and hotter'),
+      allOf(contains(hot), contains('someone in danger')),
+    );
     // Other questions, and other languages, are translated as before.
     for (final q in ['is there a hotline', 'what do I pack', '宝宝很冷怎么办']) {
       expect(await told(q), plain, reason: q);
