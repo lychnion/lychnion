@@ -66,15 +66,21 @@ here should be relied on alone in an emergency. Source only; build it as
   does not replace a doctor's diagnosis or treatment. In the snow guide,
   the line on signs of an avalanche no longer shows for words such as
   "signal" or "design".
+- **A safety line for hypothermia** (data 2026.12.7): what to do for someone
+  who is dangerously cold, from the Ministry of Health, Labour and Welfare,
+  also without a network. The line on calling 119 and an AED now also shows
+  for a cold person who does not respond. The words cannot tell every case
+  apart: the line can be missing for someone who is cold, or show for
+  someone with heat illness who shivers, has cold hands or wears wet clothes.
 - **No "cool the body" for a person who is cold.** The safety line on heat
   stroke stays away when the question speaks of snow, a cold place or
   hypothermia, and the AI gets no page on heat illness for it: people with
-  severe hypothermia may say they are hot. Once a line tells to wrap the
-  person up (see below), the AI gets no such page either, unless the
+  severe hypothermia may say they are hot. Where a line tells to wrap the
+  person up, the AI gets no such page either, unless the
   question speaks of summer or the sun. A question that names heat
   stroke keeps both. The app knows only certain words, so it cannot catch
-  every such question. The other way round, a later safety line for
-  hypothermia ("wrap up") will stay away when the heat stroke line shows,
+  every such question. The other way round, the safety line for
+  hypothermia ("wrap up") stays away when the heat stroke line shows,
   or when the question names heat stroke, very hot weather, a fever, sweat or
   cooling. A guide keeps such a line in a table of its own
   (`guarded_alerts`), which older versions of the app do not read.
@@ -214,7 +220,7 @@ here should be relied on alone in an emergency. Source only; build it as
   3.9 and newer native build tools.
 - The data tools moved to
   [lychnion-data](https://github.com/lychnion/lychnion-data). Bundled
-  data is from its release 2026.12.5. Release 2026.12.1 corrected two
+  data is from its release 2026.12.7. Release 2026.12.1 corrected two
   English safety lines of the disaster guide: tsunami ("see or hear a tsunami warning or
   a similar alert", "warnings and advisories may come too late") and bears
   ("move quietly and slowly", not "move away").

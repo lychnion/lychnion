@@ -2,6 +2,7 @@ import 'package:lychnion/knowledge/grounded_answer.dart';
 import 'package:lychnion/knowledge/hybrid_retriever.dart';
 import 'package:lychnion/knowledge/knowledge_package.dart';
 import 'package:lychnion/knowledge/retriever.dart';
+import 'package:lychnion/knowledge/safety_line_ids.dart';
 import 'package:lychnion/llm/local_embedder.dart';
 import 'package:lychnion/llm/local_llm.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -300,7 +301,13 @@ void main() {
       for (final file in ['jp.bousai.core', 'jp.outdoor.hiking']) {
         final p = KnowledgePackage.open('assets/packages/$file.sqlite');
         for (final line in p.alerts) {
-          expect(p.passageOf(line)?.source.id, line.source.id, reason: line.id);
+          // Lines that tell to warm have no page, on purpose: older versions
+          // of the app would use it for someone with heat stroke.
+          expect(
+            p.passageOf(line)?.source.id,
+            warmingLines.contains(line.id) ? isNull : line.source.id,
+            reason: line.id,
+          );
         }
       }
     });
@@ -422,7 +429,10 @@ void main() {
         'My friend fell into the sea and is shaking. How do I warm them up?',
         [of('kantei-sonae')],
       );
-      expect(a.alerts.map((l) => l.id), ['tsunami-go-high']);
+      expect(a.alerts.map((l) => l.id), [
+        'tsunami-go-high',
+        'hypothermia-wrap-up',
+      ]);
       expect(sources(a), ['kantei-sonae']);
     });
 
