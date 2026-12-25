@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:cryptography/cryptography.dart';
 import 'package:lychnion_format/lychnion_format.dart';
 import 'package:test/test.dart';
 
@@ -16,6 +17,18 @@ Map<String, Object?> _unsigned({String version = '2026.11.1'}) => {
     {'name': 'jp.test.package.sqlite', 'size': 3, 'sha256': 'a' * 64},
   ],
 };
+
+/// Signs [record] as it is, whatever its format: PackageRecord.sign makes
+/// only records this version reads.
+Future<Map<String, Object?>> _signAny(
+  Map<String, Object?> record,
+  SimpleKeyPair key,
+) async {
+  final pub = (await key.extractPublicKey()).bytes;
+  final j = {...record, 'key': recordKeyIdOf(pub)};
+  final s = await Ed25519().sign(utf8.encode(canonicalJson(j)), keyPair: key);
+  return {...j, 'signature': base64UrlEncode(s.bytes).replaceAll('=', '')};
+}
 
 void main() {
   test('canonical JSON sorts keys and drops spaces', () {
@@ -279,6 +292,69 @@ void main() {
       for (final j in [null, 1, 'x', <Object?>[], <String, Object?>{}]) {
         expect(await trusted.check(j), isNull);
       }
+    });
+  });
+
+  // lychnion/lychnion#122, docs/distribution.md "Which items may be passed
+  // on". Restricted items rely on this: apps already in use must skip them.
+  group('which records are read', () {
+    late SimpleKeyPair key;
+    late TrustedKeys trusted;
+    setUp(() async {
+      key = await keyPairFromSeed(base64UrlEncode(List.filled(32, 7)));
+      trusted = TrustedKeys({
+        'test': [await publicKeyOf(key)],
+      });
+    });
+
+    test('another format is refused, also with a valid signature', () async {
+      expect(await trusted.check(await _signAny(_unsigned(), key)), isNotNull);
+      for (final format in [2, 3, 0, -1, '1', true, null]) {
+        final j = await _signAny(_unsigned()..['format'] = format, key);
+        expect(
+          () => PackageRecord.fromJson(j),
+          throwsFormatException,
+          reason: 'format $format',
+        );
+        expect(await trusted.check(j), isNull, reason: 'format $format');
+      }
+      final none = await _signAny(_unsigned()..remove('format'), key);
+      expect(await trusted.check(none), isNull);
+      await expectLater(
+        PackageRecord.sign(_unsigned()..['format'] = 2, key),
+        throwsFormatException,
+      );
+    });
+
+    // Why a restriction must never be only a field in a format-1 record.
+    test('a new field in format 1 restricts nothing', () async {
+      final j = await _signAny({
+        ..._unsigned(),
+        'requires': ['restricted'],
+        'redistribution': 'none',
+      }, key);
+      expect(await trusted.check(j), isNotNull);
+    });
+
+    // Text and signature made once and written down: every later version
+    // must read it, and give the same signed bytes.
+    test('an old record stays valid byte for byte', () async {
+      const text =
+          '{"area":["JP"],"files":[{"name":"jp.test.package.sqlite","sha256":'
+          '"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"'
+          ',"size":3}],"format":1,"id":"jp.test.package","key":"6kpsY-Kc","ki'
+          'nd":"package","later":{"unknown":true},"licence":"PDL1.0","publish'
+          'er":"test","signed":"2026-11-18T09:00:00+09:00","title":{"en":"Tes'
+          't","ja":"テスト"},"version":"2026.11.1"}';
+      const signature =
+          'aDHwz60qin8TfD3B4-Zy6g_O0shfIeU85YJvB9qwvxYp'
+          'OKUi6KRWUtFyDZ8pZ4Sk2QhEB864m90goExlSZzqDQ';
+      final r = (await trusted.check({
+        ...jsonDecode(text) as Map<String, Object?>,
+        'signature': signature,
+      }))!;
+      expect(r.signedText, text);
+      expect((await PackageRecord.sign(r.json, key)).signature, signature);
     });
   });
 }
