@@ -6,6 +6,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../base/base_link.dart';
 import '../util/versioned_file.dart';
+import '../facts/signing.dart' show samePublicKey;
 
 /// User settings kept on the device (settings.json in app support).
 class AppSettings extends ChangeNotifier {
@@ -28,6 +29,14 @@ class AppSettings extends ChangeNotifier {
   /// The base's public key from its QR code; null when typed by hand
   /// (then the key is taken on first connect).
   String? baseKey;
+
+  /// The key the base in use sent when the phone connected; not saved. It
+  /// proves nothing (anyone can send it), but tells which base this is when
+  /// it was connected by its address, without a [baseKey].
+  String? baseSentKey;
+
+  /// Whether the base in use is the one with [key].
+  bool usesBaseKey(String key) => samePublicKey(baseKey ?? baseSentKey, key);
 
   /// The QR key whose base has signed an answer, or whose QR code says
   /// it signs (`s=1` in the link): from then on the phone
@@ -162,6 +171,7 @@ class AppSettings extends ChangeNotifier {
     // the first. (A link from a web page can only make this stricter.)
     if (signs && newKey != null) baseSignedKey = newKey;
     baseKey = newKey;
+    baseSentKey = null;
     notifyListeners();
     await _save();
   }

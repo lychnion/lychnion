@@ -2,11 +2,11 @@
 # Regenerate after every change to threat-model.md.
 schema: threat-model-sidecar/v2
 project: lychnion
-prose_version: threat-model.md@sha256:9434ee463f861a9fc678ebbcb2e2811d5622a99ddf1a6a3e5cceafc5e71f6955
+prose_version: threat-model.md@sha256:41ee97e1301ea1f65975c64d3d049ca600cc19fd83bccd36194eed695879188e
 model_status: accepted
 triage_policy: strict
 confidence:
-  documented: 132
+  documented: 133
   maintainer: 154
   inferred: 0
   assumption: 0
@@ -1096,10 +1096,10 @@ contract_dimensions:
 - component: facts
   dimension: reference-lifecycle
   status: disclaimed
-  conditions: trusted keys cannot be revoked
+  conditions: trusted base keys cannot be revoked; the user can remove them, and trust ends after 30 days
   provenance:
     kind: documented
-    source: docs/facts-results.md "Signed facts (2026-11-05
+    source: docs/base-key-design.md "What this does not protect against"
   property_id: key-revocation
 - component: facts
   dimension: concurrency-reentrancy
@@ -1489,6 +1489,20 @@ adversaries:
   provenance:
     kind: documented
     source: docs/distribution.md "Backing up and replacing the key"
+- name: holder-of-a-stolen-or-copied-base-key
+  scope: in
+  capabilities:
+  - Sign facts and answers that phones trust, until the user removes the base or 30 days after its code was compared
+  - slip them in at another base over plain http
+  - show the base again in person
+  excluded_capabilities:
+  - Making a phone trust another key without a comparison
+  - the user's dialogs
+  goals:
+  - False shelter status or answers
+  provenance:
+    kind: documented
+    source: docs/base-key-design.md "What this does not protect against"
 - name: operator-of-a-trusted-base-code-compared-in-person
   scope: out
   capabilities:
@@ -1778,7 +1792,7 @@ properties_claimed:
   tier: security-critical
   conditions: 'a publisher key or base key becomes trusted only after the user says yes, and a base key
     gets fact trust only after the user compared its code with the base''s screen in person (`lib/base/base_key_code.dart`);
-    a link alone, from the QR code or a web page, only pins the key. Two exceptions come from the publisher''s own statements:
+    a link alone, from the QR code or a web page, only pins the key. Fact trust in a base key ends 30 days after the comparison, and only a new comparison, asked after its link or QR code is opened, renews it (`TrustList.trustLasts` in `lib/facts/signing.dart`); being connected does not. Once seen as ended it stays ended when the clock goes back. Two exceptions come from the publisher''s own statements:
     a successor named by a trusted key''s replacement is trusted without a dialog, and a revoked publisher''s
     new link replaces its entry after a dialog.'
   violation_symptoms:
@@ -1898,8 +1912,8 @@ properties_claimed:
   tier: security-critical
   conditions: 'a fact dated in the future, or with a lifetime far beyond normal, does not win its topic: a fact
     dated more than 30 minutes ahead, living longer than 3 days, or expiring more than that from now is refused
-    on arrival and never current (`lib/facts/fact_store.dart:352`); among facts of the same trust, one dated after
-    now loses to every one that is not (`lib/facts/fact_store.dart:384`) until its date comes, so a date in the
+    on arrival and never current (`lib/facts/fact_store.dart:385`); among facts of the same trust, one dated after
+    now loses to every one that is not (`lib/facts/fact_store.dart:417`) until its date comes, so a date in the
     30-minute window can delay an override by at most that long, as a report sent at that time could.'
   violation_symptoms:
   - bad-data-accepted
@@ -2199,13 +2213,12 @@ properties_disclaimed:
   components:
   - facts
   - base-client
-  conditions: Rotation, revocation or removal of base (fact) keys. Publisher keys, Lychnion's included,
-    have signed replacement and revocation (key-statement-verification)
+  conditions: "Revocation or rotation of base (fact) keys by a signed message, or a limit on a thief before the phone's user removes the base or its trust ends. A phone stops trusting a base key 30 days after its code was compared, or when the user removes the base; until then a stolen key's facts and answers count as genuine, and comparing the code of a stolen base again renews it. A wrong clock can lengthen the 30 days; the app cannot tell a link from a scanned code. Older apps have no limit. Publisher keys, Lychnion's included, have signed replacement and revocation (key-statement-verification)"
   tier: security-critical
   false_friend: false
   provenance:
     kind: documented
-    source: docs/facts-results.md "Signed facts (2026-11-05
+    source: docs/base-key-design.md "What this does not protect against"
 - id: old-key-denial
   components:
   - records

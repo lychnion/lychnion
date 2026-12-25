@@ -47,7 +47,10 @@ mixin _BaseConnection on _AskPageBase {
     try {
       final base = _base;
       if (base == null) return;
-      final added = await store.addAll(await base.facts());
+      final facts = await base.facts();
+      // Removed or switched meanwhile: its notices are not wanted.
+      if (!identical(base, _base)) return;
+      final added = await store.addAll(facts);
       _log({'event': 'facts_pulled', 'new': added});
     } catch (e) {
       _log({'event': 'facts_failed', 'error': '$e'});
@@ -83,6 +86,8 @@ mixin _BaseConnection on _AskPageBase {
       final info = await base.info();
       if (!identical(base, _base)) return; // switched meanwhile
       if (!await _checkBaseKey(info)) return;
+      final sent = info['key'];
+      widget.settings?.baseSentKey = sent is String ? sent : null;
       // Only what the app knows, cleaned: the rest of /info is the base's.
       final model = info['model'];
       final shownModel = cleanShownText(model is String ? model : null);
@@ -93,6 +98,8 @@ mixin _BaseConnection on _AskPageBase {
         'answers': info['answers'] == true,
       });
       await _pullFacts();
+      // Removed or switched meanwhile: not connected to this one.
+      if (!mounted || !identical(base, _base)) return;
       // Packages, maps and models the base can pass on (signed records).
       widget.onBaseCatalog?.call(Uri.parse(base.url).resolve('/catalog.json'));
       // Keep current facts in step with the base while connected.

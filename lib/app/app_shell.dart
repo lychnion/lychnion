@@ -30,6 +30,7 @@ import '../base/share_nearby.dart';
 import '../base/base_checks.dart' show trustBaseKey;
 import '../base/base_link.dart';
 import '../base/base_panel.dart';
+import '../base/base_trust.dart';
 import '../ui/ask_view.dart';
 import '../ui/guided_tour.dart';
 import '../util/paths.dart';
@@ -237,7 +238,27 @@ class _AppShellState extends State<AppShell> with _IncomingLinks {
   void dispose() {
     _map?.removeListener(_onMapChanged);
     unawaited(_links?.cancel());
+    _trustTimer?.cancel();
     super.dispose();
+  }
+
+  Timer? _trustTimer;
+
+  /// What the user was reminded of since the app started.
+  final _reminded = <String>{};
+
+  /// Ends the trust of bases whose time is over, and reminds the user once
+  /// when that is so, or will be soon, for the base in use.
+  Future<void> _checkBaseTrust() async {
+    await _facts.endTrust();
+    if (!mounted) return;
+    for (final k in _trust.keysOf(TrustedKeyKind.base)) {
+      if (!widget.settings.usesBaseKey(k.keyText)) continue;
+      final text = baseTrustReminder(context, _trust, k);
+      if (text != null && _reminded.add('${k.id} ${k.compared} ${k.ended}')) {
+        _tellAboutBases(text);
+      }
+    }
   }
 
   Future<void> _initFacts() async {
@@ -259,6 +280,12 @@ class _AppShellState extends State<AppShell> with _IncomingLinks {
       );
     }
     await _facts.load();
+    if (!mounted) return;
+    unawaited(_checkBaseTrust());
+    _trustTimer = Timer.periodic(
+      const Duration(minutes: 1),
+      (_) => unawaited(_checkBaseTrust()),
+    );
     if (!DevFlags.demoFacts) return;
     // Demo facts refer to evacuation sites: wait for the map area.
     for (var i = 0; i < 300; i++) {
@@ -305,8 +332,10 @@ class _AppShellState extends State<AppShell> with _IncomingLinks {
     );
   }
 
+  @override
   void _openSettings() => Navigator.of(context).push(
     MaterialPageRoute<void>(
+      settings: const RouteSettings(name: settingsRoute),
       builder: (context) => SettingsScreen(
         settings: widget.settings,
         downloads: _downloads,
@@ -329,7 +358,10 @@ class _AppShellState extends State<AppShell> with _IncomingLinks {
                 keyText: _facts.signer?.publicKeyText,
               )
             : BaseSettingsTile(settings: widget.settings, facts: _facts),
-        trustedBases: TrustedBasesList(facts: _facts),
+        trustedBases: TrustedBasesList(
+          facts: _facts,
+          settings: widget.settings,
+        ),
       ),
     ),
   );

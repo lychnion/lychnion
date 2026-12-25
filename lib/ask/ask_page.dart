@@ -339,7 +339,8 @@ class _AskPageState extends _AskPageBase
       // Its key matched the link when it connected, or there was none.
       // Checked only once the user compared the key's code (#63).
       final trust = widget.facts?.trust;
-      final keyTrusted = trust == null || trust.trustsKey(_baseKeyUsed);
+      final askedKey = _baseKeyUsed;
+      final keyTrusted = trust == null || trust.trustsKey(askedKey);
       final unchecked = _baseKeyUsed == null || !keyTrusted;
       final placeholder = GroundedAnswer(question, appLang: lang)
         ..answeredBy = base.name
@@ -383,6 +384,12 @@ class _AskPageState extends _AskPageBase
       _leaveBase = null;
       baseRefused = failure == BaseFailure.refused;
       if (remote != null) {
+        // The base may have been removed, or its trust ended, while the
+        // question waited in line.
+        final now = widget.facts?.trust;
+        if (now != null && !now.trustsKey(askedKey)) {
+          remote.baseUnchecked = true;
+        }
         try {
           setState(() {
             final i = thread.entries.indexOf(placeholder);

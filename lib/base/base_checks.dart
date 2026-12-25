@@ -73,20 +73,34 @@ Future<bool> trustBaseKey(
   return true;
 }
 
-/// The user removed the base key [id] (named [name]): its facts count as
-/// unconfirmed again.
+/// The user removed the base [key]: this device no longer trusts it, the
+/// notices it signed are deleted, and it is disconnected when it is the
+/// base in use (lychnion/lychnion#120). Guides from it stay: their
+/// publishers signed them.
 ///
-/// The facts are written first: if the app stops in between, the key is
-/// still listed and can be removed again, and no fact stays official
-/// without a trusted key. Facts signed by the key that arrive meanwhile
-/// are marked unconfirmed at the next start (FactStore.load).
-Future<void> forgetBaseKey(
-  String id, {
-  required String name,
+/// The key is not trusted any more even when a file cannot be written;
+/// then this throws, and a base whose removal could not be saved is still
+/// listed, as ended, to try again (TrustList.remove). If the app stops
+/// halfway, the base is still listed too, or what is left of its notices is
+/// unconfirmed at the next start (FactStore.load).
+Future<void> removeBase(
+  TrustedKey key, {
   required FactStore facts,
+  required AppSettings settings,
 }) async {
-  await facts.forgetKey(id, name: name);
-  await facts.trust?.remove(id);
+  try {
+    if (settings.usesBaseKey(key.keyText)) {
+      await settings.setBase(null);
+    }
+    await facts.removeKey(key.id, name: key.name);
+  } finally {
+    try {
+      await facts.trust?.remove(key.id);
+    } finally {
+      // Those that arrived while the key was still trusted.
+      await facts.removeKey(key.id, name: key.name);
+    }
+  }
 }
 
 /// The base's answer to [question], or null when the base failed

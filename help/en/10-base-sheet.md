@@ -38,10 +38,15 @@ Lychnion answers questions about disasters without internet. One computer with t
 2. The Wi-Fi keeps devices apart, as public, guest and office Wi-Fi often does. Move both to the shelter's own router. Close the large code (←), click "Show large" again and scan the new code.
 3. The computer is asleep, Lychnion is closed, or a firewall blocks it. Open Lychnion, check that "Use this computer as a base" is on, and allow Lychnion in the firewall (Windows: also for public networks).
 
+## If the computer is lost or stolen
+
+Start another base and change the Wi-Fi password. Ask people with the app to remove the old base in "Settings" → "Base" and scan the new code.
+
 ## Write here by hand
 
 - Shelter name
 - Wi-Fi name
 - Help contact (name, phone)
+- Code of this base ("With the app")
 
 Do not write the Wi-Fi password here if visitors can see this sheet.

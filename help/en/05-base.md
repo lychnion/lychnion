@@ -18,13 +18,17 @@ To the phone, a link from a web page or a message looks just like the base's QR 
 
 ## Which bases do I trust?
 
-Settings → "Base" lists the bases whose codes you compared, under "Trusted bases". "Stop trusting" makes a base's notices unconfirmed again. To compare the code of the connected base later, tap the base in Settings → "Base".
+Settings → "Base" lists the bases whose codes you compared, under "Trusted bases", with the day you compared them. Trust ends after 30 days; then the base's notices show as unconfirmed. To keep trusting it, stand in front of the base, scan the "With the app" code on its screen in the last 3 days or later, and compare the code again.
 
 ## How do I stop using a base?
 
-In Settings → "Base", tap "Disconnect" (the broken link) next to the base. Your questions then no longer go to it. If it is listed under "Trusted bases", also tap "Stop trusting" (the shield). Notices you already have from it stay, shown as unconfirmed, until they end (at most 3 days). Guides you downloaded from it stay too; you can delete them in "Downloads".
+In Settings → "Base", under "Trusted bases", tap "Remove this base" (the bin). Your phone stops trusting the base, deletes the notices it signed, and disconnects from it. Reports without a signature stay, shown as unconfirmed, until they end (at most 3 days). Guides you downloaded from it stay too; you can delete them in "Downloads". If the base is not in that list, tap "Disconnect" (the broken link).
 
 If a base gives false information, tell the staff on site, and report it to hello@lychnion.com.
+
+## The base computer was lost or stolen
+
+Whoever has the computer can send notices in its name. Phone users: in Settings → "Base", remove the old base, then scan the code of the new one and compare the code with its screen. A phone that does nothing stops trusting the old base 30 days after its code was compared. Staff: set up another computer as the base, change the Wi-Fi password, and put up a notice that asks people to remove the old base.
 
 ## How do I make my computer a base?
 

@@ -669,10 +669,10 @@ app can open the same link as the QR code, and the app cannot tell them
 apart, so the link alone gives no fact trust (lychnion/lychnion#63).
 The base's facts count as official only after the user compares the
 key's code (12 characters, from the key's SHA-256) with the code on the
-base's screen: in the connect dialog, or later by tapping the base in
-Settings. Then the earlier facts are checked again (also at every
+base's screen, in the connect dialog that its QR code opens. Then the earlier facts are checked again (also at every
 start). Settings lists the trusted bases with their codes; removing one
-makes its facts unconfirmed again. At most 20 bases
+deletes the facts it signed, and trust ends 30 days after the comparison
+([base-key-design.md](base-key-design.md)). At most 20 bases
 are listed, one per announced name, at its latest address. Not yet: a
 phone following its base to a new address by itself, and the headless
 node announcing itself.

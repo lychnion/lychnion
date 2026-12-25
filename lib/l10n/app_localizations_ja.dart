@@ -906,18 +906,6 @@ class AppLocalizationsJa extends AppLocalizations {
       'その場でコードを見比べてください。ウェブページやメッセージのリンクは、どのコンピューターでも指定できます。コードを見比べるまで、お知らせは「未確認」と表示されます。';
 
   @override
-  String baseTrustTitle(String name) {
-    return '$nameのお知らせを信頼しますか？';
-  }
-
-  @override
-  String get baseTrustSame => '同じコード';
-
-  @override
-  String get baseCompareToTrust =>
-      'お知らせは「未確認」と表示されます。タップして、ベースの画面のコードと見比べてください。';
-
-  @override
   String get baseKeyCodeOnBase =>
       'スマートフォンにはこのコードが表示されます。このベースのお知らせを信頼する前に見比べてもらいます：';
 
@@ -931,16 +919,40 @@ class AppLocalizationsJa extends AppLocalizations {
   String get baseTrustedTitle => '信頼しているベース';
 
   @override
-  String get baseTrustedRemove => '信頼をやめる';
+  String get baseRemove => 'このベースを削除';
 
   @override
-  String baseTrustedRemoveTitle(String name) {
-    return '$nameの信頼をやめますか？';
+  String baseRemoveTitle(String name) {
+    return '$nameを削除しますか？';
   }
 
   @override
-  String get baseTrustedRemoveBody =>
-      'お知らせは「未確認」と表示されるようになります。もう一度信頼するには、QR コードを読み取ってコードを見比べてください。';
+  String get baseRemoveBody =>
+      'このベースの信頼をやめ、受け取ったお知らせを削除します。接続中の場合は切断します。ダウンロードした資料は残ります。';
+
+  @override
+  String baseRemoveFailed(String name) {
+    return '$nameの削除を保存できませんでした。もう一度削除してください。削除しないと、アプリの再起動後に再び信頼されることがあります。';
+  }
+
+  @override
+  String baseCompared(String date) {
+    return '$dateにコードを見比べました';
+  }
+
+  @override
+  String baseTrustEnded(String name) {
+    return '$nameの信頼の期限が切れました。お知らせは「未確認」と表示されます。もう一度信頼するには、ベースの画面で「アプリで」の QR コードを読み取り、コードを見比べてください。';
+  }
+
+  @override
+  String baseTrustEndsSoon(String name, String date) {
+    return '$nameの信頼の期限は$dateです。期限が切れると、お知らせは「未確認」と表示されます。引き続き信頼するには、ベースの画面で「アプリで」の QR コードを読み取り、コードを見比べてください。';
+  }
+
+  @override
+  String get baseTrustOthers =>
+      'ほかにも信頼しているベースがあります。交換・紛失・盗難についてスタッフから案内があったら、設定でそのベースを削除してください。';
 
   @override
   String get baseAddress => 'ベースのアドレス';

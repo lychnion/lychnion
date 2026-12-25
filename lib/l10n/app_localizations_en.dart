@@ -940,18 +940,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Compare the code on the spot. A link from a web page or a message can name any computer; until you compare the code, its notices show as unconfirmed.';
 
   @override
-  String baseTrustTitle(String name) {
-    return 'Trust the notices of $name?';
-  }
-
-  @override
-  String get baseTrustSame => 'Same code';
-
-  @override
-  String get baseCompareToTrust =>
-      'Its notices show as unconfirmed. Tap to compare its code with the base\'s screen.';
-
-  @override
   String get baseKeyCodeOnBase =>
       'Phones show this code. People compare it before they trust this base\'s notices:';
 
@@ -965,16 +953,40 @@ class AppLocalizationsEn extends AppLocalizations {
   String get baseTrustedTitle => 'Trusted bases';
 
   @override
-  String get baseTrustedRemove => 'Stop trusting';
+  String get baseRemove => 'Remove this base';
 
   @override
-  String baseTrustedRemoveTitle(String name) {
-    return 'Stop trusting $name?';
+  String baseRemoveTitle(String name) {
+    return 'Remove $name?';
   }
 
   @override
-  String get baseTrustedRemoveBody =>
-      'Its notices will show as unconfirmed. To trust it again, scan its QR code and compare the code.';
+  String get baseRemoveBody =>
+      'This phone stops trusting the base and deletes its notices. If it is connected to it, it disconnects. Downloaded guides stay.';
+
+  @override
+  String baseRemoveFailed(String name) {
+    return 'Removing $name could not be saved. Remove it again, or it may be trusted again after a restart.';
+  }
+
+  @override
+  String baseCompared(String date) {
+    return 'Code compared on $date';
+  }
+
+  @override
+  String baseTrustEnded(String name) {
+    return 'Trust in $name has ended: its notices show as unconfirmed. To trust it again, scan the \"With the app\" QR code on its screen and compare the code.';
+  }
+
+  @override
+  String baseTrustEndsSoon(String name, String date) {
+    return 'Trust in $name ends on $date: its notices then show as unconfirmed. To keep trusting it, scan the \"With the app\" QR code on its screen and compare the code.';
+  }
+
+  @override
+  String get baseTrustOthers =>
+      'You also trust other bases. If the staff say one was replaced, lost or stolen, remove it in Settings.';
 
   @override
   String get baseAddress => 'Base address';
