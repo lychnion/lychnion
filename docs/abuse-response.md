@@ -93,8 +93,8 @@ A carrier can hold news back. Phones then show only that their news is old
 ## Who is told
 
 - **The city or shelter concerned**, by telephone, at the number on its
-  official website. First of all when its name is misused or people there
-  may be harmed.
+  official website. Call them before anyone else when their name is
+  misused or people there may be harmed.
 - **The publisher**, unless that could put someone in danger.
 - **Users**, by the public warning (step 4).
 - **The person who reported it**, if we can reach them: what we did, and why.
@@ -105,8 +105,10 @@ A carrier can hold news back. Phones then show only that their news is old
 - **Private record**, as a draft security advisory on GitHub: when the
   report came, what was checked, the publisher name and key, the signed
   record and its hash, each decision with its reason, and times in JST.
-  Names of people only when needed, and deleted after 90 days.
-- **Public summary**, in the issue, once the case is closed and
+  Names of people only when needed, and deleted 90 days after
+  the case is closed.
+- **Public summary**, in the public issue (the report, or the warning from
+  step 4), once the case is closed and
   if users were affected. No personal data.
 - **A public report that holds personal data:** save what is needed in the
   private record, then delete the issue. Editing alone is not enough,
