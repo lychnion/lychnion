@@ -751,15 +751,20 @@ class DownloadStore {
       {};
 
   Future<void> _set(String key, Object? value) async {
-    // Read first: the read may find a file it must keep (see mayReplace).
-    final s = _settings()
-      ..[key] = value
-      ..['format'] = settingsFormat;
-    if (!mayReplace(_settingsFile)) {
+    // Not awaited: saves queue in the order they were asked for.
+    _settingsFile.parent.createSync(recursive: true);
+    // Read when it is this save's turn: with what the one before wrote.
+    final saved = await saveFile(
+      _settingsFile,
+      () => jsonEncode(
+        _settings()
+          ..[key] = value
+          ..['format'] = settingsFormat,
+      ),
+    );
+    if (!saved) {
       throw FileSystemException('kept as it is', _settingsFile.path);
     }
-    await _settingsFile.parent.create(recursive: true);
-    await _settingsFile.writeAsString(jsonEncode(s));
   }
 
   /// Downloads over mobile data: never (default), ask first for large

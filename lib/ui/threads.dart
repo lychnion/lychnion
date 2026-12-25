@@ -116,9 +116,10 @@ class ThreadStore extends ChangeNotifier {
   Future<void> save() async {
     await _loading;
     final file = _file;
-    if (file == null || !mayReplace(file)) return;
-    await file.writeAsString(
-      jsonEncode({
+    if (file == null) return;
+    await saveFile(
+      file,
+      () => jsonEncode({
         'format': format,
         'threads': [
           for (final t in threads)

@@ -222,9 +222,10 @@ class AppSettings extends ChangeNotifier {
   Future<void> _save() async {
     await _loading;
     final f = _file;
-    if (f == null || !mayReplace(f)) return;
-    await f.writeAsString(
-      jsonEncode({
+    if (f == null) return;
+    await saveFile(
+      f,
+      () => jsonEncode({
         'format': format,
         'language': ?language,
         'show_stats': showStats,

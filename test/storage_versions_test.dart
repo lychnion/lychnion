@@ -129,6 +129,162 @@ void main() {
     });
   });
 
+  // lychnion/lychnion#196
+  group('saveFile', () {
+    test('replaces the file and leaves nothing else', () async {
+      file('a.json').writeAsStringSync('old, and longer than the new one');
+      expect(await saveFile(file('a.json'), () => 'new'), isTrue);
+      expect(file('a.json').readAsStringSync(), 'new');
+      expect(tmp.listSync(), hasLength(1));
+    });
+
+    test('a save that fails leaves the old file; the next one runs', () async {
+      file('a.json').writeAsStringSync('old');
+      // A folder where the new file is written first.
+      final blocked = Directory('${tmp.path}/a.json.tmp')..createSync();
+      final first = saveFile(file('a.json'), () => 'first');
+      final second = saveFile(file('a.json'), () {
+        // Its turn comes after the first one failed.
+        expect(file('a.json').readAsStringSync(), 'old');
+        blocked.deleteSync();
+        return 'second';
+      });
+      await expectLater(first, throwsA(isA<FileSystemException>()));
+      expect(await second, isTrue);
+      expect(file('a.json').readAsStringSync(), 'second');
+    });
+
+    test('what a cut-off save left is written over', () async {
+      file('a.json').writeAsStringSync('old');
+      file('a.json.tmp').writeAsStringSync('half of a longer te');
+      await saveFile(file('a.json'), () => 'new');
+      expect(file('a.json').readAsStringSync(), 'new');
+      expect(file('a.json.tmp').existsSync(), isFalse);
+    });
+
+    test('the temporary file of a failed save is removed', () async {
+      // The rename fails: a folder with something in it is in the way.
+      File('${tmp.path}/a.json/x').createSync(recursive: true);
+      await expectLater(
+        saveFile(file('a.json'), () => 'secret'),
+        throwsA(isA<FileSystemException>()),
+      );
+      expect(file('a.json.tmp').existsSync(), isFalse);
+    });
+
+    test('saves at the same time: always a whole file, the last state '
+        'at the end', () async {
+      final f = file('a.json')..writeAsStringSync('{"n":0}');
+      final order = <int>[];
+      // Shorter each time, so that a mix of two would show.
+      String content(int i) {
+        order.add(i);
+        return jsonEncode({'n': order.length, 'x': 'x' * (5000 - i * 90)});
+      }
+
+      var saving = true;
+      final seen = <Object?>{};
+      final reads = () async {
+        while (saving) {
+          seen.add((jsonDecode(f.readAsStringSync()) as Map)['n']);
+          await Future<void>.delayed(Duration.zero);
+        }
+      }();
+      await Future.wait([
+        for (var i = 1; i <= 50; i++) saveFile(f, () => content(i)),
+      ]);
+      saving = false;
+      await reads;
+      expect(order, [for (var i = 1; i <= 50; i++) i]);
+      expect(seen.length, greaterThan(2)); // read while they were saved
+      expect((jsonDecode(f.readAsStringSync()) as Map)['n'], 50);
+      expect(tmp.listSync(), hasLength(1));
+    });
+
+    test('a file that must stay as it is is not written', () async {
+      file('a.json').writeAsStringSync('{"format":2}');
+      readOnly(tmp);
+      await readVersioned(file('a.json'), 1, (j, _) => j);
+      readOnly(tmp, on: false);
+      expect(await saveFile(file('a.json'), () => 'new'), isFalse);
+      expect(file('a.json').readAsStringSync(), '{"format":2}');
+      expect(file('a.json.tmp').existsSync(), isFalse);
+    });
+  });
+
+  group('each saved file survives a save that fails', () {
+    /// Makes the next saves of [name] fail: a folder in the way of the
+    /// temporary file.
+    Directory block(String name) =>
+        Directory('${tmp.path}/$name.tmp')..createSync(recursive: true);
+    final fails = throwsA(isA<FileSystemException>());
+
+    test('settings.json', () async {
+      final s = AppSettings();
+      await s.load(dir: tmp);
+      await s.setBase('http://192.168.1.20:8642', key: 'k1', signs: true);
+      final blocked = block('settings.json');
+      await expectLater(s.setRegion('JP-28'), fails);
+      final again = AppSettings();
+      await again.load(dir: tmp);
+      expect(again.baseSignedKey, 'k1');
+      expect(again.region, isNull);
+      // What could not be saved goes along with the next save.
+      blocked.deleteSync();
+      await s.setShowStats(true);
+      final last = AppSettings();
+      await last.load(dir: tmp);
+      expect(last.region, 'JP-28');
+    });
+
+    test('trusted_keys.json', () async {
+      final a = await FactSigner.generate(), b = await FactSigner.generate();
+      final t = TrustList();
+      await t.load(file('trusted_keys.json'));
+      await t.add(a.publicKeyText, 'A');
+      block('trusted_keys.json');
+      await expectLater(t.add(b.publicKeyText, 'B'), fails);
+      final again = TrustList();
+      await again.load(file('trusted_keys.json'));
+      expect(again.trustsKey(a.publicKeyText), isTrue);
+      expect(again.trustsKey(b.publicKeyText), isFalse);
+      expect(keptAside.value, isEmpty);
+    });
+
+    test('threads.json', () async {
+      final t = ThreadStore();
+      file('threads.json').writeAsStringSync(
+        '{"format":1,"threads":[{"id":"1","created":"2026-11-05T00:00:00Z",'
+        '"entries":[]}]}',
+      );
+      await t.load(dir: tmp);
+      block('threads.json');
+      await expectLater(t.save(), fails);
+      final again = ThreadStore();
+      await again.load(dir: tmp);
+      expect(again.threads.single.id, '1');
+    });
+
+    test('downloads/settings.json', () async {
+      final s = DownloadStore(tmp, trust: TrustedKeys(const {}));
+      await s.setKeepAll(true);
+      block('downloads/settings.json');
+      await expectLater(s.setKeepModels(true), fails);
+      expect(s.keepAll, isTrue);
+      expect(s.keepModels, isFalse);
+    });
+
+    test('signing_key: no half key, and none is used', () async {
+      final blocked = block('signing_key');
+      await expectLater(FactSigner.loadOrCreate(file('signing_key')), fails);
+      expect(file('signing_key').existsSync(), isFalse);
+      blocked.deleteSync();
+      final a = await FactSigner.loadOrCreate(file('signing_key'));
+      final b = await FactSigner.loadOrCreate(file('signing_key'));
+      expect(b.publicKeyText, a.publicKeyText);
+    });
+  });
+
   group('settings.json', () {
     test('contour lines: on by default, off is kept', () async {
       final s = AppSettings();
@@ -504,6 +660,30 @@ void main() {
       expect(saved['format'], TrustList.format);
     });
 
+    // As the app saved it before lychnion/lychnion#196.
+    test('a file from before is read, and saved again the same', () async {
+      const saved =
+          '{"format":1,"keys":{'
+          '"11qYAYKx":{"key":"11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo",'
+          '"name":"Me","kind":"own"},'
+          '"PUAXw-hD":{"key":"PUAXw-hDiVqStwqnTRt-vJyYLM8uxJaMwM1V8Sr0Zgw",'
+          '"name":"Hall","compared":"2026-12-20T03:00:00.000Z"},'
+          '"_FHNjmIY":{"key":"_FHNjmIYoaONpH7QAjDwWAgW7RO6MwOsXeuRFUiQgCU",'
+          '"name":"Old hall","compared":"2026-11-01T03:00:00.000Z",'
+          '"ended":true}}}';
+      const me = '11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo';
+      file('trusted_keys.json').writeAsStringSync(saved);
+      final t = TrustList(clock: () => DateTime.utc(2026, 12, 25, 3));
+      await t.load(file('trusted_keys.json'));
+      expect(t.trustsKey(me), isTrue);
+      expect(t.trusts('PUAXw-hD'), isTrue);
+      expect((t.holds('_FHNjmIY'), t.trusts('_FHNjmIY')), (true, false));
+      // The app adds its own key again at every start.
+      await t.add(me, 'Me', kind: TrustedKeyKind.own);
+      expect(file('trusted_keys.json').readAsStringSync(), saved);
+      expect(keptAside.value, isEmpty);
+    });
+
     test('a key added while loading is saved', () async {
       final base = await FactSigner.generate();
       final t = TrustList();
@@ -594,6 +774,20 @@ void main() {
   });
 
   group('signing_key', () {
+    test(
+      'a key from an older app is the same key, not written again',
+      () async {
+        // RFC 8032, 7.1, test 1, as the app has always saved it.
+        const seed = 'nWGxne_9WmC6hEr0kuwsxERJxWl7MmkZcDusAxyuf2A';
+        file('signing_key').writeAsStringSync(seed);
+        // Any save would fail: a folder in the way.
+        Directory('${tmp.path}/signing_key.tmp').createSync();
+        final s = await FactSigner.loadOrCreate(file('signing_key'));
+        expect(s.publicKeyText, '11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo');
+        expect(file('signing_key').readAsStringSync(), seed);
+      },
+    );
+
     test('a good key is loaded again', () async {
       final a = await FactSigner.loadOrCreate(file('signing_key'));
       final b = await FactSigner.loadOrCreate(file('signing_key'));
@@ -652,6 +846,17 @@ void main() {
         expect(f.readAsStringSync(), newer);
       },
     );
+
+    test('downloads/settings.json: two settings changed at the same time '
+        'are both kept', () async {
+      final s = DownloadStore(tmp, trust: TrustedKeys(const {}));
+      await Future.wait([s.setKeepAll(true), s.setKeepModels(true)]);
+      expect((s.keepAll, s.keepModels), (true, true));
+      for (var i = 0; i < 20; i++) {
+        await Future.wait([s.setChatModelId('a$i'), s.setChatModelId('b$i')]);
+        expect(s.chatModelId, 'b$i');
+      }
+    });
 
     test('downloads/settings.json: old read, newer kept aside', () async {
       final s = DownloadStore(tmp, trust: TrustedKeys(const {}));

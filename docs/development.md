@@ -97,6 +97,9 @@ carries a format number, `"format": n` (none means 0). The rules are in
   there; copies are never written over). If the copy fails, the app does
   not write over the file in that run. The app never crashes on either,
   and Settings shows a line.
+- Save a file that is written as a whole with `saveFile`: it writes to
+  `<name>.tmp` and renames that, so a save that is cut off leaves the old
+  file, and saves of one file run one after another.
 - Install markers (`<id>.installed.json`) are trusted only with a signed
   record. Old unsigned ones are checked against the signed catalog by
   size and SHA-256 at start, never trusted as they are.
