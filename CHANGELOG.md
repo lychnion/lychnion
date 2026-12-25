@@ -61,7 +61,8 @@ here should be relied on alone in an emergency. Source only; build it as
   Four new safety lines: heat stroke, carbon monoxide, a person who does
   not respond near something that burns, and a person buried by an
   avalanche. Matching lines of a guide are shown in the order the guide
-  stores them, so its carbon monoxide lines stay above heat stroke. It
+  stores them, and lines on exhaust gas or carbon monoxide from any
+  built-in guide stay above heat stroke. It
   does not replace a doctor's diagnosis or treatment. In the snow guide,
   the line on signs of an avalanche no longer shows for words such as
   "signal" or "design".

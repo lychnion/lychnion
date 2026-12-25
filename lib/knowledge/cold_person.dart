@@ -7,6 +7,30 @@ import 'knowledge_package.dart';
 /// So [aboutColdPerson] looks for words that must *not* be there.
 const coolingLines = {'heatstroke-call-ambulance'};
 
+/// Lines on exhaust gas and carbon monoxide (jp.bousai.core, jp.bousai.snow).
+const gasLines = {
+  'carbon-monoxide-fresh-air',
+  'carbon-monoxide-no-response',
+  'generator-never-indoors',
+  'snow-car-exhaust',
+};
+
+/// [lines] with the [coolingLines] below the last of the [gasLines]: first
+/// out of the gas, and a screen reader reads only the first line. A guide
+/// stores its own lines in this order, but the lines of two guides follow
+/// each other.
+List<Alert> gasBeforeCooling(List<Alert> lines) {
+  final last = lines.lastIndexWhere((l) => gasLines.contains(l.id));
+  bool early(int i) => i < last && coolingLines.contains(lines[i].id);
+  return [
+    for (var i = 0; i <= last; i++)
+      if (!early(i)) lines[i],
+    for (var i = 0; i < last; i++)
+      if (early(i)) lines[i],
+    ...lines.skip(last + 1),
+  ];
+}
+
 /// It is cold around the person, or the person is, whatever else is said.
 ///
 /// Kept narrow, since a hit hides a safety line. Left out on purpose:

@@ -235,6 +235,38 @@ void main() {
     }
   });
 
+  test('lines on exhaust gas come before the cooling line', () async {
+    final all = KnowledgePackage.merge([
+      for (final id in bundledPackages)
+        KnowledgePackage.open('assets/packages/$id.sqlite'),
+    ]);
+    expect([for (final l in all.alerts) l.id], containsAll(gasLines));
+    // The gas line is from the snow guide, the other one from the core guide.
+    for (final (q, gas) in [
+      ('発電機の横で暑くて足がつった', 'generator-never-indoors'),
+      ('暑いので発電機でクーラーを動かしていたら子どもが脱水', 'generator-never-indoors'),
+      ('大雪で立ち往生、車中泊で熱中症みたいに体が熱い、マフラーが埋まった', 'snow-car-exhaust'),
+    ]) {
+      final a = GroundedAnswer(q);
+      await GroundedAnswerer(FakeLlm(['OK [1]']), all).answer(a, () {});
+      final ids = [for (final l in a.alerts) l.id];
+      expect(ids, containsAll([gas, ...coolingLines]), reason: q);
+      expect(ids.indexOf(gas), lessThan(ids.indexOf(heat.id)), reason: q);
+    }
+    // All other lines stay where they are.
+    final co = line('carbon-monoxide-fresh-air');
+    final gen = line('generator-never-indoors');
+    for (final (given, wanted) in [
+      ([heat, other, gen], [other, gen, heat]),
+      ([other, co, heat, gen], [other, co, gen, heat]),
+      ([co, heat, other], [co, heat, other]),
+      ([heat, other], [heat, other]),
+      (<Alert>[], <Alert>[]),
+    ]) {
+      expect(gasBeforeCooling(given), wanted);
+    }
+  });
+
   group('an answer', () {
     Future<(GroundedAnswer, FakeLlm)> ask(
       String q, {
