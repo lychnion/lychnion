@@ -319,6 +319,38 @@ void main() {
         },
       );
 
+      test('a new record whose key a later source revokes is not fetched, '
+          'and does not block the real one', () async {
+        publish([await offer('jp.a', '5', 'thief')]);
+        final revoke = await KeyStatement.revoke(
+          publisher: 'jp.city.test',
+          key: city,
+          signed: '2026-11-20',
+        );
+        final stick = Directory('${tmp.path}/stick/lychnion')
+          ..createSync(recursive: true);
+        File('${stick.path}/catalog.json').writeAsStringSync(
+          jsonEncode({
+            'format': 2,
+            'records': <Object>[],
+            'keys': [revoke.json],
+          }),
+        );
+        final both = builtInPublishers.plus({
+          'jp.city.test': [await publicKeyOf(city), await publicKeyOf(next)],
+        });
+        final r = await pull(
+          [src.url, Directory('${tmp.path}/stick').uri],
+          folder,
+          both,
+        );
+        expect(r.notTrusted, 1);
+        expect(src.hits['/jp.a.sqlite'], isNull);
+        expect(await folder.keptRecords(), isEmpty);
+        publish([await offer('jp.a', '3', 'real', key: next)]);
+        expect((await pull([src.url], folder, both)).changed, ['jp.a 3']);
+      });
+
       test('also when its file is missing here', () async {
         final old = await setAside();
         folder.blob(old.files.single.sha256)!.deleteSync();

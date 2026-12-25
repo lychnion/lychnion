@@ -148,7 +148,9 @@ Future<PullResult> _pull(
   final private = _PrivateHosts();
 
   // Every source's key statements first, then the records: a key that a
-  // later source revokes counts for the records of an earlier one too.
+  // later source revokes counts for the records of an earlier one too. (A
+  // statement by a key only a later source makes known is still skipped
+  // until the next pull.)
   final catalogs = <(_Catalog, Directory? local, bool sourcePrivate)>[];
   for (final source in sources) {
     // A folder (a USB stick, step 5d): its catalog and files are read
@@ -273,8 +275,8 @@ Future<PullResult> _pull(
   }
 
   // Listed only when complete; an older complete version stays listed.
-  // A record whose key a source revoked meanwhile is set aside, files
-  // kept, like one whose publisher was not given.
+  // A record held here whose key a source revoked in this pull is set
+  // aside, files kept, like one whose publisher was not given.
   final listed = <PackageRecord>[];
   final complete = <PackageRecord>[];
   for (final r in next.values) {
@@ -312,13 +314,6 @@ Future<PullResult> _pull(
       kept[r.id] = r;
     }
     untrusted.addAll(r.files.map((f) => f.sha256));
-    // The version before, when its key is still trusted, stays listed.
-    if (have[r.id] case final old?
-        when old != r &&
-            await keys.verify(old) &&
-            await _complete(folder, old)) {
-      listed.add(old);
-    }
   }
   try {
     // Checked once more with the keys after every source: a source's
