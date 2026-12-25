@@ -200,6 +200,132 @@ void main() {
       expect((await folder.allRecords()).single.version, '1');
     });
 
+    // As for a USB stick in the app (lychnion/lychnion#200): the version of
+    // a record no longer trusted must not block the same version signed with
+    // the new key.
+    group('a record signed again with a new key', () {
+      late SimpleKeyPair next;
+      late TrustedKeys renewed;
+      setUp(() async {
+        next = await Ed25519().newKeyPair();
+        // The city's key was revoked; the node was given the new one.
+        renewed = builtInPublishers.plus({
+          'jp.city.test': [await publicKeyOf(next)],
+          'jp.club.test': [await publicKeyOf(club)],
+        });
+      });
+
+      /// Pulls version 2 with the old key, then once with the new key
+      /// given: the record is set aside.
+      Future<PackageRecord> setAside() async {
+        final old = await offer('jp.a', '2', 'two');
+        publish([old]);
+        await go();
+        final r = await pull([src.url], folder, renewed);
+        expect(r.keptUntrusted, 1);
+        expect(await folder.allRecords(), isEmpty);
+        expect((await folder.keptRecords()).single.keyId, old.keyId);
+        return old;
+      }
+
+      test('the same version replaces the one set aside', () async {
+        await setAside();
+        final v2 = await offer('jp.a', '2', 'two', key: next);
+        publish([v2]);
+        src.hits.clear();
+        final r = await pull([src.url], folder, renewed);
+        expect(r.changed, ['jp.a 2']);
+        expect((await folder.records(renewed)).single.keyId, v2.keyId);
+        expect(await folder.keptRecords(), isEmpty);
+        // The files are the same: not fetched again, not deleted.
+        expect(src.hits['/jp.a.sqlite'], isNull);
+        expect(r.pruned, 0);
+        expect(await checkFolder(folder, renewed), isEmpty);
+        // Usable now: skipped the next time.
+        final again = await pull([src.url], folder, renewed);
+        expect(again.changed, isEmpty);
+        expect(again.keptUntrusted, 0);
+      });
+
+      test('also when its key is revoked in the same pull', () async {
+        publish([await offer('jp.a', '2', 'two')]);
+        await go();
+        final both = builtInPublishers.plus({
+          'jp.city.test': [await publicKeyOf(city), await publicKeyOf(next)],
+        });
+        final v2 = await offer('jp.a', '2', 'two', key: next);
+        final revoke = await KeyStatement.revoke(
+          publisher: 'jp.city.test',
+          key: city,
+          signed: '2026-11-20',
+        );
+        publish([v2]);
+        src.catalog['keys'] = [revoke.json];
+        final r = await pull([src.url], folder, both);
+        expect(r.changed, ['jp.a 2']);
+        expect((await folder.records(both)).single.keyId, v2.keyId);
+        expect(await folder.keptRecords(), isEmpty);
+      });
+
+      test('also when its file is missing here', () async {
+        final old = await setAside();
+        folder.blob(old.files.single.sha256)!.deleteSync();
+        final v2 = await offer('jp.a', '2', 'two', key: next);
+        publish([v2]);
+        await pull([src.url], folder, renewed);
+        expect((await folder.records(renewed)).single.keyId, v2.keyId);
+        expect(src.hits['/jp.a.sqlite'], 2);
+        expect(await checkFolder(folder, renewed), isEmpty);
+      });
+
+      test(
+        'its files cannot be fetched: the old one stays set aside',
+        () async {
+          final old = await setAside();
+          publish([await offer('jp.a', '2', 'other', key: next, path: '')]);
+          src.files.clear();
+          final r = await pull([src.url], folder, renewed);
+          expect(r.failed, ['jp.a 2: files']);
+          expect(await folder.allRecords(), isEmpty);
+          expect((await folder.keptRecords()).single.keyId, old.keyId);
+          expect(folder.blob(old.files.single.sha256)!.existsSync(), isTrue);
+        },
+      );
+
+      test('an older version is refused', () async {
+        final old = await setAside();
+        publish([await offer('jp.a', '1', 'one', key: next)]);
+        final r = await pull([src.url], folder, renewed);
+        expect(r.changed, isEmpty);
+        expect(await folder.allRecords(), isEmpty);
+        expect((await folder.keptRecords()).single.keyId, old.keyId);
+      });
+
+      test("another publisher's same version is refused", () async {
+        await setAside();
+        publish([
+          await offer('jp.a', '2', 'c', key: club, publisher: 'jp.club.test'),
+        ]);
+        final r = await pull([src.url], folder, renewed);
+        expect(r.taken, ['jp.a']);
+        expect(await folder.allRecords(), isEmpty);
+        expect((await folder.keptRecords()).single.publisher, 'jp.city.test');
+      });
+
+      test('a usable record of the same version is not replaced', () async {
+        final old = await offer('jp.a', '2', 'two');
+        publish([old]);
+        await go();
+        final both = builtInPublishers.plus({
+          'jp.city.test': [await publicKeyOf(city), await publicKeyOf(next)],
+        });
+        publish([await offer('jp.a', '2', 'two', key: next)]);
+        final r = await pull([src.url], folder, both);
+        expect(r.changed, isEmpty);
+        expect((await folder.records(both)).single.keyId, old.keyId);
+      });
+    });
+
     test('a catalog over 2 MB: reported, nothing pruned', () async {
       final a = await offer('jp.a', '1', 'aaa');
       publish([a]);

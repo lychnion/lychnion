@@ -346,8 +346,9 @@ last copy), a USB stick (the desktop app writes the statements it knows
 to the stick and reads them from it), a base and a phone nearby (their
 catalog carries the statements the computer knows), and the headless
 node (`pull` keeps the statements made by keys it trusts and serves
-them; a record whose key was revoked is set aside, its files kept). A phone keeps statements made by a key it trusts at that
-moment for that publisher (anyone can sign a statement about a key of
+them; a record whose key was revoked is set aside, its files kept, until a
+source has the same or a newer version signed with a trusted key). A
+phone keeps statements made by a key it trusts at that moment for that publisher (anyone can sign a statement about a key of
 their own; those are not kept), at most 1000, in `publishers.json`
 (format 2). Statements are taken in rounds, so their order in a list
 does not matter, and only those made by a trusted key are verified;

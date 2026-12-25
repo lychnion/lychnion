@@ -8,7 +8,7 @@ import 'node_folder.dart';
 
 /// What a pull did.
 class PullResult {
-  /// Ids added or updated.
+  /// Ids added, updated or signed again with a new key.
   final changed = <String>[];
 
   /// Records left out: not signed by a trusted publisher, or broken.
@@ -53,9 +53,11 @@ class PullBusy implements Exception {
 /// Pulls the catalogs at [sources] into [folder]: keeps the records
 /// [trust] accepts, fetches their files by hash (resumable, from every
 /// address a catalog gives, the hash decides), and writes the folder's
-/// catalog.json. Versions only go up, an id stays with the publisher that
-/// has it here (except that Lychnion, built in, always keeps its own
-/// ids), and a record is listed only once all its files are here.
+/// catalog.json. Versions only go up (a record no longer trusted is also
+/// replaced by the same version signed with a trusted key), an id stays
+/// with the publisher that has it here (except that Lychnion, built in,
+/// always keeps its own ids), and a record is listed only once all its
+/// files are here.
 /// Afterwards files no record needs any more are deleted; files of
 /// records no longer trusted (a `--publisher` left out) are kept.
 ///
@@ -228,8 +230,13 @@ Future<PullResult> _pull(
       final newer =
           mine == null || lychnionTakesBack || isOlder(mine.version, r.version);
       final same = mine != null && mine.version == r.version;
+      // The same version, signed again: taken when the record here is no
+      // longer trusted (its key was revoked), also by this source's keys.
+      final signedAgain = same && !newer && !await keys.verify(mine);
       // Same version with files missing here (deleted by hand): fetch them.
-      if (!newer && !(same && !await _complete(folder, mine))) continue;
+      if (!newer && !signedAgain && !(same && !await _complete(folder, mine))) {
+        continue;
+      }
       final addresses = <RecordFile, List<Uri>>{};
       for (final f in r.files) {
         addresses[f] = [
@@ -250,7 +257,7 @@ Future<PullResult> _pull(
             );
       if (fetched) {
         next[r.id] = r;
-        if (newer) result.changed.add('${r.id} ${r.version}');
+        if (newer || signedAgain) result.changed.add('${r.id} ${r.version}');
       } else {
         result.failed.add('${r.id} ${r.version}: files');
       }
