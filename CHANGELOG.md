@@ -71,7 +71,11 @@ here should be relied on alone in an emergency. Source only; build it as
   hypothermia, and the AI gets no page on heat illness for it: people with
   severe hypothermia may say they are hot. A question that names heat
   stroke keeps both. The app knows only certain words, so it cannot catch
-  every such question.
+  every such question. The other way round, a later safety line for
+  hypothermia ("wrap up") will stay away when the heat stroke line shows,
+  or when the question names heat stroke, a fever, sweat or cooling. A guide
+  keeps such a line in a table of its own (`guarded_alerts`), which older
+  versions of the app do not read.
 - **Guides and maps published on this computer keep their area** (the
   places they are for), so that Downloads can rank them by it.
 - **Place in line at a base.** While a base answers others first, the app

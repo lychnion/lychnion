@@ -7,8 +7,12 @@ import 'package:lychnion/knowledge/cold_person.dart';
 import 'package:lychnion/knowledge/grounded_answer.dart';
 import 'package:lychnion/knowledge/knowledge_package.dart';
 import 'package:lychnion/knowledge/retriever.dart';
+import 'package:lychnion/util/safe_sqlite.dart';
+import 'package:sqlite3/sqlite3.dart' show OpenMode, sqlite3;
 
 import 'support/fake_llm.dart';
+import 'support/heat_cold_questions.dart';
+import 'support/hypothermia_line_words.dart';
 
 void main() {
   KnowledgePackage guides({bool hiking = true}) => KnowledgePackage.merge([
@@ -146,6 +150,43 @@ void main() {
     }
   });
 
+  test('every gas line stands above the cooling and warming lines', () {
+    final src = Source('s', 't', 'p', '', '', '');
+    // By name: a line missing from gasLines must fail here.
+    for (final gas in [
+      'carbon-monoxide-fresh-air',
+      'carbon-monoxide-no-response',
+      'generator-never-indoors',
+      'snow-car-exhaust',
+    ]) {
+      for (final other in [...coolingLines, ...warmingLines]) {
+        final sorted = gasLinesFirst([
+          for (final id in [other, 'x', gas]) Alert(id, src, 't'),
+        ]);
+        expect([for (final l in sorted) l.id], ['x', gas, other]);
+      }
+    }
+  });
+
+  test('doubt about heat illness keeps the cooling line', () {
+    // Said of people who may have it, also with snow or a cold room.
+    for (final q in [
+      '熱中症じゃないと思って水だけ飲ませていたら意識がなくなった。寒い部屋に移した',
+      '熱中症じゃないと思っていたけど、寒い部屋に移しても体が熱くて返事がない',
+      '熱中症じゃないと思うけど心配。寒い部屋で休ませてもぐったりしている',
+      '雪かきのあと体が熱い。熱中症じゃないと思いますか？',
+      '雪かきのあと倒れて体が熱い。熱中症とは違うよね？',
+      '熱中症ではありませんでしたよね？雪かきのあと体が熱い',
+      '熱中症じゃないみたいだけど心配、雪かきのあと',
+      "He was shovelling snow and feels hot. I don't think it's heat stroke, is it?",
+      "It can't be heat stroke in the snow, can it? He is hot and collapsed",
+      "How do I know he doesn't have heat stroke? He collapsed after shovelling snow",
+    ]) {
+      expect(namesHeatIllness([q]), isTrue, reason: q);
+      expect(aboutColdPerson([q]), isFalse, reason: q);
+    }
+  });
+
   test('the translation counts as well as the question', () {
     expect(aboutColdPerson(['Er lag im Schnee', '雪の中にいて暑いと言う']), isTrue);
     expect(aboutColdPerson(['Hitzschlag im Schnee', '雪の中で熱中症']), isFalse);
@@ -235,6 +276,130 @@ void main() {
     }
   });
 
+  test('the coming hypothermia line, with its own words', () {
+    final all = KnowledgePackage.merge([
+      for (final id in bundledPackages)
+        KnowledgePackage.open('assets/packages/$id.sqlite'),
+    ]);
+    // The made-up line is not needed once the guide has its own, which must
+    // have the id the app knows.
+    final own = {
+      for (final l in all.alerts)
+        if (l.text.contains('低体温') ||
+            l.source.title.contains('低体温') ||
+            l.id.contains('hypothermia'))
+          l.id,
+    };
+    expect(warmingLines, containsAll(own));
+    // The app leaves out guarded lines it does not know, without a word.
+    for (final id in bundledPackages) {
+      final db = sqlite3.open(
+        'assets/packages/$id.sqlite',
+        mode: OpenMode.readOnly,
+      );
+      addTearDown(db.close);
+      // In alerts, apps without the rule would show the line.
+      expect([
+        for (final r in db.select('SELECT id FROM alerts')) r['id'],
+      ], isNot(anyElement(isIn(warmingLines))));
+      if (!hasTable(db, 'guarded_alerts')) continue;
+      expect(
+        warmingLines,
+        containsAll([
+          for (final r in db.select('SELECT id FROM guarded_alerts')) r['id'],
+        ]),
+      );
+    }
+    if (own.isEmpty) {
+      all.alerts.add(
+        Alert(
+          'hypothermia-wrap-up',
+          Source('cold', '低体温症', '厚生労働省', '', '', ''),
+          '毛布にくるまる',
+          matchAll: hypothermiaLineWords,
+        ),
+      );
+    }
+    final wrapUp = all.alerts.firstWhere((l) => warmingLines.contains(l.id));
+    Set<String> shown(String q) => {
+      for (final l in linesWithoutHarm(
+        [
+          for (final l in all.alerts)
+            if (l.matches(q)) l,
+        ],
+        [q],
+      ))
+        l.id,
+    };
+
+    for (final q in heatQuestions) {
+      expect(shown(q), contains(heat.id), reason: q);
+      expect(shown(q), isNot(contains('hypothermia-wrap-up')), reason: q);
+    }
+    for (final q in coldQuestions) {
+      expect(shown(q), isNot(contains(heat.id)), reason: q);
+    }
+    final warned = coldQuestions.where(
+      (q) => shown(q).contains('hypothermia-wrap-up'),
+    );
+    expect(warned.length, greaterThanOrEqualTo(178), reason: 'of 201');
+    for (final q in [
+      '熱が出て寒がって震えてぐったりしている',
+      '子どもが熱を出して寒い寒いと言って震えている',
+      '高い熱が出て寒いと言って震えている子ども',
+      '熱が39度で寒がって震えています。毛布をかけていい？',
+      '40度の熱で震えている、意識がもうろうとしている、寒いと言う',
+      '体温が38.7度、寒くて震えると言う',
+      '39度あって寒気がして震えが止まらない、手足が冷たい',
+      'インフルエンザで寒いと言ってガタガタ震えている',
+      '熱けいれんのあと、手足が冷たくて意識がぼんやり',
+      '保冷剤を脇に当てたら寒いと言って震え、ぐったり',
+      'マラソンで倒れて氷水に入れたら震えて意識がもうろう、体が冷たくなってきた',
+      '体が熱いのに寒いと言って震えている',
+      '汗びっしょりで寒いと震えてふらふらしている',
+      'she has a temperature of 40 and is shivering, says she is so cold',
+      'My temperature is 39 and I am shivering, so cold',
+      'Kid has a temp of 101 and is so cold he is shaking',
+      'He has a high temperature and is shivering, he is so cold',
+      'Flu, he is shaking and freezing',
+      'Her skin is hot but she is shivering and says she is really cold',
+    ]) {
+      expect(wrapUp.matches(q), isTrue, reason: 'no trigger: $q');
+      expect(shown(q), isNot(contains('hypothermia-wrap-up')), reason: q);
+    }
+    // Not a fever, sweat or cooling.
+    for (final q in [
+      'hypothermia: can I put a dry sweater on her?',
+      'She is shivering and soaked, I have a dry sweatshirt, what do I do',
+      'He fell in the river and is shivering, take off his sweatpants?',
+      'Hypothermic hiker, should we give him a nice bath?',
+      'No fever, body temp is 33, confused',
+      '熱がありません。体が冷たくて震えています',
+      '低体温症の人に発熱カイロを使っていい？',
+      '雪の中で体を冷やしてしまい、意識がもうろうとしている',
+      '低体温症で体を冷やすのを防ぐには？',
+      '氷水に落ちて震えている、意識がもうろう',
+      'Air temperature was 40 degrees, soaked, shivering and confused',
+      '40度のお湯に入れていい？低体温症で震えている',
+    ]) {
+      expect(shown(q), contains('hypothermia-wrap-up'), reason: q);
+    }
+    // The line for someone who does not respond is never hidden.
+    for (final q in [
+      '炭の火鉢のそばで低体温症の人が反応がない、汗で濡れている',
+      'Unconscious next to the charcoal stove, heat stroke? He is sweating',
+    ]) {
+      expect(shown(q), contains('carbon-monoxide-no-response'), reason: q);
+      expect(shown(q), isNot(contains('hypothermia-wrap-up')), reason: q);
+    }
+    // Out of the gas first, also with the lines of two guides.
+    final car = [
+      for (final id in shown('大雪で車が立ち往生、車内で凍えて意識がもうろう'))
+        if (id == 'snow-car-exhaust' || id == 'hypothermia-wrap-up') id,
+    ];
+    expect(car, ['snow-car-exhaust', 'hypothermia-wrap-up']);
+  });
+
   test('lines on exhaust gas come before the cooling line', () async {
     final all = KnowledgePackage.merge([
       for (final id in bundledPackages)
@@ -256,14 +421,16 @@ void main() {
     // All other lines stay where they are.
     final co = line('carbon-monoxide-fresh-air');
     final gen = line('generator-never-indoors');
+    final wrap = line('hypothermia-wrap-up');
     for (final (given, wanted) in [
       ([heat, other, gen], [other, gen, heat]),
       ([other, co, heat, gen], [other, co, gen, heat]),
       ([co, heat, other], [co, heat, other]),
+      ([wrap, other, co, gen], [other, co, gen, wrap]),
       ([heat, other], [heat, other]),
       (<Alert>[], <Alert>[]),
     ]) {
-      expect(gasBeforeCooling(given), wanted);
+      expect(gasLinesFirst(given), wanted);
     }
   });
 
@@ -291,6 +458,107 @@ void main() {
     test('has the other lines, not this one', () async {
       expect(ids((await ask(cold)).$1), ['other']);
     });
+
+    test('has no warming line when the question names heat illness', () async {
+      final warm = line('hypothermia-wrap-up');
+      Future<List<String>> shown(String q, [List<String>? replies]) async =>
+          ids(
+            (await ask(
+              q,
+              lines: [warm, heat, other],
+              replies: replies ?? const ['OK [1]'],
+            )).$1,
+          );
+
+      for (final q in [
+        '熱中症で意識がない、寒いと言って震えている',
+        '寒い部屋に移した。熱中症じゃない？',
+        '雪まつりのあと、熱中症みたいに体が熱い',
+        '熱中症か低体温症かわからない',
+      ]) {
+        expect(await shown(q), [heat.id, 'other'], reason: q);
+      }
+      // In the question only, and in its translation only.
+      expect(
+        await shown('Heatstroke? He is shivering', ['暑い部屋で震えている', 'OK [1]']),
+        [heat.id, 'other'],
+      );
+      expect(await shown('Hitzschlag, he is hot', ['熱中症で震えている', 'OK [1]']), [
+        heat.id,
+        'other',
+      ]);
+      // Cold, also when heat illness is denied: only the cooling line goes.
+      for (final q in [cold, '熱中症じゃなくて寒さで意識がもうろう']) {
+        expect(await shown(q), [warm.id, 'other'], reason: q);
+      }
+      // Never both.
+      expect(await shown('暑い部屋で倒れた'), [heat.id, 'other']);
+    });
+
+    test(
+      'has no warming line for heat illness, a fever, sweat or cooling',
+      () async {
+        final warm = line('hypothermia-wrap-up');
+        Future<List<String>> shown(String q, [List<String>? replies]) async =>
+            ids(
+              (await ask(
+                q,
+                lines: [warm, other],
+                replies: replies ?? const ['OK [1]'],
+              )).$1,
+            );
+
+        for (final q in [
+          // Heat illness, also when the guide has no matching cooling line.
+          '熱中症かも、暑くて震えている',
+          'Heatstroke, he is hot and shaking',
+          // The words for a fever, sweat and cooling.
+          '暑いので体を冷やしている、震えている',
+          '暑い、冷やすと震える',
+          '暑くて汗でびしょびしょ、震えている',
+          '暑くて汗でずぶ濡れ',
+          '暑くて服が汗で濡れている',
+          '暑くて汗でぬれた服',
+          '熱いサウナのあと震えている',
+          '熱い風呂でのぼせた',
+          '熱があって震えている',
+          '高熱で震えている',
+          '発熱して震えている',
+          'Shaking after the hot sauna',
+          'It is hot, he is SWEATING and shaking',
+          'Fever, she feels hot and shivers',
+          'Hot, in an ice bath, now shivering',
+          'Hot, ice pack on his neck, shivering',
+          'It was hot, we cooled him and he shivers',
+          'Should I cool her? She is hot',
+          'Hot, cooling them made them shiver',
+          'It is hot, how do I cool down?',
+          'He overheated',
+          '暑い、冷暖房のきいた部屋で震えている',
+          '暑い、保冷剤を当てて震えている',
+          '暑い、冷たいタオルで震えている',
+          '熱い、冷却シートを貼って震えている',
+          '暑い、氷枕で震えている',
+          'Hot, a Frozen Bottle under his arm, shivering',
+          'Hot, cold towel on her, shivering',
+          'Hot, cold pack on his neck, shivering',
+          'Hot, he had a cold drink and shivers',
+          'Hot, cold compress, shivering',
+        ]) {
+          expect(await shown(q), ['other'], reason: q);
+        }
+        expect(
+          await shown('Il a chaud et tremble', ['暑い、高熱で震えている', 'OK [1]']),
+          ['other'],
+        );
+        // They do not touch the cooling line.
+        for (final q in ['炎天下で倒れた。体を冷やす？', cold, '$cold、高熱']) {
+          final all = ids((await ask(q)).$1);
+          expect(all.contains(heat.id), !aboutColdPerson([q]), reason: q);
+        }
+        expect(aboutColdPerson(['$cold、高熱']), isTrue);
+      },
+    );
 
     test('has the line for heat', () async {
       expect(ids((await ask('炎天下で倒れた')).$1), contains(heat.id));

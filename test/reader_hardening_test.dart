@@ -12,6 +12,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:lychnion/knowledge/knowledge_package.dart';
+import 'package:lychnion/knowledge/open_guide.dart';
 import 'package:lychnion/map/evac_sites.dart';
 import 'package:lychnion/map/inundation_tiles.dart';
 import 'package:lychnion/map/route_graph.dart';
@@ -120,6 +121,137 @@ void main() {
         ],
       );
       expect(KnowledgePackage.open(path).alerts.single.id, 'a');
+    });
+
+    group('safety lines in guarded_alerts', () {
+      const table =
+          'CREATE TABLE guarded_alerts(id TEXT, source_id TEXT, text TEXT, '
+          'match_all TEXT, text_en TEXT, match_all_en TEXT)';
+      const wrapUp =
+          "INSERT INTO guarded_alerts VALUES ('hypothermia-wrap-up', 's', "
+          "'くるまる', '[[\"寒い\"]]', 'Wrap up', '[[\"cold\"]]')";
+      List<Alert> read(List<String> sql) =>
+          KnowledgePackage.open(smallGuide(extra: sql)).alerts;
+
+      test('come after all others, with their words and texts', () {
+        final lines = read([
+          table,
+          wrapUp,
+          "INSERT INTO alerts VALUES ('b', 's', 't', '[]'), "
+              "('a', 's', 't', '[]')",
+        ]);
+        expect(
+          [for (final l in lines) l.id],
+          ['b', 'a', 'hypothermia-wrap-up'],
+        );
+        expect(lines.last.textIn('en'), 'Wrap up');
+        expect(lines.last.matches('寒い'), isTrue);
+        expect(lines.last.matches('He is COLD'), isTrue);
+      });
+
+      test('without a rule in this app are left out', () {
+        final lines = read([
+          table,
+          "INSERT INTO guarded_alerts VALUES "
+              "('from-a-later-version', 's', 't', '[[\"寒い\"]]', NULL, NULL)",
+          wrapUp,
+        ]);
+        expect([for (final l in lines) l.id], ['hypothermia-wrap-up']);
+      });
+
+      test('need a signer that may sign safety lines', () {
+        // As Ask opens every guide.
+        final path = smallGuide(extra: [table, wrapUp]);
+        for (final may in [true, false]) {
+          final log = <Map<String, Object?>>[];
+          final p = openGuide(
+            'x.test',
+            path,
+            safetyLines: may,
+            signer: 'someone',
+            noLinesReason: 'why',
+            log: log.add,
+          )!;
+          expect(p.passages, isNotEmpty);
+          expect(p.alerts, hasLength(may ? 1 : 0));
+          expect(log, may ? isEmpty : hasLength(1));
+          if (!may) expect(log.single['reason'], 'why');
+        }
+        final log = <Map<String, Object?>>[];
+        expect(
+          openGuide(
+            'x.test',
+            '$path.none',
+            safetyLines: true,
+            signer: 'someone',
+            log: log.add,
+          ),
+          isNull,
+        );
+        expect(log.single['event'], 'package_skipped');
+      });
+
+      test('come after the lines of all guides', () {
+        final merged = KnowledgePackage.merge([
+          for (final sql in [
+            [table, wrapUp, "INSERT INTO alerts VALUES ('a', 's', 't', '[]')"],
+            ["INSERT INTO alerts VALUES ('b', 's', 't', '[]')"],
+          ])
+            KnowledgePackage.open(smallGuide(extra: sql)),
+        ]);
+        expect(
+          [for (final l in merged.alerts) l.id],
+          ['a', 'b', 'hypothermia-wrap-up'],
+        );
+      });
+
+      test('are read from a table WITHOUT ROWID', () {
+        final lines = read([
+          'CREATE TABLE guarded_alerts(id TEXT PRIMARY KEY, source_id TEXT, '
+              'text TEXT, match_all TEXT) WITHOUT ROWID',
+          "INSERT INTO guarded_alerts VALUES "
+              "('hypothermia-wrap-up', 's', 't', '[]')",
+        ]);
+        expect(lines, hasLength(1));
+      });
+
+      test('have the same limits and checks', () {
+        String rows(String into, int n) =>
+            'WITH RECURSIVE c(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM c '
+            'WHERE i < $n) INSERT INTO $into(id, source_id, text, match_all) '
+            "SELECT 'x' || i, 's', 't', '[]' FROM c";
+        // Both tables count together.
+        const max = PackageLimits.alerts;
+        expect(read([table, rows('alerts', max - 1), wrapUp]), hasLength(max));
+        final long = 'x' * (PackageLimits.alertText + 1);
+        for (final sql in [
+          [table, rows('alerts', max), wrapUp],
+          [table, rows('guarded_alerts', max + 1)],
+          [
+            table,
+            "INSERT INTO guarded_alerts VALUES ('i', 'none', 't', '[]', "
+                'NULL, NULL)',
+          ],
+          [
+            table,
+            "INSERT INTO guarded_alerts VALUES ('i', 's', '$long', '[]', "
+                'NULL, NULL)',
+          ],
+          [
+            table,
+            "INSERT INTO guarded_alerts VALUES ('i', 's', 't', '{\"a\": 1}', "
+                'NULL, NULL)',
+          ],
+          ['CREATE VIEW guarded_alerts AS SELECT * FROM alerts'],
+          ['CREATE TABLE guarded_alerts(id TEXT, text TEXT)'],
+        ]) {
+          expect(
+            () => read(sql),
+            throwsFormat,
+            reason: sql.last.substring(0, 40),
+          );
+        }
+      });
     });
 
     test('no extension loading, no writes', () {

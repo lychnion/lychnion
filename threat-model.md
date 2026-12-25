@@ -351,7 +351,7 @@ covered only where they show input.
 | `PublisherList.add` | `lychnion://publisher` `name`, `key`, `title` | yes, from any app or web page | data | the user confirms only publishers they know | *(documented, help/en/07-publishers.md "How do I add a publisher, such as my city?")* |
 | `FollowedCatalogs.add` | `lychnion://catalog` `url`, `name` | yes | resource-name | the user confirms; following trusts no key | *(documented, docs/distribution.md "Following catalogs")* |
 | `_prompt` | passage text, heading, publisher, title | yes, by a trusted publisher | data | none — publisher content is trusted (§1.12 `publisher-content`) | *(maintainer, 2026-11)* |
-| package `alerts` | safety line text and trigger words | yes, by Lychnion with a key holding `safety-lines` | data | none — `safety-line-lychnion-only` | *(maintainer, 2026-11)* |
+| package `alerts` and `guarded_alerts` | safety line text and trigger words | yes, by Lychnion with a key holding `safety-lines` | data | none — `safety-line-lychnion-only` | *(maintainer, 2026-11)* |
 | package `vectors`, `synonyms` | retrieval data | yes, by a trusted publisher | data | none — publisher content is trusted | *(maintainer, 2026-11)* |
 | `KnowledgePackage.open` | SQLite bytes | yes, by a trusted publisher | serialized-state | none; the app checks the file first (read-only, no extensions, triggers or views, quick_check, ordinary tables with the expected columns, row counts and lengths, lychnion/lychnion#115); parser defects beyond that go to sqlite3 | *(maintainer, 2026-11)* |
 | `SafePmTiles.open` | PMTiles bytes of a map or contours file | yes, by a trusted publisher | serialized-state | none; the app checks the file first (header, sections inside the file, vector tiles with none or gzip compression, directory and leaf caps, leaf depth and loops, capped gunzip, each tile's structure and counts before the renderer decodes it, lychnion/lychnion#115); parser defects beyond that go to the map renderer | *(maintainer, 2026-12)* |
@@ -608,11 +608,15 @@ plus phones that also use the internet when they can.
   Lychnion's download of one that is not valid for `safety-lines` is not
   used: the bundled file is, and Downloads says so
   (`DownloadStore.bundledPackageSource`); an empty trigger word matches
-  nothing; one exception, on purpose: a line that tells to cool a person is
+  nothing; two exceptions, on purpose: a line that tells to cool a person is
   hidden, and pages on heat illness are left out of the answer, when the
   question has words for a cold person or place (such as snow or
   hypothermia) and does not name heat illness, because cooling harms a
-  person with hypothermia (`lib/knowledge/cold_person.dart`).
+  person with hypothermia; the other way round, a line that tells to keep a
+  person warm is hidden when a line that tells to cool them shows, or when
+  the question names heat illness, a fever, sweat or cooling
+  (`lib/knowledge/cold_person.dart`); a line in a guide's `guarded_alerts` is
+  left out without a log entry when the app has no rule for its id.
   *Violation symptom*: x-missing-or-forged-safety-line. *Tier*:
   security-critical. *Voided by*: nothing in this build voids it for a
   matching question: a question about the app goes to the app help (without

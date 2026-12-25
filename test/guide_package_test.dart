@@ -37,6 +37,10 @@ void main() {
     expect(File('${tmp.path}/g.sqlite').existsSync(), isFalse);
   });
 
+  test('both allow the same number of safety lines', () {
+    expect(maxGuideAlerts, PackageLimits.alerts);
+  });
+
   test('what the shared check accepts opens in the app', () {
     final variants = <String, Map<String, String>>{
       'minimal': const {'id': 'jp.g', 'version': '1'},

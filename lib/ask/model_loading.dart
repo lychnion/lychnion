@@ -147,33 +147,6 @@ mixin _ModelLoading on _AskPageBase {
         // Only Lychnion's packages (built in, or downloaded and signed by
         // Lychnion) supply the fixed official safety line; a publisher the
         // user added brings guides, not "official" lines (#66).
-        KnowledgePackage? openOrSkip(
-          String id,
-          String path, {
-          required bool safetyLines,
-          required String signer,
-          String? signerKeyId,
-          String? noLinesReason,
-        }) {
-          try {
-            final p = KnowledgePackage.open(
-              path,
-              signer: signer,
-              signerKeyId: signerKeyId,
-            );
-            if (safetyLines || p.alerts.isEmpty) return p;
-            _log({
-              'event': 'package_alerts_ignored',
-              'id': id,
-              'alerts': p.alerts.length,
-              'reason': ?noLinesReason,
-            });
-            return p.withoutAlerts();
-          } on Object catch (e) {
-            _log({'event': 'package_skipped', 'id': id, 'error': '$e'});
-            return null;
-          }
-        }
 
         // Bundled ids: Lychnion's download of them, else the bundled file
         // (also when it is newer, or the download cannot be opened);
@@ -198,9 +171,10 @@ mixin _ModelLoading on _AskPageBase {
             });
           }
           bundled.addAll([
-            ?openOrSkip(
+            ?openGuide(
               id,
               src.path,
+              log: _log,
               safetyLines: true,
               signer: attesterPublisher,
             ),
@@ -216,9 +190,10 @@ mixin _ModelLoading on _AskPageBase {
         final pkg = KnowledgePackage.merge([
           ...bundled,
           for (final (i, lines) in installedPackages)
-            ?openOrSkip(
+            ?openGuide(
               i.id,
               store.path(i, i.fileEnding('.sqlite')!),
+              log: _log,
               safetyLines: lines,
               signer: i.record.publisher,
               signerKeyId: i.record.keyId,

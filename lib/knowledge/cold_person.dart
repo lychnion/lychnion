@@ -1,27 +1,18 @@
 import 'knowledge_package.dart';
+import 'safety_line_ids.dart';
 
-/// Lines that tell the reader to cool a person (jp.bousai.core). For
-/// someone with hypothermia that is harmful, and the words that bring up a
-/// line cannot tell the two apart: people with severe hypothermia may say
-/// they are hot and undress (「雪山で友達が暑いと言って服を脱ぎ始めた」).
-/// So [aboutColdPerson] looks for words that must *not* be there.
-const coolingLines = {'heatstroke-call-ambulance'};
+export 'safety_line_ids.dart';
 
-/// Lines on exhaust gas and carbon monoxide (jp.bousai.core, jp.bousai.snow).
-const gasLines = {
-  'carbon-monoxide-fresh-air',
-  'carbon-monoxide-no-response',
-  'generator-never-indoors',
-  'snow-car-exhaust',
-};
-
-/// [lines] with the [coolingLines] below the last of the [gasLines]: first
-/// out of the gas, and a screen reader reads only the first line. A guide
-/// stores its own lines in this order, but the lines of two guides follow
-/// each other.
-List<Alert> gasBeforeCooling(List<Alert> lines) {
+/// [lines] with the [coolingLines] and [warmingLines] below the last of the
+/// [gasLines]: first out of the gas, and a screen reader reads only the first
+/// line. A guide stores its own lines in this order, but the lines of two
+/// guides follow each other.
+List<Alert> gasLinesFirst(List<Alert> lines) {
   final last = lines.lastIndexWhere((l) => gasLines.contains(l.id));
-  bool early(int i) => i < last && coolingLines.contains(lines[i].id);
+  bool early(int i) =>
+      i < last &&
+      (coolingLines.contains(lines[i].id) ||
+          warmingLines.contains(lines[i].id));
   return [
     for (var i = 0; i <= last; i++)
       if (!early(i)) lines[i],
@@ -83,11 +74,13 @@ final _hotAround = RegExp(
   caseSensitive: false,
 );
 
-/// The question names heat illness itself: the line stays, whatever else
-/// is said ("heat stroke or hypothermia?"), but not for 「熱中症じゃなくて」
-/// or "not heat stroke". Only clear denials count: 「熱中症じゃないでしょ
-/// うか」 and 「熱中症じゃない？」 ask or suspect it, so they do name it.
-/// Other denials ("I don't think it's heat stroke") keep the line too.
+/// The question names heat illness itself: the cooling line stays and the
+/// warming line goes, whatever else is said ("heat stroke or
+/// hypothermia?"), but not for 「熱中症じゃなくて」 or "not heat stroke".
+/// Only a few denials count: 「熱中症じゃないでしょうか」 and
+/// 「熱中症じゃない？」 ask or suspect it, so they do name it. "I don't think
+/// it's heat stroke" names it too, on purpose: people say that of someone
+/// who turns out to have it, and need the cooling line.
 final _heatIllness = RegExp(
   '(熱中症|熱射病|日射病|熱疲労|熱中省|熱中小|ねっちゅうしょう|ねっちゅう症)'
   '(?!(じゃ|では|でも|で)(なく|なさそう|ありません(?!か|よね|でし)|'
@@ -102,10 +95,56 @@ final _heatIllness = RegExp(
 /// cooled. [questionTexts] is the question and, if there is one, its
 /// translation.
 bool aboutColdPerson(List<String> questionTexts) {
-  final texts = [for (final t in questionTexts) t.replaceAll('’', "'")];
-  if (texts.any(_heatIllness.hasMatch)) return false;
+  if (namesHeatIllness(questionTexts)) return false;
+  final texts = _plain(questionTexts);
   return texts.any(_cold.hasMatch) ||
       texts.any(_maybeCold.hasMatch) && !texts.any(_hotAround.hasMatch);
+}
+
+/// Whether the question names heat illness and does not clearly deny it.
+/// Chills come with heat stroke too, so words for cold change nothing.
+bool namesHeatIllness(List<String> questionTexts) =>
+    _plain(questionTexts).any(_heatIllness.hasMatch);
+
+List<String> _plain(List<String> texts) => [
+  for (final t in texts) t.replaceAll('’', "'"),
+];
+
+/// The person is being cooled, sweats or has a fever: wrapping them up may
+/// harm. These words hide only the [warmingLines], never a cooling line.
+final _notToWarm = RegExp(
+  '冷やし(?!てしま|中華)|冷やす(?!の[をは]防)|汗で(びしょ|びっしょ|ずぶ|濡れ|ぬれ)|汗びっしょ|'
+  'サウナ|のぼせ|熱があ(?!りま?せん)|高熱|発熱(?!カイロ|シート|素材)|'
+  '熱(が|を|は)(出|だ)|高い熱|熱[がは]?(3[89]|4[0-2])|(3[89]|4[0-2])(\\.\\d)?度の熱|'
+  '体温[がはも]?(3[89]|4[0-2])|(3[89]|4[0-2])(\\.\\d)?度あ|インフル|熱けいれん|'
+  '保冷剤|氷水(で|に入れ)|体が熱い|冷暖房|冷たいタオル|冷却シート|氷枕|'
+  r'sauna|sweat(?!er|shirt|pants|suit)|(?<!\bno )fever|(?<!n)ice (bath|pack)|'
+  r'cool(ed|ing)? (him|her|them|down)|overheat|'
+  r'\b(his|her|my|their|body|a) temp(erature)? (of |is |was )?(3[89]|4[0-2]|10[0-6])|a high temp|'
+  r'\bflu\b|heat cramp|skin is hot|'
+  'frozen bottle|cold (towel|pack|drink|compress)',
+  caseSensitive: false,
+);
+
+/// The lines to show of those that [matched] the question, without the ones
+/// that could harm. [questionTexts] as for [aboutColdPerson].
+///
+/// - No [coolingLines] for a person who is cold.
+/// - No [warmingLines] when a cooling line shows (never both), when the
+///   question names heat illness, or has a word of [_notToWarm].
+List<Alert> linesWithoutHarm(List<Alert> matched, List<String> questionTexts) {
+  final cold = aboutColdPerson(questionTexts);
+  final cooling = !cold && matched.any((l) => coolingLines.contains(l.id));
+  final noWarming =
+      cooling ||
+      namesHeatIllness(questionTexts) ||
+      questionTexts.any(_notToWarm.hasMatch);
+  return gasLinesFirst([
+    for (final l in matched)
+      if (!(cold && coolingLines.contains(l.id)) &&
+          !(noWarming && warmingLines.contains(l.id)))
+        l,
+  ]);
 }
 
 final _heatPage = RegExp(

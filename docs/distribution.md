@@ -319,7 +319,11 @@ The rules are kept simple for this first stage:
   use, so its lines are never lost, and Downloads says on that item that
   it is not used (the log says why). A download older than the bundled
   file is not used either: the app may bring corrected lines. Nor is one
-  that cannot be opened: its lines would be missing. Data releases therefore sign the
+  that cannot be opened: its lines would be missing. All this holds for the
+  lines in a guide's optional table `guarded_alerts` too: lines that could
+  harm without a rule of the app (`hypothermia-wrap-up`). The table has the
+  columns of `alerts`. Apps from before it do not read it, and an app leaves
+  out the lines there that it has no rule for. Data releases therefore sign the
   bundled packages with a key that may sign safety lines: whichever key
   signs routine data releases must hold `safety-lines`, or those
   releases never reach Ask. Which scopes the everyday key gets is part of
