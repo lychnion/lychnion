@@ -46,7 +46,7 @@
   records and files; the headless node is `packages/lychnion_node`. A *record*
   is the small signed JSON that names a package version and its files by
   SHA-256. *Pinning* a key means the phone remembers it as the base's key.
-- **Draft confidence**: 128 documented / 154 maintainer / 0 inferred / 0 assumption.
+- **Draft confidence**: 132 documented / 154 maintainer / 0 inferred / 0 assumption.
 - **Backtest note**: routed a 41-item corpus in 15 clusters across all 9
   component families and all 8 contract dimensions. 15 items carry a real
   historical outcome: 13 security fixes in the git history and 2 acknowledged
@@ -905,6 +905,8 @@ data (`freshness`); **flooding** a base from the Wi-Fi (`lan-availability`);
   "Why does the app ask me to compare a code?")*.
   Follow official warnings first *(documented, help/en/02-asking.md "Are
   there things it cannot answer?")*.
+  Remove a harmful publisher, and report it *(documented,
+  help/en/07-publishers.md "What if a publisher or a QR code is harmful?")*.
 - **Base operators**: run the base on a Wi-Fi you control, such as the
   computer's own hotspot *(documented, docs/base.md "Network")*. Treat the
   Wi-Fi as readable by everyone on it *(maintainer, 2026-11)*. Keep the base
@@ -922,6 +924,9 @@ data (`freshness`); **flooding** a base from the Wi-Fi (`lan-availability`);
   `--dart-define` dev flags *(maintainer, 2026-11)*. Give every recipient the
   source, also for a base *(documented, LICENSE-APPSTORE-EXCEPTION.md
   "Additional permission under section 7 of the GNU AGPL version 3")*.
+- **Maintainers**: handle reports of harmful content by the plan, and check
+  a report before warning about a publisher *(documented,
+  docs/abuse-response.md "Steps, from mild to strong")*.
 
 ## 1.14 Known misuse patterns
 
@@ -933,7 +938,9 @@ data (`freshness`); **flooding** a base from the Wi-Fi (`lan-availability`);
   Lychnion checked the publisher, but "not checked" looks harmless, and the
   publisher's guides then appear as answers with its name. Add only
   publishers you know *(documented, help/en/07-publishers.md "How do I add a
-  publisher, such as my city?")*.
+  publisher, such as my city?")*. Lychnion can warn on its website, but not in
+  the app, and cannot remove the publisher from a phone *(documented,
+  docs/abuse-response.md "What Lychnion cannot do")*.
 - **Ticking "I compared the code" without comparing.** For a name that looks
   official the tick is the last defence. Compare the code with the body's
   official website, or do not add it *(documented, help/en/07-publishers.md
@@ -941,6 +948,9 @@ data (`freshness`); **flooding** a base from the Wi-Fi (`lan-availability`);
 - **Reading "Checked by Lychnion" as "its guides are right".** An attestation says
   whose key it is, not that the content is checked *(documented,
   docs/attestations.md "What an attestation does, and what it never does")*.
+  If the content is harmful, Lychnion can withdraw the attestation, but the
+  guides stay and are still used in answers *(documented,
+  docs/abuse-response.md "Steps, from mild to strong")*.
 - **Treating "signed" as "official and true".** A signature says who stands behind it, not that it is right *(documented, docs/facts-results.md "Signed facts
   (2026-11-05)")*.
 - **Shipping a build with dev flags**, for example `DEV_MENU=true` to users:
