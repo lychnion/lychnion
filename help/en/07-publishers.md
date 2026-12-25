@@ -40,4 +40,4 @@ A publisher's list of guides and maps. Add it in Settings → "Offline data" →
 
 ## How do I publish my own guides?
 
-On a computer, open "Publishers" → "Publish your own" and create a signing key; it stays on that computer. Phones that scan the QR code shown there trust your guides. Keep a copy of the key offline.
+On a computer, open Settings → "Offline data" → "Publishers" → "Publish your own" and create a signing key; it stays on that computer. Phones that scan the QR code shown there trust your guides. Keep a copy of the key offline.
