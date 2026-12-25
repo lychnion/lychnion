@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -19,7 +20,7 @@ import 'package:flutter/foundation.dart';
 /// `<name>.<time>.broken` or `<name>.<time>.newer`.
 ///
 /// Older formats are given to the caller to read; its next save writes
-/// the current format.
+/// the current format. Files written as a whole are saved with [saveFile].
 int formatOf(Object? json) => switch (json) {
   {'format': final int f} => f,
   _ => 0,
@@ -89,6 +90,59 @@ File? keepAsideSync(File file, String why) {
 /// False while [file] holds data that could not be copied aside: a save
 /// must then leave it as it is.
 bool mayReplace(File file) => !_mustKeep.contains(file.path);
+
+/// The last save of each file still under way ([saveFile]), by path.
+final _saves = <String, Future<bool>>{};
+
+/// Replaces [file] with the text from [content], so that a save that fails
+/// or is cut off (app stopped, storage full) leaves the old file as it was:
+/// the text goes to `<name>.tmp` first, which is then renamed.
+///
+/// Saves of one file run one after another. [content] is called when this
+/// save's turn comes, so the last save writes the newest state. It may
+/// read [file].
+///
+/// Returns false, and writes nothing, when the file must stay as it is
+/// ([mayReplace]). Throws when the text could not be written; later saves
+/// still run.
+Future<bool> saveFile(File file, String Function() content) {
+  final before = _saves[file.path];
+  final save = _save(file, content, before);
+  _saves[file.path] = save;
+  void done() => _saves.removeWhere((_, last) => identical(last, save));
+
+  // Only cleans up: the caller gets the error.
+  unawaited(save.then((_) => done(), onError: (Object _) => done()));
+  return save;
+}
+
+Future<bool> _save(
+  File file,
+  String Function() content,
+  Future<bool>? before,
+) async {
+  try {
+    await before;
+  } on Object {
+    // Told to the caller of that save.
+  }
+  // Before mayReplace: reading the file may find that it must be kept.
+  final text = content();
+  if (!mayReplace(file)) return false;
+  final tmp = File('${file.path}.tmp');
+  try {
+    await tmp.writeAsString(text, flush: true);
+    await tmp.rename(file.path);
+  } on Object {
+    try {
+      if (await tmp.exists()) await tmp.delete();
+    } on FileSystemException {
+      // The next save writes over it.
+    }
+    rethrow;
+  }
+  return true;
+}
 
 void _done(File file, String why, File copy) {
   _asideDone['${file.path}.$why'] = copy.path;

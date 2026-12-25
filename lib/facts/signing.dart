@@ -64,7 +64,8 @@ class FactSigner {
       }
     }
     final pair = await _ed25519.newKeyPair();
-    await file.writeAsString(_b64(await pair.extractPrivateKeyBytes()));
+    final seed = _b64(await pair.extractPrivateKeyBytes());
+    await saveFile(file, () => seed);
     return FactSigner._(pair, (await pair.extractPublicKey()).bytes);
   }
 
@@ -377,9 +378,10 @@ class TrustList extends ChangeNotifier {
 
   Future<void> _save() async {
     final f = _file;
-    if (f == null || !mayReplace(f)) return;
-    await f.writeAsString(
-      jsonEncode({
+    if (f == null) return;
+    await saveFile(
+      f,
+      () => jsonEncode({
         'format': format,
         'keys': {
           for (final e in _keys.entries)
