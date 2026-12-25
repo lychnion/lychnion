@@ -188,9 +188,14 @@ class PackageRecord {
   /// Places the item is for, as ISO 3166 codes: a country ('JP') or a
   /// region ('JP-30'). Empty means anywhere. Codes of another form are
   /// left out.
-  List<String> get area => [
-    for (final c in (json['area'] as List?) ?? const [])
-      if (c is String && _areaCode.hasMatch(c)) c,
+  List<String> get area => areaCodes(json['area']);
+
+  /// The codes in [value], a list from JSON, without those of another form.
+  /// Empty when it is not a list.
+  static List<String> areaCodes(Object? value) => [
+    if (value is List)
+      for (final c in value)
+        if (c is String && _areaCode.hasMatch(c)) c,
   ];
   String? get role => json['role'] as String?;
   bool get desktop => json['desktop'] as bool? ?? false;

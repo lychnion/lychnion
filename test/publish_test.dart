@@ -20,6 +20,7 @@ File packageFile(
   String version, {
   bool sources = true,
   bool passages = true,
+  String? area,
 }) {
   final f = File('${dir.path}/src/$id.sqlite')..parent.createSync();
   if (f.existsSync()) f.deleteSync();
@@ -51,6 +52,7 @@ File packageFile(
       'ja': ['緊急時は119番'],
       'en': ['In an emergency call 119'],
     }),
+    'area': ?area,
   };
   for (final e in meta.entries) {
     db.execute('INSERT INTO meta VALUES(?, ?)', [e.key, e.value]);
@@ -203,6 +205,45 @@ void main() {
       final json = jsonEncode(lib.catalog());
       expect((await Catalog.parse(json, trust: phone)).items, hasLength(1));
       expect((await Catalog.parse(json)).items, isEmpty);
+    });
+
+    test("the guide's area is in the signed record", () async {
+      Future<PackageRecord> signed(String version, String? area) =>
+          go(form(packageFile(tmp, 'jp.kobe.bousai', version, area: area)));
+      final r = await signed('1', '["JP-28","JP-27"]');
+      expect(r.json['area'], ['JP-28', 'JP-27']);
+      final kept = store.recordOnDisk(ItemKind.package, 'jp.kobe.bousai')!;
+      expect(kept.area, ['JP-28', 'JP-27']);
+      // Codes of another form and repeated ones are left out.
+      final some = await signed('2', '["JP-28","Kobe",7,"JP-28"]');
+      expect(some.json['area'], ['JP-28']);
+      // Without one, or with text as older drafts had: no field, as before.
+      for (final (i, a) in [null, '', '神戸市', '"JP"', '{}', '[]'].indexed) {
+        final none = await signed('${3 + i}', a);
+        expect(none.json.containsKey('area'), isFalse, reason: '$a');
+      }
+    });
+
+    test("a map's area comes from its sites file", () async {
+      final sites = File('${tmp.path}/src/jp.map.k.sites.sqlite')
+        ..parent.createSync(recursive: true);
+      sqlite3.open(sites.path)
+        ..execute('CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT)')
+        ..execute("INSERT INTO meta VALUES('area', '[\"JP-28\"]')")
+        ..close();
+      final r = await go(
+        PublishRequest(
+          kind: ItemKind.map,
+          id: 'jp.map.k',
+          version: '1',
+          titles: const {'ja': '神戸'},
+          files: [
+            File('${tmp.path}/src/jp.map.k.pmtiles')..writeAsStringSync('x'),
+            sites,
+          ],
+        ),
+      );
+      expect(r.json['area'], ['JP-28']);
     });
 
     test('versions only go up', () async {

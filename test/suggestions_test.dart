@@ -15,10 +15,17 @@ void main() {
     // No Spanish in the packages yet: English is the fallback.
     expect(infos.first.suggestionsIn('es').first.text, startsWith('Strong'));
     // Names come from the manifests too.
-    expect(infos.map((p) => p.nameIn('ja')), ['防災', '被災後の手続き', '登山', '応急手当']);
+    expect(infos.map((p) => p.nameIn('ja')), [
+      '防災',
+      '被災後の手続き',
+      '大雪・雪崩',
+      '登山',
+      '応急手当',
+    ]);
     expect(infos.map((p) => p.nameIn('en')), [
       'Disasters',
       'After a disaster',
+      'Heavy snow',
       'Hiking',
       'First aid',
     ]);
