@@ -71,7 +71,7 @@ here should be relied on alone in an emergency. Source only; build it as
   also without a network. The line on calling 119 and an AED now also shows
   for a cold person who does not respond. The words cannot tell every case
   apart: the line can be missing for someone who is cold, or show for
-  someone with heat illness who shivers or wears wet clothes.
+  someone with heat illness who shivers, has cold hands or wears wet clothes.
 - **No "cool the body" for a person who is cold.** The safety line on heat
   stroke stays away when the question speaks of snow, a cold place or
   hypothermia, and the AI gets no page on heat illness for it: people with
