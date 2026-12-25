@@ -3003,6 +3003,30 @@ abstract class AppLocalizations {
   /// **'About {seconds} s left'**
   String answerTimeLeft(int seconds);
 
+  /// While a question waits at a base: how many are answered first. In the app and on the browser page, also read aloud.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 person ahead of you} other{{count} people ahead of you}}'**
+  String answerPlace(int count);
+
+  /// No description provided for @answerBaseBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'The base has too many questions right now. Please ask again in a minute.'**
+  String get answerBaseBusy;
+
+  /// No description provided for @answerBaseOneQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Another question from this phone or hotspot is not finished yet. Please ask again when it is.'**
+  String get answerBaseOneQuestion;
+
+  /// No description provided for @answerStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped before the answer came.'**
+  String get answerStopped;
+
   /// No description provided for @answerSlowPhone.
   ///
   /// In en, this message translates to:

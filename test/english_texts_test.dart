@@ -6,6 +6,7 @@ void main() {
   for (final id in [
     'jp.bousai.core',
     'jp.bousai.recovery',
+    'jp.bousai.snow',
     'jp.outdoor.hiking',
   ]) {
     test('$id: every passage has an English text made at build time', () {

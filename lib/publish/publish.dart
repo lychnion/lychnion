@@ -72,6 +72,19 @@ Map<String, String>? packageMeta(File f) {
   }
 }
 
+/// The places [f] is for, from its meta table (`area`, a JSON list of
+/// codes such as 'JP-28'), each once. Empty when it names none. Anything
+/// that is not such a list or code is left out, as [PackageRecord.area]
+/// does: guides built before had free text there.
+List<String> fileArea(File f) {
+  try {
+    final v = jsonDecode(packageMeta(f)?['area'] ?? '[]');
+    return PackageRecord.areaCodes(v).toSet().toList();
+  } on FormatException {
+    return const [];
+  }
+}
+
 /// Why the app could not use the guide at [path] (it is opened as the
 /// app does to answer), or null when it can. Read in another isolate: a
 /// large guide takes a while.
@@ -282,6 +295,7 @@ Future<PackageRecord> publish(
   final copies = <(File copy, File target)>[];
   try {
     final files = <Map<String, Object?>>[];
+    var area = const <String>[];
     for (final f in req.files) {
       final name = f.uri.pathSegments.last;
       final target = File('${dir.path}/$name');
@@ -296,6 +310,11 @@ Future<PackageRecord> publish(
         if (await guideProblem(copy.path) case final p?) {
           throw PublishError('package', p);
         }
+      }
+      // The places it is for, from the copy that gets signed: a guide, or
+      // a map's sites, as lychnion-data does. Downloads are ranked by it.
+      if (name == '${req.id}.sqlite' || name == '${req.id}.sites.sqlite') {
+        area = fileArea(copy);
       }
       files.add({
         'name': name,
@@ -322,6 +341,7 @@ Future<PackageRecord> publish(
         },
       'licence': req.licence.trim(),
       if (req.notice.isNotEmpty) 'notice': req.notice,
+      if (area.isNotEmpty) 'area': area,
       'files': files,
       'signed': nowStamp(),
     }, await publisher.keyPair());

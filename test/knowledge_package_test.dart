@@ -30,6 +30,32 @@ void main() {
     expect(hits, isNotEmpty);
   });
 
+  test('snow safety lines fire on the right questions', () {
+    final snow = KnowledgePackage.open('assets/packages/jp.bousai.snow.sqlite');
+    List<String> alerts(String q) => [
+      for (final a in snow.alerts)
+        if (a.matches(q)) a.id,
+    ];
+    for (final (q, id) in [
+      ('車が雪で動けなくなったら？', 'snow-car-exhaust'),
+      ('My car is stuck in the snow. What should I do?', 'snow-car-exhaust'),
+      ('停電中に発電機を家の中で使える？', 'generator-never-indoors'),
+      ('Can I run a generator in the garage?', 'generator-never-indoors'),
+      ('雪崩の前兆は？', 'avalanche-sign-stay-away'),
+      ('What are the signs of an avalanche?', 'avalanche-sign-stay-away'),
+    ]) {
+      expect(alerts(q), [id], reason: q);
+    }
+    for (final q in [
+      '水道管が凍ったときは？',
+      '津波が来たらどこへ逃げる？',
+      '山で道に迷った',
+      'How much water do I need for three days?',
+    ]) {
+      expect(alerts(q), isEmpty, reason: q);
+    }
+  });
+
   group('hiking with the core package', () {
     final hiking = KnowledgePackage.open(
       'assets/packages/jp.outdoor.hiking.sqlite',

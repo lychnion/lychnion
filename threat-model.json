@@ -6,7 +6,7 @@
   "scope_subpath": null,
   "description": "Lychnion is an offline safety assistant for Japan. A phone or computer runs a small language model over installed, signed knowledge packages and shows sources and fixed official safety lines. Packages, maps and models come from signed catalogs over the internet, a base computer on the local Wi-Fi, a nearby phone, a USB stick or a headless node. A base also shares signed current facts such as shelter status.",
   "confidence": {
-    "documented": 281,
+    "documented": 282,
     "inferred": 0
   },
   "components": [
@@ -74,6 +74,7 @@
       "entry_points": [
         "base TCP accept",
         "base POST /ask",
+        "base GET /place?ticket=",
         "base POST /ask, GET /info, /facts",
         "base GET /blobs/sha256/<hash>",
         "browser page"
@@ -474,6 +475,15 @@
       "source": "docs/shelter-results.md \"How it works\""
     },
     {
+      "entry_point": "base GET /place?ticket=",
+      "parameter": "ticket (16 to 64 letters, digits, - or _)",
+      "attacker_controllable": "yes",
+      "component": "base-server",
+      "caller_must_enforce": "none — base-request-limits; the reply is only the number of questions ahead, and only to the address that asked the question",
+      "provenance": "documented",
+      "source": "lib/base/base_server.dart `BaseServer` doc comment"
+    },
+    {
       "entry_point": "base POST /ask, GET /info, /facts",
       "parameter": "Host, Origin, Content-Type",
       "attacker_controllable": "yes",
@@ -807,7 +817,7 @@
       "property": "base-request-limits",
       "violation_symptom": "hang, unbounded-allocation",
       "severity_tier": "security",
-      "conditions": "every request has limits: 100 connections in all, 24 from one address, body 8 KiB within 10 s, question 500 characters, 8 live questions, one per address, 30 s idle, 30 s send stall, answers stop when the phone leaves. No single request makes the base hang, crash or allocate without bound. Threshold: a hang or unbounded allocation is a bug; slow under a flood is not (§1.12 `lan-availability`).",
+      "conditions": "every request has limits: 100 connections in all, 24 from one address, body 8 KiB within 10 s, question 500 characters, 24 live questions (8 for a phone that sends no ticket), one per address, at most 10 minutes in the line, 30 s idle, 30 s send stall, answers stop when the phone leaves. No single request makes the base hang, crash or allocate without bound. Threshold: a hang or unbounded allocation is a bug; slow under a flood is not (§1.12 `lan-availability`).",
       "provenance": "documented",
       "source": "docs/shelter-results.md \"How it works\"; lib/base/base_server.dart\n  `BaseServer` doc comment"
     },

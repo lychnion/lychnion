@@ -43,6 +43,13 @@ String answerReadyMessage(GroundedAnswer a) {
 String answerFailedMessage(GroundedAnswer a) =>
     textsFor(a).answerFailedAnnounce;
 
+/// What screen readers say about [a]'s place in a base's line, or that its
+/// turn has come.
+String answerPlaceMessage(GroundedAnswer a) => switch (a.aheadInLine) {
+  final ahead? when ahead > 0 => textsFor(a).answerPlace(ahead),
+  _ => textsFor(a).answerLooking,
+};
+
 /// One question with its safety lines, answer and the sources it cites.
 /// Its texts follow the question's language, not the app's.
 class AnswerCard extends StatelessWidget {
@@ -818,7 +825,11 @@ class _AnswerWaitingState extends State<AnswerWaiting> {
         const SizedBox(width: 10),
         Expanded(
           child: Text(
-            hits.isEmpty ? l.answerLooking : l.answerReading(sources.length),
+            switch (widget.answer.aheadInLine) {
+              final ahead? when ahead > 0 => l.answerPlace(ahead),
+              _ when hits.isEmpty => l.answerLooking,
+              _ => l.answerReading(sources.length),
+            },
             style: theme.textTheme.bodyMedium?.copyWith(
               color: scheme.onSurfaceVariant,
             ),

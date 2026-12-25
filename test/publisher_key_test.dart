@@ -49,7 +49,9 @@ void main() {
   }
 
   Future<PackageRecord> publishOne(String version) => publish(
-    requestFromPackage(packageFile(tmp, 'jp.city.kobe.guide', version))!,
+    requestFromPackage(
+      packageFile(tmp, 'jp.city.kobe.guide', version, area: '["JP-28"]'),
+    )!,
     publisher: me,
     store: desk,
     publisherDir: pubDir,
@@ -133,6 +135,7 @@ void main() {
       // This computer re-signed and keeps its item in use.
       final now = desk.installed(ItemKind.package, 'jp.city.kobe.guide')!;
       expect(now.record.keyId, next.keyId);
+      expect(now.record.area, ['JP-28']); // the places it is for, too
       expect(now.record.files.single.sha256, old.files.single.sha256);
 
       // The phone learns it and accepts records of the new key; the old

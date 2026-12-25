@@ -79,7 +79,8 @@ allow device-to-device traffic. This belongs in the shelter setup guide.
 - **Plain http:** acceptable on a closed local network for the PoC; answers
   could be signed by the shelter later (as planned for facts in Idea 5).
 - **Several phones at once:** answered one after another; E4B needs about
-  1.5 to 3 s per answer, so a queue forms with many users. Not load-tested.
+  1.5 to 3 s per answer, so a queue forms with many users. Load-tested on
+  2026-12-25, see below.
 
 ## Connect by QR code (2026-11-05)
 
@@ -153,3 +154,57 @@ Scanning the codes with a phone camera was tried by hand and worked (the
 links above were opened over USB). Not tested yet: an iPhone as the
 phone, several phones at once, Windows as shelter.
 
+## Many phones at once (2026-12-25)
+
+[#5](https://github.com/lychnion/lychnion/issues/5): 5, 10 and 20 phones ask
+at the same moment, half with the app's `BaseClient`, half with the browser
+page's requests. All ran on one Mac over loopback against the real
+`BaseServer`, so Wi-Fi and real phones are not in these numbers. Repeat it
+with `flutter test tool/eval/base_queue_load.dart`.
+
+**With a model that only waits** (3 s: a fast computer; 10 and 20 s: slower
+notebooks). Seconds until the answer, shortest / middle / longest:
+
+| Per answer | Phones | Before | Now |
+|---|---|---|---|
+| 3 s | 5 | 3 / 9 / 15 | the same |
+| 3 s | 10 | 8 answered, longest 24; 2 refused at once | 3 / 18 / 30 |
+| 3 s | 20 | 8 answered, longest 24; 12 refused at once | 3 / 33 / 60 |
+| 10 s | 5 | 10 / 31 / 51 | 10 / 30 / 50 |
+| 10 s | 10 | 8 answered, longest 81; 2 refused at once | 10 / 60 / 100 |
+| 10 s | 20 | 8 answered, longest 81; 12 refused at once | 10 / 110 / 200 |
+| 20 s | 5 | 21 / 61 / 101 | 20 / 60 / 100 |
+| 20 s | 10 | 5 answered; 2 refused at once, 3 after 101 s | 20 / 120 / 200 |
+| 20 s | 20 | 5 answered; 12 refused at once, 3 after 101 s | 20 / 220 / 400 |
+
+Now everyone was answered in every run, and all but the first were told
+their place.
+
+What a refused phone did before: the browser page said "The base could not
+answer. Please try again."; the app answered with its own model or, without
+one, said that it cannot reach the base, which was not true.
+
+**With real models** (MacBook Pro M4 Max, the desktop app as base, after the
+change, one short question about tsunamis):
+
+| Model | 5 phones | 10 phones | 20 phones |
+|---|---|---|---|
+| Gemma 4 E2B | 3 / 5 / 6 | 1 / 5 / 9 | 1 / 11 / 19 |
+| Gemma 4 E4B | 2 / 6 / 10 | 2 / 12 / 21 | 3 / 42 / 62 |
+
+About 1 s per answer with E2B and 2 to 3 s with E4B. Other programs were
+running on the Mac, and with 20 phones some could not ask for their place
+(all came from one address, which may have 24 connections). An E4B run at a
+busier moment took up to 95 s for 20 phones. A typical notebook PC was not
+measured: the 10 and 20 s rows stand in for it.
+
+**Do browsers wait that long?** WebKit on macOS kept a request without any
+reply open for 400 s. The base also sends the page a space every 30 s, for
+browsers that end silent requests. Not tested on real phones: a locked
+screen (the page and the app sleep then, and lose their place after 100 s)
+and Wi-Fi with 20 devices.
+
+Tried by hand in the app on an Android emulator, with a base on the Mac and
+three other clients: the place counts down, and Stop gives it up.
+
+![Waiting for a base: 3 people ahead of you](images/base-queue-app.png)

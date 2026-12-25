@@ -1839,6 +1839,28 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String answerPlace(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count people ahead of you',
+      one: '1 person ahead of you',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get answerBaseBusy =>
+      'The base has too many questions right now. Please ask again in a minute.';
+
+  @override
+  String get answerBaseOneQuestion =>
+      'Another question from this phone or hotspot is not finished yet. Please ask again when it is.';
+
+  @override
+  String get answerStopped => 'Stopped before the answer came.';
+
+  @override
   String get answerSlowPhone =>
       'On this device an answer can take about a minute.';
 

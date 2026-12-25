@@ -46,7 +46,7 @@
   records and files; the headless node is `packages/lychnion_node`. A *record*
   is the small signed JSON that names a package version and its files by
   SHA-256. *Pinning* a key means the phone remembers it as the base's key.
-- **Draft confidence**: 126 documented / 154 maintainer / 0 inferred / 0 assumption.
+- **Draft confidence**: 128 documented / 154 maintainer / 0 inferred / 0 assumption.
 - **Backtest note**: routed a 41-item corpus in 15 clusters across all 9
   component families and all 8 contract dimensions. 15 items carry a real
   historical outcome: 13 security fixes in the git history and 2 acknowledged
@@ -362,6 +362,7 @@ covered only where they show input.
 | base TCP accept | the network a client comes from | yes | resource-name | none — `lan-only-exposure` | *(maintainer, 2026-11)* |
 | base `POST /ask` | body (≤8 KiB, ≤10 s), `question` (≤500 characters) | yes | data, size | none — `base-request-limits` | *(documented, docs/shelter-results.md "How it works")* |
 | base `POST /ask` | `nonce` | yes | data | none — `base-answer-signature` | *(documented, docs/shelter-results.md "How it works")* |
+| base `GET /place?ticket=` | `ticket` (16 to 64 letters, digits, `-` or `_`) | yes | data | none — `base-request-limits`; the reply is only the number of questions ahead, and only to the address that asked the question | *(documented, lib/base/base_server.dart `BaseServer` doc comment)* |
 | base `POST /ask`, `GET /info`, `/facts` | `Host`, `Origin`, `Content-Type` | yes, also from a web page | data | keep bases offline (§1.12 `cross-site-requests`) | *(maintainer, 2026-11)* |
 | base `GET /blobs/sha256/<hash>` | path, `Range` | yes | resource-name, size | none — `blob-serving-by-hash` | *(documented, CHANGELOG.md "Security")* |
 | browser page | `/web.json` and `/ask` text | the operator, answers, or a Wi-Fi attacker | data | none — `browser-page-text-only` | *(documented, docs/shelter-results.md "Sharing switch and browser page (2026-11-18)")* |
@@ -611,7 +612,7 @@ plus phones that also use the internet when they can.
   matching question: a question about the app goes to the app help (without
   safety lines) only when no hazard matches, also when it has an app word
   such as 「ベース」 or "offline" in it
-  (`lib/knowledge/grounded_answer.dart:256`). A base answers with its own
+  (`lib/knowledge/grounded_answer.dart:313`). A base answers with its own
   build, and the phone shows the lines the base sent
   (`base-answer-signature`).
   *(maintainer, 2026-11)*
@@ -637,10 +638,10 @@ plus phones that also use the internet when they can.
   answer from a previous base is ignored. An answer from a base without a
   pinned key, or an unsigned one, carries a note saying so. *Violation symptom*:
   integrity-bypass. *Tier*: security-critical. *Voided by*: no pinned key
-  (`lib/base/base_client.dart:96`); for a QR code without `s=1`, the first
-  answers before the base has signed (`lib/base/base_checks.dart:78`);
-  pinning another key (`lib/app/settings.dart:129`); a base without a signer
-  (`lib/base/base_server.dart:759`). *(documented, docs/shelter-results.md
+  (`lib/base/base_client.dart:157`); for a QR code without `s=1`, the first
+  answers before the base has signed (`lib/base/base_checks.dart:123`);
+  pinning another key (`lib/app/settings.dart:160`); a base without a signer
+  (`lib/base/base_server.dart:878`). *(documented, docs/shelter-results.md
   "How it works")*
 - **`fact-verification`** (`facts`): an official or sensor fact shows as
   verified only with a signature from a trusted key; others count as
@@ -677,14 +678,15 @@ plus phones that also use the internet when they can.
   one far ahead accepts old ones. *(maintainer, 2026-11)*
 - **`base-request-limits`** (`base-server`): every request has limits:
   100 connections in all, 24 from one address, body 8 KiB within 10 s,
-  question 500 characters, 8 live questions, one per address, 30 s idle,
+  question 500 characters, 24 live questions (8 for a phone that sends no
+  ticket), one per address, at most 10 minutes in the line, 30 s idle,
   30 s send stall, answers stop when the phone leaves. No
   single request makes the base hang, crash or allocate without bound.
   Threshold: a hang or unbounded allocation is a bug; slow under a flood is
   not (§1.12 `lan-availability`). *Violation symptom*: hang,
   unbounded-allocation. *Tier*: security-critical. *Voided by*: nothing at
   run time; the limits are constructor defaults
-  (`lib/base/base_server.dart:59`) with no setting. Search:
+  (`lib/base/base_server.dart:62`) with no setting. Search:
   `grep -rn 'maxQuestions\|maxConnections' lib` — hits only in
   `lib/base/base_server.dart`, and no setting reads them. *(documented,
   docs/shelter-results.md "How it works"; lib/base/base_server.dart
@@ -698,7 +700,7 @@ plus phones that also use the internet when they can.
   *Violation symptom*: unbounded-allocation, crash, hang.
   *Tier*: security-critical. *Voided by*: nothing.
   Caps are constants or constructor defaults
-  (`lib/base/base_client.dart:31`,
+  (`lib/base/base_client.dart:57`,
   `packages/lychnion_fetch/lib/src/catalog_fetch.dart:17`). Search:
   `grep -rn 'maxBodyBytes\|maxCatalogBytes\|maxFacts\|maxPerSource\|maxStatements' lib packages`
   — no setting or dev flag sets them. A `keys` entry that is not a flat
@@ -723,7 +725,7 @@ plus phones that also use the internet when they can.
   node folder; no request part becomes a path. *Violation symptom*: info-leak.
   *Tier*: security-critical. *Voided by*: node `serve` on a folder it did not
   pull follows symlinks (§1.6, unsupported). The blob routes match
-  `lib/base/base_server.dart:672` and
+  `lib/base/base_server.dart:791` and
   `packages/lychnion_node/lib/src/server.dart:61`. *(documented,
   CHANGELOG.md "Security")*
 - **`browser-page-text-only`** (`base-server`): the browser page shows all
@@ -964,6 +966,9 @@ data (`freshness`); **flooding** a base from the Wi-Fi (`lan-availability`);
   folded in.
 - Rotation or revocation of base keys (changes `key-revocation`).
 - Publishers allowed to ship models or safety lines.
+- Restricted or encrypted package types, or any package record format
+  other than 1 (docs/distribution.md, "Which items may be passed on";
+  lychnion/lychnion#122).
 - Lychnion's built-in key limited to `keys`, `keys` granted to other keys,
   or more than one signature required for a scope (changes
   `signed-install-only` and `key-statement-verification`;
