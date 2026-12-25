@@ -75,9 +75,9 @@ here should be relied on alone in an emergency. Source only; build it as
   can follow its catalog. The desktop app can make its own key and
   publish.
 - **Which items may be passed on.** Every format 1 package record is free
-  to share. Restricted items, if they ever come, use a new record format,
-  which older apps skip. Emergency packages and safety lines are never
-  restricted
+  to share. Restricted items (paid, encrypted or not to be passed on), if
+  they ever come, use a new record format, which older apps skip. Emergency
+  packages and safety lines are never restricted
   ([docs/distribution.md](docs/distribution.md#which-items-may-be-passed-on),
   #122).
 - **Back up, replace and revoke a publisher key** (desktop,
