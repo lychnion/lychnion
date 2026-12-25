@@ -49,7 +49,7 @@ key.
 | 1 | **Check the report.** Look at the guide or link on a test device, compare it with the official source, note the publisher name, key code and full link | Shows whether it is wrong, fake or a misunderstanding | |
 | 2 | **Tell the place.** Shelter or city staff take the poster down, and remove the publisher on the base's computer | Stops new scans, and new answers from that base | Phones that added the publisher keep it |
 | 3 | **Contact the publisher**, with contact details from its official website, never from the link. Ask for a corrected version, or for "Revoke the key" if the key was stolen | A new version replaces the old one. A revocation makes phones that learn of it stop using everything that key signed | Only the publisher can do either. A revocation also stops its good guides, until the user adds the new link: hand out the new QR code at the same time |
-| 4 | **Warn in public**, in a GitHub issue and then on [lychnion.com/warnings](https://lychnion.com/warnings/) ([how to add one](https://github.com/lychnion/lychnion.github.io#warnings-about-publishers)): name, key code, full key, what is wrong, how to remove it | Reaches people who read it there | The page reaches only people who open it. The app cannot show such a warning (lychnion/lychnion#187) |
+| 4 | **Warn in public**, in a GitHub issue and then on [lychnion.com/warnings](https://lychnion.com/warnings/) ([how to add or withdraw one](https://github.com/lychnion/lychnion.github.io#warnings-about-publishers)): name, key code, full key, what is wrong, how to remove it | Reaches people who read it there | The page reaches only people who open it. The app cannot show such a warning (lychnion/lychnion#187) |
 | 5 | **Ask the host** (GitHub, a web host) to take the files down | Stops downloads from there | Copies elsewhere still work |
 | 6 | **Withdraw the attestation**, if there is one ([attestations.md](attestations.md)) | The app shows "Lychnion took back its check" in red | Only a label: the guides stay and are still used in answers. A publisher that never had an attestation cannot be marked at all |
 
@@ -107,15 +107,16 @@ A carrier can hold news back. Phones then show only that their news is old
 - **Private record**, as a draft security advisory on GitHub: when the
   report came, what was checked, the publisher name and key, the signed
   record and its hash, each decision with its reason, and times in JST.
-  Keep names of people out of it: write "reporter A", and leave the name in
-  the email. We have not tested whether GitHub really removes old text from
-  a draft. A name that is in the record anyway is deleted 90 days after the
-  case is closed.
+  Do not write people's names in it: write "reporter A". If a name is there
+  anyway, delete it 90 days after the case is closed at the latest. We have
+  not tested whether GitHub really removes old text from a draft.
+  A report sent through GitHub's private reporting shows the reporter's
+  account. Keep the record of the case in a separate draft.
 - **Public summary**, in the public issue (the report, or the warning from
   step 4), once the case is closed and
   if users were affected. No personal data.
 - **A public report that holds personal data:** save what is needed in the
-  private record, then delete the issue. Editing alone is not enough,
+  private record, without names, then delete the issue. Editing alone is not enough,
   because GitHub keeps the old text. Emails already sent cannot be called
   back. Only an owner of the GitHub organisation can delete issues, so a
   stand-in would need that right.
