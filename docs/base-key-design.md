@@ -15,7 +15,8 @@ by itself.
   ends 30 days after the code was compared.
 - **Step 2, base computers:** key backup with a passphrase, "Make a new key",
   and a signed revocation that other bases pass on.
-- **Not planned:** a replacement signed by the old key.
+- **Not planned:** a replacement signed by the old key. The honest use, a new
+  computer, needs only the backup.
 
 ## Today
 
@@ -24,14 +25,15 @@ by itself.
   takes facts it signed from **any** base. Over plain http, anyone on the
   Wi-Fi can slip them in. The newest official fact wins. So trusting the new
   base is not enough: the old key must go.
-- "Stop trusting" and "Disconnect" are separate buttons, and the notices stay
-  as unconfirmed. One fact lasts at most 3 days, but a thief can sign more.
+- "Stop trusting" and "Disconnect" are separate buttons. Only the first makes
+  the notices unconfirmed; none are deleted. One fact lasts at most 3 days,
+  but a thief can sign more.
 
 ## The cases
 
 | Case | Shelter staff | Phone user |
 | --- | --- | --- |
-| **Lost or stolen** | Set up another computer. Change the Wi-Fi password. Put up a notice: "Remove the old base", with the new code (and the old one, if known). Step 2: load the old key's revocation on the new base | Removes the old base, scans the new QR code, compares. Step 2: the old key goes by itself on phones that connect to a base with the revocation |
+| **Lost or stolen** | Set up another computer. Change the Wi-Fi password. Put up a notice: remove the old base (its code, if known), and compare the new code with the new base's screen. Step 2: load the old key's revocation on the new base | Removes the old base, scans the new QR code, compares. Step 2: the old key goes by itself on phones that connect to a base with the revocation |
 | **Reinstalled**, key gone | Step 1: the same, without the password. Step 2: restore the backup | Step 1: the same. Step 2: nothing |
 | **Replaced on purpose** | Step 1: the same. Step 2: restore the backup on the new computer, erase the old one | Step 1: the same. Step 2: scans again if the address changed (#43) |
 | **Key leaked**, computer still there | Step 1: use another computer. Step 2: "Make a new key", which revokes the old one | As for lost or stolen |
@@ -54,11 +56,15 @@ on a Wi-Fi where the thief can reach them.
    unconfirmed and answers as unchecked; the base stays in the list, marked
    "ended". Being connected does not extend trust, or a thief's base could
    keep itself trusted.
-   - **Renewing** means scanning the QR code and comparing again, as the
-     first time. The reminder, 3 days before, has no "same code" button: a
-     tap at home would renew a stolen key.
-   - **Clock:** the app keeps the latest time it has seen and counts from
-     that. A comparison date in the future counts as ended.
+   - **Renewing** means opening the "With the app" QR code and comparing
+     again, as the first time. Such a scan does nothing today while the key
+     is trusted; it will ask. Neither the reminder, 3 days before, nor
+     Settings offers to compare without a scan: a tap at home would renew a
+     stolen key.
+   - **Clock:** for each base the app keeps the latest time it has seen since
+     the comparison, and counts to that. Comparing again starts it anew, so
+     one wrong clock does not block a base for good. A comparison date in the
+     future counts as ended.
    - Bases trusted before the update get 30 days from the update.
 3. **The list shows when each code was compared**, because an old and a new
    base often have the same name. After a new base is trusted, the phone says
@@ -74,14 +80,12 @@ on a Wi-Fi where the thief can reach them.
   restoring replaces that one, after asking.
 - **Revocation:** signed by the key it revokes, ready-made in the backup,
   usable without the passphrase. Staff load it on any base, which passes it
-  on. Phones then remove the base as in step 1 and never trust that key
-  again. Anyone can make revocations for keys of their own, so phones always
-  keep those for keys they know and only a limited number of others.
+  on. Phones then remove the base as in step 1 and never connect to or trust
+  that key again. Anyone can make revocations for keys of their own, so
+  phones always keep those for keys they trust, are connected to or removed
+  (they remember these from step 2 on), and only a limited number of others.
 - **"Make a new key":** staff enter the current notices again. Signing them
   again automatically could include a thief's.
-
-A replacement signed by the old key would let a thief move phones to a key of
-their own. The honest use, a new computer, needs only the backup.
 
 ## What this does not protect against
 
@@ -92,8 +96,13 @@ one. But:
 - **Before that, a thief's facts and answers look genuine**, and staff cannot
   reach phones that are elsewhere.
 - **A thief who shows the stolen base in person** has the right code: people
-  can trust or renew it. Only a revocation that arrived first, or the staff's
-  notice, prevents that.
+  can trust or renew it, also after they removed it. Only a revocation that
+  arrived first, or the staff's notice, prevents that.
+- **A link instead of a scan:** the app cannot tell a link on a web page from
+  the QR code. Someone who ticks "same code" without looking at the base's
+  screen renews the key. This is so today for the first comparison too.
+- **Removed notices can come back** from a base or the Wi-Fi, but only as
+  unconfirmed.
 - **A key copied without anyone noticing** stays good. Comparing renews it.
 - **Revocations can be held back** by someone on the Wi-Fi. A phone that
   never knew the old key can miss one too, if someone floods the limit.
@@ -120,8 +129,9 @@ one. But:
 
 - **Tests, step 1:** removal disconnects, deletes only that key's facts, and
   survives a stop halfway or a pull at the same moment; trust ends on day 30,
-  also while the app is open and with a wrong clock; only a comparison
-  renews; the device's own key never ends; older files load. **Step 2:**
+  also while the app is open and with a wrong clock; only a scan
+  with a comparison renews, never Settings; renewing works after the clock
+  jumped ahead and was corrected; the device's own key never ends; older files load. **Step 2:**
   wrong passphrase or type, forged and flooded revocations, older apps.
 - **Texts, step 1** (drafts):
 
@@ -129,9 +139,10 @@ one. But:
   | --- | --- |
   | Remove this base | このベースを削除 |
   | This phone stops trusting the base and deletes its notices. | このベースの信頼をやめ、受け取ったお知らせを削除します。 |
-  | Code compared on {date} | {date}にコードを確認 |
-  | After {date}, this base's notices show as unconfirmed. To keep trusting it, scan the QR code on its screen and compare the code. | {date}を過ぎると、このベースのお知らせは「未確認」と表示されます。引き続き信頼するには、ベースの画面の QR コードを読み取り、コードを見比べてください。 |
-  | You also trust other bases. If the staff say one was replaced or lost, remove it. | ほかにも信頼しているベースがあります。交換や紛失についてスタッフから案内があったら、そのベースを削除してください。 |
+  | Code compared on {date} | {date}にコードを見比べました |
+  | Trust ended. Scan the QR code on its screen again. | 信頼の期限が切れました。ベースの画面の QR コードをもう一度読み取ってください。 |
+  | After {date}, this base's notices show as unconfirmed. To keep trusting it, scan the "With the app" QR code on its screen and compare the code. | {date}を過ぎると、このベースのお知らせは「未確認」と表示されます。引き続き信頼するには、ベースの画面で「アプリで」の QR コードを読み取り、コードを見比べてください。 |
+  | You also trust other bases. If the staff say one was replaced, lost or stolen, remove it. | ほかにも信頼しているベースがあります。交換・紛失・盗難についてスタッフから案内があったら、そのベースを削除してください。 |
 
 - **Help, both languages:** `05-base.md`, with a new part "The base computer
   was lost or stolen"; `10-base-sheet.md` and its PDF, with a line for the
