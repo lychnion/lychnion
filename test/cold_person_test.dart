@@ -223,11 +223,63 @@ void main() {
       );
     });
 
-    test('a line that tells to warm keeps the pages', () {
+    test('words for a very hot day', () {
+      for (final q in [
+        '炎天下で震えている',
+        '猛暑の中で震えている',
+        '母がぐったり 今日36度',
+        '今日は３８度、父が震えている',
+        '外は37度、寒いと言って震えている',
+        '気温40度の中で震える',
+        '室温が35℃で震えている',
+        'It is 38 outside, she is shivering',
+        'he collapsed on a 37c day',
+        '40 degrees today, she is shivering',
+        "It's 100 degrees today, he is shivering",
+        'It was 104°F outside, he is shivering',
+        'She is burning up but shivering',
+        'It is a hot day, he shivers',
+      ]) {
+        expect(saysHot([q]), isTrue, reason: q);
+      }
+      for (final q in [
+        '今日は34度、震えている',
+        '外はマイナス35度、震えている',
+        '40度のお湯に入れる？震えている',
+        'It is -38 outside, she is shivering',
+        'It is −40 degrees outside, he is shivering',
+        'minus 40 outside, he is shivering',
+        'It is 30 outside, she is shivering',
+        'we walked 40 km today and she shivers',
+        'he drank 100 ml today and shivers',
+        'we are burning up the last of the firewood, grandpa shivers',
+        'she sat in the sun to warm up',
+        // Hot, but the person is cold, or it asks about hypothermia.
+        '猛暑の日に雪渓で倒れて震えている',
+        '外は37度、川に落ちて震えている',
+        'It is 38 outside, can he have hypothermia?',
+      ]) {
+        expect(saysHot([q]), isFalse, reason: q);
+      }
+      expect(coldQuestions.where((q) => saysHot([q])), isEmpty);
+    });
+
+    test('the same words hide the line that tells to warm', () {
       final wrapUp = Alert(warmingLines.single, all.alerts.first.source, 't');
-      const q = '暑い日に夕立でずぶ濡れになり震えている';
-      expect(aboutHotPerson([q], const []), isTrue);
-      expect(aboutHotPerson([q], [wrapUp]), isFalse);
+      final other = Alert('x', all.alerts.first.source, 't');
+      List<Alert> shown(List<String> asked) =>
+          linesWithoutHarm([wrapUp, other], asked);
+      for (final q in [
+        'It is 38 outside, she is shivering',
+        '炎天下で震えている',
+        '暑い日に夕立でずぶ濡れになり震えている',
+      ]) {
+        expect(shown([q]), [other], reason: q);
+        expect(shown(['x', q]), [other], reason: 'translated: $q');
+      }
+      for (final q in ['ずぶ濡れで震えている', 'minus 38 outside, shivering']) {
+        expect(shown([q]), [wrapUp, other], reason: q);
+      }
     });
 
     test('other pages take their places', () async {

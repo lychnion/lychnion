@@ -131,13 +131,15 @@ final _notToWarm = RegExp(
 ///
 /// - No [coolingLines] for a person who is cold.
 /// - No [warmingLines] when a cooling line shows (never both), when the
-///   question names heat illness, or has a word of [_notToWarm].
+///   question names heat illness, says it is very hot ([saysHot]), or has a
+///   word of [_notToWarm].
 List<Alert> linesWithoutHarm(List<Alert> matched, List<String> questionTexts) {
   final cold = aboutColdPerson(questionTexts);
   final cooling = !cold && matched.any((l) => coolingLines.contains(l.id));
   final noWarming =
       cooling ||
       namesHeatIllness(questionTexts) ||
+      saysHot(questionTexts) ||
       questionTexts.any(_notToWarm.hasMatch);
   return gasLinesFirst([
     for (final l in matched)
@@ -170,32 +172,50 @@ final _coldIllness = RegExp(
 /// Whether the question is about someone who may be too hot, so that warming
 /// them could harm. [lines] are the safety lines the answer shows.
 ///
-/// It names heat illness, shows a line that tells to cool, or says it is very
-/// hot around the person. Not when the person is cold ([aboutColdPerson]),
-/// fell into water, when a line that tells to warm them shows, or when the
-/// question names hypothermia or frostbite: "heat stroke or hypothermia?"
-/// needs the pages on both.
+/// It names heat illness, shows a line that tells to cool, or [saysHot]. Not
+/// when the person is cold ([aboutColdPerson]), or when the question names
+/// hypothermia or frostbite: "heat stroke or hypothermia?" needs the pages on
+/// both.
+bool aboutHotPerson(List<String> questionTexts, List<Alert> lines) =>
+    !_plain(questionTexts).any(_coldIllness.hasMatch) &&
+    !aboutColdPerson(questionTexts) &&
+    (namesHeatIllness(questionTexts) ||
+        lines.any((l) => coolingLines.contains(l.id)) ||
+        saysHot(questionTexts));
+
+/// Whether the question says it is very hot around the person, or that they
+/// are "burning up". Not when the person is cold ([aboutColdPerson]) or fell
+/// into water, or when it names hypothermia or frostbite.
 ///
-/// Known: someone soaked by rain on a hot day counts as too hot.
-bool aboutHotPerson(List<String> questionTexts, List<Alert> lines) {
-  final texts = _plain(questionTexts);
-  if (texts.any(_coldIllness.hasMatch) ||
-      lines.any((l) => warmingLines.contains(l.id)) ||
-      aboutColdPerson(questionTexts)) {
-    return false;
-  }
-  return namesHeatIllness(questionTexts) ||
-      lines.any((l) => coolingLines.contains(l.id)) ||
-      texts.any(_hotDay.hasMatch) && !texts.any(_intoWater.hasMatch);
+/// Known: someone soaked by rain on a hot day counts as hot, and so does
+/// "38 degrees outside" meant in Fahrenheit, which is cold.
+bool saysHot(List<String> questionTexts) {
+  final texts = [
+    for (final t in _plain(questionTexts))
+      t.replaceAllMapped(
+        RegExp('[０-９]'),
+        (m) => String.fromCharCode(m[0]!.codeUnitAt(0) - 0xFEE0),
+      ),
+  ];
+  return texts.any(_hotDay.hasMatch) &&
+      !texts.any(_intoWater.hasMatch) &&
+      !texts.any(_coldIllness.hasMatch) &&
+      !aboutColdPerson(questionTexts);
 }
 
 /// It is very hot around the person. Those words of [_hotAround] that nobody
 /// uses for warming a cold person: not the sun (「日なたで温める」, "sit in
-/// the sun to warm up"), nor summer (soaked by rain on a mountain).
+/// the sun to warm up"), nor summer (soaked by rain on a mountain). And
+/// temperatures of the day, but not below zero.
 final _hotDay = RegExp(
   '炎天下|猛暑|暑さ(で|対策|と|や|、|に|への)|暑い日|暑い中|'
+  '(今日|外|気温|室温)[はがも]?(3[5-9]|4[0-2])(度|℃)|'
   r'\b(hot (day|weather|sun)|(in|from|by) (the|this) heat(?! of)|'
-  r'heat ?wave)\b',
+  r'heat ?wave|burning up(?! (the|our|all)\b))\b|'
+  r'(?<![-−–.]|\b(minus|negative) )\b('
+  r'(3[5-9]|4[0-2]) ?(°|degrees?|c|celsius)* ?|'
+  r'(9[5-9]|1[01][0-9]) ?(°|degrees?|f|fahrenheit)+ ?'
+  r')(outside|day|today)\b',
   caseSensitive: false,
 );
 
