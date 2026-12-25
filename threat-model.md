@@ -627,6 +627,8 @@ plus phones that also use the internet when they can.
   tsunami, the line that tells to leave the coast shows too, although its
   own words do not match; a line on people buried by an avalanche stands
   above the ones on calling 119 and on warming;
+  the line that tells someone who is lost
+  to walk back stands below the one on warming;
   a line in a guide's `guarded_alerts` is
   left out without a log entry when the app has no rule for its id.
   *Violation symptom*: x-missing-or-forged-safety-line. *Tier*:
