@@ -54,7 +54,10 @@ void main() {
     String id,
     SimpleKeyPair by,
   ) async {
-    final bytes = utf8.encode(id);
+    // A bundled id gets a real guide: a file that cannot be opened is not
+    // used either.
+    final real = File('assets/packages/$id.sqlite');
+    final bytes = real.existsSync() ? real.readAsBytesSync() : utf8.encode(id);
     final r = await PackageRecord.sign({
       'format': 1,
       'id': id,

@@ -21,8 +21,9 @@ How to use downloads, publishers and catalogs in the app:
 
 A download from the catalog replaces a bundled copy, unless the bundled
 copy is newer: after an app update its guides count at once, also without
-a network. The older download stays on disk, and Downloads says that it is
-not used. To refresh the bundled files, copy the built files from a
+a network. The bundled copy is also used when the download cannot be opened
+(damaged on disk, or in a later format than the app reads). The download
+stays on disk, and Downloads says that it is not used. To refresh the bundled files, copy the built files from a
 `lychnion-data` checkout.
 
 To compare answers with the model alone, without any package, run with

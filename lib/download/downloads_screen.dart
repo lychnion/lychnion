@@ -707,6 +707,12 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
                               color: theme.colorScheme.error,
                             ),
                           ),
+                          DownloadNotUsed.unreadable => Text(
+                            l.downloadsNotUsedUnreadable,
+                            style: small?.copyWith(
+                              color: theme.colorScheme.error,
+                            ),
+                          ),
                           // Nothing is wrong: the app brought a newer one.
                           DownloadNotUsed.older => Text(
                             l.downloadsNotUsedOlder,
@@ -806,8 +812,9 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
   final _open = <String>{};
 
   /// Why Lychnion's installed download of a bundled package is not used
-  /// (#125, or older than the bundled one), by record and trusted keys;
-  /// null for other items.
+  /// (#125, older than the bundled one, or it cannot be opened), by record,
+  /// file time (the same version downloaded again) and trusted keys; null
+  /// for other items.
   final _notUsed = <String, Future<DownloadNotUsed?>>{};
   Future<DownloadNotUsed?>? _notUsedOf(CatalogItem item, ItemState s) {
     if (item.kind != ItemKind.package ||
@@ -818,7 +825,8 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
     final i = m.store.installed(ItemKind.package, item.id);
     if (i == null) return null;
     final key =
-        '${item.id} ${i.record.signature} ${identityHashCode(m.store.trust)}';
+        '${item.id} ${i.record.signature} ${m.store.installedAt(i)} '
+        '${identityHashCode(m.store.trust)}';
     return _notUsed[key] ??= m.store.bundledDownloadNotUsed(item.id);
   }
 
