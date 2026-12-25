@@ -1,6 +1,8 @@
 // Trusting a base's notices in person (lychnion/lychnion#63): a link only
 // connects, the user compares the key's code to trust its notices, and
 // trusted bases are listed in Settings, where they can be removed.
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lychnion/app/settings.dart';
 import 'package:lychnion/app/text_delegates.dart';
@@ -331,5 +333,22 @@ void main() {
     await t.tap(find.text('Settings'));
     await t.pumpAndSettle();
     expect(opened, 1);
+
+    // Not again on top of Settings.
+    await t.tap(find.text('show'));
+    await t.pumpAndSettle();
+    unawaited(
+      Navigator.of(t.element(find.text('show'))).push(
+        MaterialPageRoute<void>(
+          settings: const RouteSettings(name: settingsRoute),
+          builder: (_) => const Scaffold(body: Text('page')),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    await t.tap(find.text('Settings'));
+    await t.pumpAndSettle();
+    expect(opened, 1);
+    expect(find.text('page'), findsOneWidget);
   });
 }

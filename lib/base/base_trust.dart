@@ -151,6 +151,9 @@ String? baseTrustReminder(
   return end == null ? null : l.baseTrustEndsSoon(key.name, _day(context, end));
 }
 
+/// Name of the Settings page's route.
+const settingsRoute = 'settings';
+
 /// Shows [text] about the trusted bases, with a button to Settings, where
 /// they are listed. Goes away by itself, and does not open Settings on top
 /// of Settings.
@@ -162,14 +165,19 @@ void showBaseNotice(
   SnackBar(
     content: Text(text),
     duration: const Duration(seconds: 15),
-    // With an action it would stay until tapped.
-    persist: false,
+    // With an action it would stay until tapped; that is only wanted with
+    // a screen reader, where 15 seconds are short.
+    persist: MediaQuery.accessibleNavigationOf(context),
     showCloseIcon: true,
     action: SnackBarAction(
       label: context.l10n.settings,
       onPressed: () {
-        Navigator.of(context).popUntil((r) => r.isFirst);
-        onSettings();
+        Route<void>? top;
+        Navigator.of(context).popUntil((r) {
+          top = r;
+          return true; // Only looks: closes nothing.
+        });
+        if (top?.settings.name != settingsRoute) onSettings();
       },
     ),
   ),
@@ -231,7 +239,8 @@ class TrustedBasesList extends StatelessWidget {
       await removeBase(key, facts: facts, settings: settings);
     } on Object catch (e) {
       debugPrint('base not removed: $e');
-      if (!context.mounted) return;
+      // Only its notices are left on disk: unconfirmed at the next start.
+      if (!context.mounted || !(facts.trust?.holds(key.id) ?? false)) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(context.l10n.baseRemoveFailed(key.name))),
       );

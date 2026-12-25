@@ -335,6 +335,7 @@ class _AppShellState extends State<AppShell> with _IncomingLinks {
   @override
   void _openSettings() => Navigator.of(context).push(
     MaterialPageRoute<void>(
+      settings: const RouteSettings(name: settingsRoute),
       builder: (context) => SettingsScreen(
         settings: widget.settings,
         downloads: _downloads,

@@ -650,7 +650,7 @@ plus phones that also use the internet when they can.
   characters, so a signature never fits a different split of the fields
   *(maintainer, 2026-11)*. *Violation symptom*: integrity-bypass.
   *Tier*: security-critical. *Voided by*: `DEMO_FACTS` signs made-up facts
-  (`lib/app/app_shell.dart:186`). *(documented, docs/facts-results.md
+  (`lib/app/app_shell.dart:271`). *(documented, docs/facts-results.md
   "Signed facts (2026-11-05)")*
 - **`unverified-facts-not-acted-on`** (`facts`): only verified facts change
   the suggested evacuation site or walking route: a shelter is avoided, a
