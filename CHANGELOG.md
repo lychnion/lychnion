@@ -112,6 +112,12 @@ here should be relied on alone in an emergency. Source only; build it as
   ([services/report](services/report/README.md)) that emails them and
   stores nothing. Settings links to the
   [privacy policy](https://lychnion.com/privacy/).
+- **Reporting harmful content.** The help says how to remove a publisher,
+  how to stop using a base, and how to report a harmful publisher, guide
+  or QR code: with a public form in Japanese and English, or by email.
+  Warnings are on [lychnion.com/warnings](https://lychnion.com/warnings/),
+  not in the app. What happens after a report:
+  [docs/abuse-response.md](docs/abuse-response.md) (#124).
 - **Settings and About:** language, region, mobile data, sharing on the
   local network, app and data versions.
 - Signed Android release builds (`tool/build_release.sh`).

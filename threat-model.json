@@ -6,7 +6,7 @@
   "scope_subpath": null,
   "description": "Lychnion is an offline safety assistant for Japan. A phone or computer runs a small language model over installed, signed knowledge packages and shows sources and fixed official safety lines. Packages, maps and models come from signed catalogs over the internet, a base computer on the local Wi-Fi, a nearby phone, a USB stick or a headless node. A base also shares signed current facts such as shelter status.",
   "confidence": {
-    "documented": 282,
+    "documented": 286,
     "inferred": 0
   },
   "components": [
@@ -1124,12 +1124,14 @@
     "Add only publishers you know.",
     "When the app asks, compare the key's code with the one on the body's official website before ticking it.",
     "Follow official warnings first.",
+    "Remove a harmful publisher, and report it.",
     "Run the base on a Wi-Fi you control; treat it as readable by everyone on it.",
     "Keep the base offline while serving, or accept cross-site requests.",
     "Save a passphrase backup of the key and keep it offline; restore only the newest backup; keep backups of replaced keys as safe as the newest one.",
     "Check each --publisher key out of band, use a reverse proxy on the internet, pull a USB stick instead of serving it.",
     "Build releases without --dart-define dev flags.",
-    "Give every recipient the source, also for a base."
+    "Give every recipient the source, also for a base.",
+    "Handle reports of harmful content by docs/abuse-response.md, and check a report before warning about a publisher."
   ],
   "known_misuse": [
     {
@@ -1139,7 +1141,7 @@
     },
     {
       "pattern": "adding a publisher from an unknown link",
-      "why_unsafe": "**Adding a publisher from an unknown link.** The dialog says whether Lychnion checked the publisher, but \"not checked\" looks harmless, and the publisher's guides then appear as answers with its name. Add only publishers you know.",
+      "why_unsafe": "**Adding a publisher from an unknown link.** The dialog says whether Lychnion checked the publisher, but \"not checked\" looks harmless, and the publisher's guides then appear as answers with its name. Add only publishers you know. Lychnion can warn on its website, but not in the app, and cannot remove the publisher from a phone.",
       "instead": "add only publishers you know"
     },
     {
@@ -1149,7 +1151,7 @@
     },
     {
       "pattern": "reading \"Checked by Lychnion\" as \"its guides are right\"",
-      "why_unsafe": "**Reading \"Checked by Lychnion\" as \"its guides are right\".** An attestation says whose key it is, not that the content is checked.",
+      "why_unsafe": "**Reading \"Checked by Lychnion\" as \"its guides are right\".** An attestation says whose key it is, not that the content is checked. If the content is harmful, Lychnion can withdraw the attestation, but the guides stay and are still used in answers.",
       "instead": "read an attestation as whose key it is, not as a check of the content"
     },
     {
