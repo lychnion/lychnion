@@ -3,6 +3,7 @@ import 'package:lychnion/knowledge/hybrid_retriever.dart';
 import 'package:lychnion/knowledge/knowledge_package.dart';
 import 'package:lychnion/knowledge/retriever.dart';
 import 'package:lychnion/llm/local_embedder.dart';
+import 'package:lychnion/llm/local_llm.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/fake_llm.dart';
@@ -37,6 +38,136 @@ void main() {
   test('language of the question', () {
     expect(questionLanguage('津波は一回だけですか？'), 'ja');
     expect(questionLanguage('Is a tsunami only one wave?'), 'en');
+  });
+
+  group('a prompt too long for the model', () {
+    const q = '海の近くで強い揺れを感じました。津波警報を待ちますか？';
+
+    Future<(GroundedAnswer, FakeLlm)> ask(int? maxPrompt) async {
+      final llm = FakeLlm(['津波は何度も来ます [1]。'], maxPrompt);
+      final a = GroundedAnswer(q, lang: 'ja');
+      await GroundedAnswerer(llm, pkg).answer(a, () {});
+      return (a, llm);
+    }
+
+    test('is asked again with one passage fewer, until it fits', () async {
+      final (all, llm) = await ask(null);
+      final full = llm.prompt!.length;
+      expect(all.hits.length, greaterThan(2));
+      final (one, _) = await ask(full - 1);
+      expect(one.hits, hasLength(all.hits.length - 1));
+      final (two, again) = await ask(full - all.hits.last.passage.text.length);
+      expect(two.hits.length, lessThan(all.hits.length));
+      expect(again.instructions, hasLength(again.prompts.length));
+      for (final h in two.hits) {
+        expect(again.prompt, contains(h.passage.text));
+      }
+      for (final h in all.hits) {
+        if (two.hits.any((t) => t.passage.id == h.passage.id)) continue;
+        expect(again.prompt, isNot(contains(h.passage.text)));
+      }
+      expect(two.isGrounded, isTrue);
+    });
+
+    group('drops', () {
+      // Four passages of about the same length.
+      final byLength = [...pkg.passages]
+        ..sort((a, b) => a.text.length.compareTo(b.text.length));
+      final alike = byLength.sublist(byLength.length ~/ 2).take(4).toList();
+      List<Hit> hits(List<double> scores) => [
+        for (final (i, s) in scores.indexed) Hit(alike[i], s),
+      ];
+      List<int> left(List<Hit>? less) => [
+        for (final h in less!) alike.indexOf(h.passage),
+      ];
+
+      test('the lowest score, wherever it stands', () {
+        // The last one can be the best match (see arrange).
+        expect(left(GroundedAnswerer.fewer(hits([2, 1, 3, 9]))), [0, 2, 3]);
+      });
+
+      test('the page of a safety line only when nothing else is left', () {
+        final h = hits([1, 5, 6]);
+        final lead = [alike[0].id];
+        expect(left(GroundedAnswerer.fewer(h, leading: lead)), [0, 2]);
+        expect(
+          left(
+            GroundedAnswerer.fewer(
+              hits([1, 5]),
+              leading: [alike[0].id, alike[1].id],
+            ),
+          ),
+          [1],
+        );
+      });
+
+      test('never the only passage about the animal asked about', () {
+        bool fits(Passage p) => p == alike[2];
+        final h = hits([5, 6, 1]);
+        expect(left(GroundedAnswerer.fewer(h, fits: fits)), [1, 2]);
+        expect(left(GroundedAnswerer.fewer(h.sublist(1), fits: fits)), [2]);
+        expect(GroundedAnswerer.fewer([h.last], fits: fits), isNull);
+      });
+
+      test('the closest in meaning after the others', () {
+        // Few of the question's words, so a low score, but the best match.
+        RankedHit h(int i, double score, double cosine) =>
+            RankedHit(alike[i], score, cosine: cosine, keyword: 0);
+        final h3 = [h(0, 3, .4), h(1, 2, .5), h(2, 1, .8)];
+        expect(left(GroundedAnswerer.fewer(h3)), [0, 2]);
+      });
+    });
+
+    test('a passage too long on its own is left out for the others', () async {
+      final (all, llm) = await ask(null);
+      int length(Hit h) => h.passage.text.length;
+      final shortest = all.hits.reduce((a, b) => length(b) < length(a) ? b : a);
+      final rest =
+          llm.prompt!.length - all.hits.fold<int>(0, (n, h) => n + length(h));
+      // Room for the shortest passage only.
+      final (a, again) = await ask(rest + length(shortest));
+      List<int> read(String prompt) => [
+        for (final h in all.hits)
+          if (prompt.contains(h.passage.text)) h.passage.id,
+      ];
+      final alone = [
+        for (final p in again.prompts)
+          if (read(p) case [final id]) id,
+      ];
+      expect(alone.length, greaterThan(1), reason: 'one was too long alone');
+      expect(alone.first, isNot(shortest.passage.id));
+      expect(alone.last, shortest.passage.id);
+      expect([for (final h in a.hits) h.passage.id], [shortest.passage.id]);
+      expect(a.text, isNotEmpty);
+      expect(again.prompts.length, lessThanOrEqualTo(10));
+    });
+
+    test('fails when the question is too long for the search', () async {
+      final llm = FakeLlm(['x']);
+      final a = GroundedAnswer(q, lang: 'ja');
+      final hybrid = HybridRetriever(pkg, _FakeEmbedder(tooLong: true))
+        ..useVectors([
+          for (final _ in pkg.passages) [1],
+        ]);
+      await expectLater(
+        GroundedAnswerer(llm, pkg, hybrid: hybrid).answer(a, () {}),
+        throwsA(isA<PromptTooLong>()),
+      );
+      expect(a.text, isEmpty);
+      expect(a.alerts, isNotEmpty, reason: 'the safety lines still show');
+      expect(llm.prompts, isEmpty);
+    });
+
+    test('fails when even one passage does not fit', () async {
+      final llm = FakeLlm(['x'], 1);
+      final a = GroundedAnswer(q, lang: 'ja');
+      await expectLater(
+        GroundedAnswerer(llm, pkg).answer(a, () {}),
+        throwsA(isA<PromptTooLong>()),
+      );
+      expect(a.hits, hasLength(1));
+      expect(a.text, isEmpty);
+    });
   });
 
   group('GroundedAnswerer when the sources do not answer', () {
@@ -336,11 +467,17 @@ void main() {
 
 /// Every question has the vector [1]: a passage's vector is its similarity.
 class _FakeEmbedder implements LocalEmbedder {
+  _FakeEmbedder({this.tooLong = false});
+
+  /// Refuses every question, like the search model does with a long one.
+  final bool tooLong;
+
   @override
   String modelName = 'fake.gguf';
 
   @override
-  Future<List<double>> query(String text) async => [1];
+  Future<List<double>> query(String text) async =>
+      tooLong ? throw const PromptTooLong('test') : [1];
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

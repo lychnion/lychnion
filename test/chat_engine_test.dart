@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lychnion/download/catalog.dart';
 import 'package:lychnion/download/download_store.dart';
 import 'package:lychnion/llm/engines.dart';
+import 'package:lychnion/llm/local_llm.dart';
 
 import 'download_test.dart' show signedRecord;
 
@@ -45,6 +46,17 @@ void main() {
     expect(item.platforms, ['android']);
     expect(item.runsOn('android'), isTrue);
     expect(item.runsOn('windows'), isFalse);
+  });
+
+  test('LiteRT-LM models get the smaller context', () {
+    expect(LocalLlm.contextFor('/models/gemma-4-E2B-it.LITERTLM'), 2048);
+    expect(LocalLlm.contextFor('/models/gemma-4-E2B-it-Q4_0.gguf'), 4096);
+  });
+
+  test('a prompt must leave room for the longest answer', () {
+    expect(LocalLlm.fitsContext(1258, 512, 2048), isTrue);
+    expect(LocalLlm.fitsContext(1504, 512, 2048), isTrue);
+    expect(LocalLlm.fitsContext(1505, 512, 2048), isFalse);
   });
 
   test('the chat file is the .litertlm, else the .gguf', () {

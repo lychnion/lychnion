@@ -18,6 +18,7 @@ the comment on `DevFlags` in
 | `GGUF_MODEL_URL` | `https://…/model.gguf` | Download this answer model on start. |
 | `EMBED_MODEL_PATH` | `/path/embed.gguf` | Load this search model on start. |
 | `LLM_BACKEND` | `cpu` or `gpu` | Which processor runs the answer model. Unset: the engine decides. |
+| `LLM_CONTEXT` | `4096` | The answer model's context in tokens (prompt plus answer). Default: 4096 with llama.cpp, 2048 with LiteRT-LM. |
 | `BARE` | `true` | No knowledge packages: the model answers alone. For comparison only. |
 | `MIN_COS` | `0.75` | Relevance cut-off for search. Default `0.70`. |
 | `TOP_K` | `2` | Passages per answer. Default `4`. |

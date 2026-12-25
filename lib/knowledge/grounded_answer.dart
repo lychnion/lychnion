@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart' show ValueNotifier;
+import 'package:flutter/foundation.dart' show ValueNotifier, visibleForTesting;
 
 import '../llm/local_llm.dart';
 import 'app_help.dart';
@@ -388,7 +388,48 @@ class GroundedAnswerer {
         return;
       }
     }
-    await _generate(answer, lang, say, onUpdate);
+    await _generate(answer, lang, say, onUpdate, leading: leading, fits: fits);
+  }
+
+  /// [hits] without the one the answer needs least, for a prompt that is
+  /// too long; null when none can go. That is the one with the lowest
+  /// score, but the closest in meaning ([RankedHit.cosine], see [arrange])
+  /// and the pages of the safety lines ([leading]) only after the others.
+  /// The only passage that [fits] the question's animal always stays: the
+  /// others alone are no answer.
+  @visibleForTesting
+  static List<Hit>? fewer(
+    List<Hit> hits, {
+    List<int> leading = const [],
+    bool Function(Passage)? fits,
+  }) {
+    if (hits.length < 2) return null;
+    final fitting = [
+      for (final h in hits)
+        if (fits?.call(h.passage) ?? true) h,
+    ];
+    final closest = hits.whereType<RankedHit>().fold<RankedHit?>(
+      null,
+      (a, b) => a == null || b.cosine > a.cosine ? b : a,
+    );
+    int keep(Hit h) => leading.contains(h.passage.id)
+        ? 2
+        : h == closest
+        ? 1
+        : 0;
+    // Typed: [hits] can be a list of RankedHit, whose reduce takes only those.
+    final free = <Hit>[
+      for (final h in hits)
+        if (fitting.length != 1 || h != fitting.single) h,
+    ];
+    final drop = free.reduce((a, b) {
+      final byKind = keep(a).compareTo(keep(b));
+      return (byKind != 0 ? byKind : a.score.compareTo(b.score)) < 0 ? a : b;
+    });
+    return [
+      for (final h in hits)
+        if (h != drop) h,
+    ];
   }
 
   static const _waterSearch = '飲料水の備蓄は1人1日何リットル？';
@@ -422,18 +463,44 @@ class GroundedAnswerer {
     GroundedAnswer answer,
     String lang,
     AnswerTexts say,
-    void Function() onUpdate,
-  ) async {
-    await llm.newChat(systemInstruction: say.instruction);
-    await for (final t in llm.ask(
-      _prompt(answer.question, answer.hits, lang, userRegion: userRegion),
-      onDone: (s) {
-        answer.stats = s;
-        lastReadingTime.value = s.timeToFirstToken;
-      },
-    )) {
-      answer.text += t;
-      onUpdate();
+    void Function() onUpdate, {
+    List<int> leading = const [],
+    bool Function(Passage)? fits,
+  }) async {
+    // The passages that may be used: all, less those too long on their own.
+    var usable = answer.hits;
+    while (true) {
+      await llm.newChat(systemInstruction: say.instruction);
+      try {
+        await for (final t in llm.ask(
+          _prompt(answer.question, answer.hits, lang, userRegion: userRegion),
+          onDone: (s) {
+            answer.stats = s;
+            lastReadingTime.value = s.timeToFirstToken;
+          },
+        )) {
+          answer.text += t;
+          onUpdate();
+        }
+        return;
+      } on PromptTooLong {
+        // Long passages (another publisher's guide) or a long question:
+        // answer from fewer passages rather than not at all.
+        if (answer.text.isNotEmpty) rethrow;
+        var less = fewer(answer.hits, leading: leading, fits: fits);
+        if (less == null) {
+          // The last one does not fit even alone: try the others.
+          final alone = answer.hits.single;
+          usable = [
+            for (final h in usable)
+              if (h != alone) h,
+          ];
+          if (!usable.any((h) => fits?.call(h.passage) ?? true)) rethrow;
+          less = usable;
+        }
+        answer.hits = less;
+        onUpdate();
+      }
     }
   }
 

@@ -319,6 +319,7 @@ class _AskPageState extends _AskPageBase
     final lang = appLang(context);
     final noGuides = context.l10n.askNoGuides;
     final noModel = context.l10n.askExplainFailed;
+    final tooLong = context.l10n.askTooLong;
     // Nothing can answer yet (the model is loading, or another question is
     // being answered): show the question now, answer it when ready.
     if (_answering || (!_canAnswer && _loadingModel)) {
@@ -495,6 +496,13 @@ class _AskPageState extends _AskPageBase
       }
       _log({'event': 'answer', ...entry.toJson()});
       _sayAnswerReady(entry);
+    } on PromptTooLong catch (e) {
+      // A note, not an answer: no sources or "not covered" line.
+      entry
+        ..text = tooLong
+        ..fromGuides = false;
+      _log({'event': 'answer_too_long', 'error': '$e'});
+      _sayAnswerFailed(entry);
     } catch (e) {
       entry.text += '$answerErrorMark$e]';
       _sayAnswerFailed(entry);

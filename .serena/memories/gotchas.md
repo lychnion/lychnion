@@ -11,7 +11,9 @@
 - Upgrading the map stack past vector_map_tiles_pmtiles 1.5.0 is blocked:
   1.5.2 needs pmtiles ^1.3, which needs `archive` 3, while llamadart needs
   `archive` 4. Check that before proposing a map library upgrade.
-- `flutter_edge_ai_llama` pins llamadart exactly; a llamadart bump needs a
-  matching `llamadart_llama_cpp_flutter` (see the comment in pubspec.yaml).
+- `flutter_edge_ai_llama` sets the llamadart minor version (0.4.0: 0.30.x),
+  and `llamadart_llama_cpp_flutter` must match it. Upgrade
+  `flutter_edge_ai`, `_llama` and `_litertlm` together: each allows only a
+  narrow range of the core.
 - `lib/base/watched_socket.dart` relies on HttpServer reading on while a
   request is answered; `base_limits_test` guards that across Dart updates.

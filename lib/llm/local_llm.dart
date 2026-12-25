@@ -5,6 +5,8 @@ import 'package:flutter_edge_ai/flutter_edge_ai.dart' as edge;
 import 'package:flutter_edge_ai_litertlm/flutter_edge_ai_litertlm.dart';
 import 'package:flutter_edge_ai_llama/flutter_edge_ai_llama.dart';
 
+import 'engines.dart';
+
 /// Timing and memory figures for one answer.
 class AnswerStats {
   AnswerStats({
@@ -56,10 +58,20 @@ final _preferredBackend = switch (_llmBackend) {
 };
 
 /// Developer flag `--dart-define=LLM_CONTEXT=2048`: the model's context in
-/// tokens (prompt plus answer; default 4096). On the GPU, LiteRT-LM runs
-/// Gemma 4 with 32-bit numbers above 2048 and with faster 16-bit ones at
-/// 2048 or less.
+/// tokens (prompt plus answer), instead of [LocalLlm.contextFor].
 const _llmContext = int.fromEnvironment('LLM_CONTEXT');
+
+/// The prompt does not fit the model's context together with the longest
+/// answer: the model has not read any of it, so the same question can be
+/// asked again with less. Or the question alone is too long for the search
+/// model.
+class PromptTooLong implements Exception {
+  const PromptTooLong(this.message);
+  final String message;
+
+  @override
+  String toString() => 'PromptTooLong: $message';
+}
 
 class LocalLlm {
   edge.InferenceModel? _model;
@@ -73,29 +85,43 @@ class LocalLlm {
     embeddingBackends: const [LlamaEmbeddingBackend()],
   );
 
+  /// The open model's context, and what the open chat takes of it besides
+  /// the prompt: its instruction and the longest answer.
+  int _context = 0;
+  String _instruction = '';
+  int _maxOutput = 0;
+
   /// The model type the chat is opened with (set when loading).
   var _modelType = edge.ModelType.general;
 
   bool get isLoaded => _model != null;
   String get backend => _model?.activeBackend?.name.toUpperCase() ?? '-';
 
+  /// The context in tokens (prompt plus answer) a model file is opened
+  /// with. LiteRT-LM, the engine of Android phones, gets 2048: with 4096 it
+  /// takes about 0.8 GB more memory (docs/device-results.md). Four passages
+  /// of our guides fit; [PromptTooLong] says when a prompt does not.
+  static int contextFor(String path) => isLiteRtFile(path) ? 2048 : 4096;
+
+  /// Whether a prompt (with its instruction) of [size] tokens leaves room
+  /// for the longest answer in [context]. The turn markers of the chat
+  /// template are not in [size]: 32 tokens are more than they take.
+  static bool fitsContext(int size, int maxOutput, int context) =>
+      size + 32 + maxOutput <= context;
+
   /// Loads a model file that is already in app storage: GGUF (llama.cpp)
   /// or `.litertlm` (LiteRT-LM).
-  Future<void> loadFile(String path, {int contextTokens = 4096}) =>
-      _load(contextTokens, (i) => i.fromFile(path), path: path);
+  Future<void> loadFile(String path) =>
+      _load((i) => i.fromFile(path), path: path);
 
   /// Downloads a GGUF file once (Android, iOS), then loads it.
-  Future<void> loadUrl(
-    String url, {
-    int contextTokens = 4096,
-    void Function(int percent)? onProgress,
-  }) => _load(contextTokens, (i) {
-    final b = i.fromNetwork(url);
-    return onProgress == null ? b : b.withProgress(onProgress);
-  }, path: Uri.parse(url).path);
+  Future<void> loadUrl(String url, {void Function(int percent)? onProgress}) =>
+      _load((i) {
+        final b = i.fromNetwork(url);
+        return onProgress == null ? b : b.withProgress(onProgress);
+      }, path: Uri.parse(url).path);
 
   Future<void> _load(
-    int contextTokens,
     edge.InferenceInstallationBuilder Function(
       edge.InferenceInstallationBuilder,
     )
@@ -104,7 +130,7 @@ class LocalLlm {
   }) async {
     await close();
     final sw = Stopwatch()..start();
-    final liteRt = path.toLowerCase().endsWith('.litertlm');
+    final liteRt = isLiteRtFile(path);
     // LiteRT-LM reads the chat template from the file, but the type picks
     // the order of media and the turn markers; all our .litertlm models
     // are Gemma 4.
@@ -114,8 +140,9 @@ class LocalLlm {
       fileType: liteRt ? edge.ModelFileType.litertlm : edge.ModelFileType.gguf,
     );
     await source(installation).install();
+    _context = _llmContext > 0 ? _llmContext : contextFor(path);
     _model = await edge.FlutterEdgeAi.getActiveModel(
-      maxTokens: _llmContext > 0 ? _llmContext : contextTokens,
+      maxTokens: _context,
       preferredBackend:
           _preferredBackend ?? (liteRt ? edge.PreferredBackend.cpu : null),
     );
@@ -134,10 +161,17 @@ class LocalLlm {
       topK: 40,
       topP: .9,
       maxOutputTokens: maxOutputTokens,
+      // Each question has its own chat, so no room is kept for a next one:
+      // the chat would start a new session after a long prompt, and the
+      // answer's figures would be lost.
+      tokenBuffer: 0,
     );
+    _instruction = systemInstruction;
+    _maxOutput = maxOutputTokens;
   }
 
   /// Streams the answer. [onDone] gets the figures after the last token.
+  /// Fails with [PromptTooLong] when [prompt] does not fit the context.
   Stream<String> ask(
     String prompt, {
     void Function(AnswerStats)? onDone,
@@ -147,11 +181,21 @@ class LocalLlm {
     final sw = Stopwatch()..start();
     Duration? first;
     var tokens = 0;
+    // The engines only refuse a prompt that leaves no room at all: with a
+    // little left, the answer would stop in the middle of a sentence.
+    final size = await chat.session.sizeInTokens('$_instruction\n$prompt');
+    if (!fitsContext(size, _maxOutput, _context)) {
+      throw PromptTooLong('$size tokens, context $_context');
+    }
     await chat.addQueryChunk(edge.Message.text(text: prompt, isUser: true));
     // Thinking is off (openChat default), but some models (Qwen3) may still
     // emit a <think>…</think> block; drop it from the answer.
     var thinking = false;
-    await for (final r in chat.generateChatResponseAsync()) {
+    final replies = chat.generateChatResponseAsync().handleError(
+      (Object e) => throw PromptTooLong('$e'),
+      test: (e) => e is edge.ContextLimitException,
+    );
+    await for (final r in replies) {
       if (r is edge.TextResponse) {
         first ??= sw.elapsed;
         tokens++;
