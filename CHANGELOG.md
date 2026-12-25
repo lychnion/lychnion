@@ -69,7 +69,9 @@ here should be relied on alone in an emergency. Source only; build it as
 - **No "cool the body" for a person who is cold.** The safety line on heat
   stroke stays away when the question speaks of snow, a cold place or
   hypothermia, and the AI gets no page on heat illness for it: people with
-  severe hypothermia may say they are hot. A question that names heat
+  severe hypothermia may say they are hot. Once a line tells to wrap the
+  person up (see below), the AI gets no such page either, unless the
+  question speaks of summer or the sun. A question that names heat
   stroke keeps both. The app knows only certain words, so it cannot catch
   every such question. The other way round, a later safety line for
   hypothermia ("wrap up") will stay away when the heat stroke line shows,

@@ -93,12 +93,20 @@ final _heatIllness = RegExp(
 
 /// Whether the question is about someone who is cold and must not be
 /// cooled. [questionTexts] is the question and, if there is one, its
-/// translation.
-bool aboutColdPerson(List<String> questionTexts) {
+/// translation, [alerts] the lines that show for it. A line that tells to
+/// warm the person knows more words for cold, but like [_maybeCold] it
+/// counts only when [_hotAround] finds nothing: it also shows for someone in
+/// wet clothes who collapsed in summer.
+bool aboutColdPerson(
+  List<String> questionTexts, [
+  Iterable<Alert> alerts = const [],
+]) {
   if (namesHeatIllness(questionTexts)) return false;
   final texts = _plain(questionTexts);
   return texts.any(_cold.hasMatch) ||
-      texts.any(_maybeCold.hasMatch) && !texts.any(_hotAround.hasMatch);
+      (texts.any(_maybeCold.hasMatch) ||
+              alerts.any((l) => warmingLines.contains(l.id))) &&
+          !texts.any(_hotAround.hasMatch);
 }
 
 /// Whether the question names heat illness and does not clearly deny it.

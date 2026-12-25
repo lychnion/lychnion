@@ -967,6 +967,57 @@ void main() {
       expect(a.hits.length, greaterThan(others.length));
     });
 
+    test('has no page on cooling when a line tells to warm', () async {
+      final all = KnowledgePackage.merge([
+        for (final id in bundledPackages)
+          KnowledgePackage.open('assets/packages/$id.sqlite'),
+      ]);
+      const q = 'エアコンの部屋で寝ていた赤ちゃんの体が冷たい';
+      expect(aboutColdPerson([q]), isFalse, reason: 'no word it knows');
+      Future<GroundedAnswer> ask(String q, [String? ja]) async {
+        final answer = GroundedAnswer(q);
+        await GroundedAnswerer(
+          FakeLlm([?ja, 'OK [1]']),
+          all,
+        ).answer(answer, () {});
+        return answer;
+      }
+
+      Iterable<Passage> cooling(GroundedAnswer a) =>
+          a.hits.map((h) => h.passage).where(heatIllnessPage);
+      expect(cooling(await ask(q)), isNotEmpty, reason: 'without the line');
+
+      final wrapUp = Alert(
+        warmingLines.single,
+        all.alerts.first.source,
+        't',
+        matchAll: const {
+          'ja': [
+            ['冷たい'],
+          ],
+        },
+      );
+      all.alerts.add(wrapUp);
+      addTearDown(() => all.alerts.remove(wrapUp));
+      final cold = await ask(q);
+      expect(cold.alerts, contains(wrapUp));
+      expect(cooling(cold), isEmpty);
+      expect(cold.hits, isNotEmpty, reason: 'others take the places');
+      expect(cooling(await ask('the baby in the AC room is cold', q)), isEmpty);
+
+      // In summer or the sun the line shows too, but the pages stay.
+      for (final q in ['真夏の部活で倒れた子の手足が冷たい', '夏の運動会で倒れた子の手足が冷たい']) {
+        final summer = await ask(q);
+        expect(summer.alerts, contains(wrapUp), reason: q);
+        expect(cooling(summer), isNotEmpty, reason: q);
+      }
+
+      // The line stays away from heat, and then the pages on cooling stay.
+      final hot = await ask('猛暑の日、エアコンの部屋に移した人の手が冷たい');
+      expect(hot.alerts, isNot(contains(wrapUp)));
+      expect(cooling(hot), isNotEmpty);
+    });
+
     test('looks at the translated question too', () async {
       final (a, _) = await ask(
         'He is lying there and says he is so hot',
