@@ -71,7 +71,7 @@ city at all, in the middle of the disaster.
 | 6 | **Base keys cannot be revoked** | lychnion/lychnion#120 |
 | 7 | **No contacts ready.** Looking up the city took time | Before the first city uses Lychnion: a private list with a day and a night number |
 | 8 | **The staff had no instructions** for a fake poster | A line for the shelter setup sheet |
-| 9 | **The website has no link** to the report form, and no place for warnings | A separate change to the website |
+| 9 | **The website has no link** to the report form, and no place for warnings | Done on 2026-12-25: [lychnion.com/warnings](https://lychnion.com/warnings/) has both |
 | 10 | **A revocation misses many online phones.** Adding a publisher does not follow its catalog | Offer to follow the catalog when a publisher is added, or carry other publishers' revocations in Lychnion's catalog |
 | 11 | **A phone that stays connected to a base does not get newer news from it.** It reads the base's catalog only when it connects | Read it again from time to time |
 
