@@ -2235,6 +2235,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Not used: its signer may not sign official safety lines, so the built-in copy is used.';
 
   @override
+  String get downloadsNotUsedOlder =>
+      'Not used: the copy built into the app is newer, so that one is used.';
+
+  @override
   String downloadsNewerElsewhere(String version) {
     return 'A newer version $version exists, but it is not available here yet.';
   }

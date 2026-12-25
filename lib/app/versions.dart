@@ -20,11 +20,13 @@ class Versions {
   String report(String appName) =>
       ['$appName $app+$build', for (final (t, v) in data) '$t $v'].join(' · ');
 
-  /// Reads the installed app and [bundled] packages; downloaded ones
-  /// replace the bundled version of the same id.
+  /// Reads the installed app and [bundled] packages (as Ask uses them, so
+  /// their version counts, also when an older download is installed), then
+  /// the other downloads.
   static Future<Versions> load(
     String lang, {
     Future<List<PackageInfo>> Function()? bundled,
+    DownloadStore? from,
   }) async {
     final info = await pi.PackageInfo.fromPlatform();
     final byId = <String, (int, String, String)>{};
@@ -37,12 +39,13 @@ class Versions {
       // No bundled packages to show.
     }
     try {
-      final store = await DownloadStore.instance();
+      final store = from ?? await DownloadStore.instance();
       const order = [ItemKind.package, ItemKind.map, ItemKind.model];
       for (final kind in order) {
         for (final i in store.allInstalled(kind)) {
           final title = pick(i.record.texts('title'), lang) ?? i.id;
-          byId[i.id] = (order.indexOf(kind), title, i.version);
+          final version = byId[i.id]?.$3 ?? i.version;
+          byId[i.id] = (order.indexOf(kind), title, version);
         }
       }
     } on Object {

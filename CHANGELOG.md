@@ -140,6 +140,12 @@ here should be relied on alone in an emergency. Source only; build it as
 
 ### Changed
 
+- **A newer built-in guide is used instead of an older download.** After an
+  app update that brings a newer version of a built-in guide, Ask uses it at
+  once, also without a network, so corrected safety lines reach people who
+  had downloaded an older version. Before, the download was used until it was
+  updated in Downloads. The download stays on the device; Downloads says that
+  it is not used, and Settings shows the version in use.
 - Search gives the model the rest of a guide's section when fewer
   passages than it reads (4) pass the relevance cut-off: the Japanese question about
   carbon monoxide in a tent found only the prevention passage, now also

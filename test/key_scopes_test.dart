@@ -59,7 +59,8 @@ void main() {
       'format': 1,
       'id': id,
       'kind': 'package',
-      'version': '1',
+      // Newer than any bundled guide, so only the key decides here.
+      'version': '9999.1.1',
       'publisher': 'lychnion',
       'title': {'en': id},
       'files': [
@@ -120,8 +121,11 @@ void main() {
       // Not the download: its official lines would not count, and the
       // bundled ones would be lost.
       expect(src.path, isNot(contains('${tmp.path}/b/downloads')));
-      expect(src.notUsed, isTrue);
-      expect(await s.bundledDownloadNotUsed('jp.bousai.core'), isTrue);
+      expect(src.notUsed, DownloadNotUsed.signer);
+      expect(
+        await s.bundledDownloadNotUsed('jp.bousai.core'),
+        DownloadNotUsed.signer,
+      );
       // With a key that may sign safety lines, the download is used.
       final t = DownloadStore(Directory('${tmp.path}/c'), trust: trust);
       await install(t, 'jp.bousai.core', lines);
@@ -130,8 +134,8 @@ void main() {
         'jp.bousai.core.sqlite',
       );
       expect(used.path, contains('${tmp.path}/c'));
-      expect(used.notUsed, isFalse);
-      expect(await t.bundledDownloadNotUsed('jp.bousai.core'), isFalse);
+      expect(used.notUsed, isNull);
+      expect(await t.bundledDownloadNotUsed('jp.bousai.core'), isNull);
     },
   );
 

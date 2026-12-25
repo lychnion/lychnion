@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -5,6 +6,7 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/services.dart';
 
 import '../knowledge/bundled_packages.dart' show bundledPackages;
+import '../knowledge/knowledge_package.dart' show KnowledgePackage;
 import '../llm/engines.dart';
 import '../util/paths.dart';
 import '../util/versioned_file.dart';
@@ -836,58 +838,66 @@ class DownloadStore {
     return null;
   }
 
-  /// Downloaded package [id], else the bundled copy of `assets/packages/[asset]`.
-  Future<String> packagePath(String id, String asset) async {
-    final i = installed(ItemKind.package, id);
-    if (i != null) return path(i, i.fileEnding('.sqlite')!);
-    return copyBundled('packages', asset);
-  }
-
   /// The file to answer from for the bundled package [id], whose official
-  /// safety lines always count: a download of it signed by Lychnion, else
-  /// the bundled file. Decided from one look at what is installed.
+  /// safety lines always count: a download of it signed by Lychnion that
+  /// is not older than the bundled file, else the bundled file.
   ///
   /// - A copy of that id installed from a publisher the user added is not
   ///   used: it would replace Lychnion's guide and its safety lines (#66,
   ///   #68). `shadowed` names that copy's publisher, for the log.
-  /// - Lychnion's download is used only when its official safety lines
-  ///   count ([givesSafetyLines], #125): one signed by a key without
-  ///   `safety-lines` (a stolen or everyday data key) must not take away
-  ///   the bundled file's lines. `notUsed` is then true, for the log and
-  ///   Downloads ([bundledDownloadNotUsed]).
-  Future<({String path, String? shadowed, bool notUsed})> bundledPackageSource(
-    String id,
-    String asset,
-  ) async {
+  /// - `notUsed` says why Lychnion's own download is not used, for the log
+  ///   and Downloads ([bundledDownloadNotUsed]). The download stays on disk.
+  Future<({String path, String? shadowed, DownloadNotUsed? notUsed})>
+  bundledPackageSource(String id, String asset) async {
     final i = installed(ItemKind.package, id);
-    if (useInstalledBundled(i)) {
-      if (await givesSafetyLines(i!)) {
-        return (
-          path: path(i, i.fileEnding('.sqlite')!),
-          shadowed: null,
-          notUsed: false,
-        );
-      }
+    if (!useInstalledBundled(i)) {
       return (
         path: await copyBundled('packages', asset),
-        shadowed: null,
-        notUsed: true,
+        shadowed: i?.record.publisher,
+        notUsed: null,
       );
     }
+    final why = await _whyNotUsed(i!, asset);
     return (
-      path: await copyBundled('packages', asset),
-      shadowed: i?.record.publisher,
-      notUsed: false,
+      path: why == null
+          ? path(i, i.fileEnding('.sqlite')!)
+          : await copyBundled('packages', asset),
+      shadowed: null,
+      notUsed: why,
     );
   }
 
-  /// True when the installed copy of bundled package [id] is Lychnion's
-  /// but not used, since its signer may not sign official safety lines
-  /// (see [bundledPackageSource]): Downloads says so.
-  Future<bool> bundledDownloadNotUsed(String id) async {
-    if (!bundledPackages.contains(id)) return false;
+  /// Why the installed copy of bundled package [id] is not used although
+  /// it is Lychnion's (see [bundledPackageSource]): Downloads says so.
+  /// Null when it is used, and for other packages.
+  Future<DownloadNotUsed?> bundledDownloadNotUsed(String id) async {
+    if (!bundledPackages.contains(id)) return null;
     final i = installed(ItemKind.package, id);
-    return useInstalledBundled(i) && !await givesSafetyLines(i!);
+    return useInstalledBundled(i) ? _whyNotUsed(i!, '$id.sqlite') : null;
+  }
+
+  Future<DownloadNotUsed?> _whyNotUsed(Installed i, String asset) async {
+    if (!await givesSafetyLines(i)) return DownloadNotUsed.signer;
+    final bundled = await _bundledVersion(asset);
+    return bundled != null && isOlder(i.version, bundled)
+        ? DownloadNotUsed.older
+        : null;
+  }
+
+  /// Versions of the bundled packages by asset name: they stay the same
+  /// while the app runs.
+  final _bundledVersions = <String, String>{};
+
+  /// Version in the bundled package [asset], or null when it cannot be
+  /// read: then a download is used as it is.
+  Future<String?> _bundledVersion(String asset) async {
+    if (_bundledVersions[asset] case final known?) return known;
+    try {
+      final file = await copyBundled('packages', asset);
+      return _bundledVersions[asset] = KnowledgePackage.readInfo(file).version;
+    } on Object {
+      return null;
+    }
   }
 
   /// [givesSafetyLines] by record (publisher and signature), while
@@ -965,9 +975,25 @@ class DownloadStore {
     );
   }
 
+  /// Copies made in this run, by `[folder]/[name]`.
+  final _copies = <String, Future<String>>{};
+
   /// SQLite needs a real file: copies `assets/[folder]/[name]` out once
-  /// per app start into `bundled/[folder]/`.
+  /// per app start into `bundled/[folder]/`. Only once: Downloads and
+  /// Settings ask for guides while Ask may be reading the same file.
   Future<String> copyBundled(String folder, String name) async {
+    final key = '$folder/$name';
+    final copy = _copies[key] ??= _copyBundled(folder, name);
+    try {
+      return await copy;
+    } on Object {
+      // Tried again next time (a full disk).
+      if (identical(_copies[key], copy)) unawaited(_copies.remove(key));
+      rethrow;
+    }
+  }
+
+  Future<String> _copyBundled(String folder, String name) async {
     final dir = Directory('${root.path}/bundled/$folder');
     await dir.create(recursive: true);
     final file = File('${dir.path}/$name');
@@ -975,6 +1001,18 @@ class DownloadStore {
     await file.writeAsBytes(data.buffer.asUint8List(), flush: true);
     return file.path;
   }
+}
+
+/// Why Lychnion's download of a bundled package is not used: the bundled
+/// file is (see [DownloadStore.bundledPackageSource]).
+enum DownloadNotUsed {
+  /// Its signer may not sign official safety lines (#125): the bundled
+  /// file's lines must not be lost.
+  signer,
+
+  /// The app came with a newer version: corrected safety lines count
+  /// without a network, before the download is updated.
+  older,
 }
 
 /// The files of one installed map area.

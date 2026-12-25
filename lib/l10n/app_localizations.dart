@@ -3480,6 +3480,12 @@ abstract class AppLocalizations {
   /// **'Not used: its signer may not sign official safety lines, so the built-in copy is used.'**
   String get downloadsNotUsedSafetyLines;
 
+  /// A downloaded built-in package that is older than the copy the app came with.
+  ///
+  /// In en, this message translates to:
+  /// **'Not used: the copy built into the app is newer, so that one is used.'**
+  String get downloadsNotUsedOlder;
+
   /// No description provided for @downloadsNewerElsewhere.
   ///
   /// In en, this message translates to:
