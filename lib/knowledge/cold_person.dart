@@ -170,6 +170,9 @@ final _tsunami = RegExp(r'津波|\btsunamis?\b', caseSensitive: false);
 ///   tells to warm: digging out cannot wait. Not above the line on fresh air:
 ///   the avalanche words also match a car stuck in snow when there is an
 ///   avalanche warning.
+/// - the [lostLines] after all others, also those of other guides: walking
+///   back can wait, an exhaust pipe under snow, thunder or a person who cannot
+///   stop shivering cannot.
 List<Alert> safetyLines(
   List<Alert> all,
   List<Alert> matched,
@@ -186,13 +189,16 @@ List<Alert> safetyLines(
   final at = lines.indexWhere(
     (l) => l.id == noResponseLine || warmingLines.contains(l.id),
   );
-  if (at < 0) return lines;
-  bool late(Alert l) => avalancheLines.contains(l.id);
-  return [
-    ...lines.take(at),
-    ...lines.skip(at).where(late),
-    ...lines.skip(at).where((l) => !late(l)),
-  ];
+  if (at >= 0) {
+    bool late(Alert l) => avalancheLines.contains(l.id);
+    lines = [
+      ...lines.take(at),
+      ...lines.skip(at).where(late),
+      ...lines.skip(at).where((l) => !late(l)),
+    ];
+  }
+  bool lost(Alert l) => lostLines.contains(l.id);
+  return [...lines.where((l) => !lost(l)), ...lines.where(lost)];
 }
 
 final _heatPage = RegExp(

@@ -16,6 +16,9 @@ const warmingLines = {'hypothermia-wrap-up'};
 /// Lines that tell the reader to leave the coast (jp.bousai.core).
 const tsunamiLines = {'tsunami-go-high'};
 
+/// Lines that tell someone who is lost to walk back (jp.bousai.core).
+const lostLines = {'lost-go-back'};
+
 /// Lines on finding and digging out people under an avalanche
 /// (jp.bousai.core).
 const avalancheLines = {'avalanche-buried-dig-out'};

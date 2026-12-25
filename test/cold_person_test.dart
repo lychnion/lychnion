@@ -803,7 +803,7 @@ void main() {
     }
   });
 
-  test('tsunami and avalanche before the line that tells to warm', () async {
+  test('the order of the lines around the one that tells to warm', () async {
     final all = KnowledgePackage.merge([
       for (final id in bundledPackages)
         KnowledgePackage.open('assets/packages/$id.sqlite'),
@@ -837,7 +837,7 @@ void main() {
           't',
           matchAll: const {
             'ja': [
-              ['冷たい', '寒い'],
+              ['冷たい', '寒い', '寒く'],
             ],
             'en': [
               ['shivering', 'is cold'],
@@ -853,6 +853,7 @@ void main() {
 
     const tsunami = 'tsunami-go-high';
     const buried = 'avalanche-buried-dig-out';
+    const back = 'lost-go-back';
     final warm = warmingLines.single;
     for (final (q, ja, wanted) in [
       ('津波警報が出た。海辺にいる。濡れて寒い、震えている', null, [tsunami, warm]),
@@ -879,6 +880,34 @@ void main() {
         null,
         ['carbon-monoxide-fresh-air', buried, help.id, 'snow-car-exhaust'],
       ),
+      // Get warm before walking back.
+      ('山で道に迷って寒くて震えが止まらない', null, [warm, back]),
+      (
+        'We are lost on the mountain and my son is shivering',
+        '山で道に迷い、息子が震えています',
+        [warm, back],
+      ),
+      ('山で道に迷った。友達が反応がない、体が冷たい', null, [help.id, warm, back]),
+      (
+        '山で道に迷った。テントで炭をたいたら頭が痛い、寒い',
+        null,
+        ['carbon-monoxide-fresh-air', warm, back],
+      ),
+      // Also without the line that tells to warm, and for other guides.
+      ('山で道に迷った。友達が反応がない', null, [help.id, back]),
+      ('山で道に迷い車中泊、雪でマフラーが埋まった', null, ['snow-car-exhaust', back]),
+      (
+        'lost on the trail, I hear thunder',
+        '山道で迷いました。雷が聞こえます',
+        ['thunder-already-danger', 'storm-shelter-now', back],
+      ),
+      ('雪山で道に迷って雪崩の前兆を見た', null, ['avalanche-sign-stay-away', back]),
+      (
+        '雪山で道に迷い車中泊、雪でマフラーが埋まった。寒い、友達が反応がない',
+        null,
+        [help.id, 'snow-car-exhaust', warm, back],
+      ),
+      ('山で道に迷った', null, [back]),
     ]) {
       expect(await shown(q, ja), wanted, reason: q);
     }
