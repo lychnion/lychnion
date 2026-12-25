@@ -964,6 +964,8 @@ data (`freshness`); **flooding** a base from the Wi-Fi (`lan-availability`);
   folded in.
 - Rotation or revocation of base keys (changes `key-revocation`).
 - Publishers allowed to ship models or safety lines.
+- Restricted or encrypted package types, or any package record format
+  other than 1 (docs/distribution.md, "Which items may be passed on").
 - Lychnion's built-in key limited to `keys`, `keys` granted to other keys,
   or more than one signature required for a scope (changes
   `signed-install-only` and `key-statement-verification`;
