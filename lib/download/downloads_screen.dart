@@ -806,7 +806,8 @@ class _DownloadsScreenState extends State<DownloadsScreen> {
   final _open = <String>{};
 
   /// Why Lychnion's installed download of a bundled package is not used
-  /// (#125, or older than the bundled one), by record and trusted keys; null for other items.
+  /// (#125, or older than the bundled one), by record and trusted keys;
+  /// null for other items.
   final _notUsed = <String, Future<DownloadNotUsed?>>{};
   Future<DownloadNotUsed?>? _notUsedOf(CatalogItem item, ItemState s) {
     if (item.kind != ItemKind.package ||

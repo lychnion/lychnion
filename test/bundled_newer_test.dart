@@ -73,25 +73,30 @@ void main() {
     });
   }
 
-  Future<CatalogItem> download(String version) async {
-    final bytes = guide(version);
+  Future<CatalogItem> download(
+    String version, {
+    String id = _id,
+    Uint8List? content,
+    SimpleKeyPair? by,
+  }) async {
+    final bytes = content ?? guide(version);
     final record = await PackageRecord.sign({
       'format': 1,
-      'id': _id,
+      'id': id,
       'kind': 'package',
       'version': version,
       'publisher': 'lychnion',
-      'title': {'en': 'Disasters'},
+      'title': {'en': id == _id ? 'Disasters' : id},
       'files': [
         {
-          'name': '$_id.sqlite',
+          'name': '$id.sqlite',
           'size': bytes.length,
           'sha256': sha256.convert(bytes).toString(),
         },
       ],
       'signed': '2026-12-20T09:00:00+09:00',
-    }, key);
-    final f = File('${store.dirFor(ItemKind.package).path}/$_id.sqlite');
+    }, by ?? key);
+    final f = File('${store.dirFor(ItemKind.package).path}/$id.sqlite');
     await f.create(recursive: true);
     await f.writeAsBytes(bytes);
     final item = CatalogItem.fromRecord(record);
@@ -204,6 +209,54 @@ void main() {
     expect(await shown(), '2026.12.5');
     await download('2026.12.6');
     expect(await shown(), '2026.12.6');
+  });
+
+  test('one broken guide does not hide the version of the others', () async {
+    pi.PackageInfo.setMockInitialValues(
+      appName: 'Lychnion',
+      packageName: 'com.lychnion.app',
+      version: '0.1.0',
+      buildNumber: '7',
+      buildSignature: '',
+    );
+    bundle('2026.12.5');
+    await download('2026.12.4');
+    await download(
+      '9999.1.1',
+      id: 'jp.outdoor.hiking',
+      content: utf8.encode('not a guide'),
+    );
+    final infos = await builtInPackageInfo(from: store);
+    expect(infos.map((p) => p.id), [
+      for (final id in bundledPackages)
+        if (id != 'jp.outdoor.hiking') id,
+    ]);
+    final v = await Versions.load(
+      'en',
+      bundled: () async => infos,
+      from: store,
+    );
+    expect(v.data, contains(('Disasters', '2026.12.5')));
+  });
+
+  test('older and signed without safety-lines: the signer is named', () async {
+    final data = await Ed25519().newKeyPair();
+    store = DownloadStore(
+      store.root,
+      trust: trust.withStatements([
+        await KeyStatement.grant(
+          publisher: 'lychnion',
+          granter: key,
+          newKey: data,
+          scope: [KeyScope.data],
+          signed: '2026-12-01T09:00:00+09:00',
+        ),
+      ]),
+    );
+    bundle('2026.12.5');
+    await download('2026.12.4', by: data);
+    expect(await used(), isBundled);
+    expect(await store.bundledDownloadNotUsed(_id), DownloadNotUsed.signer);
   });
 
   for (final (lang, version, says) in [
