@@ -239,17 +239,73 @@ void main() {
         'It was 104°F outside, he is shivering',
         'She is burning up but shivering',
         'It is a hot day, he shivers',
+        '暑い中で倒れて震えている',
+        '暑さで倒れて震えている',
+        'a heat wave, he shivers',
+        'she shivers from the heat',
+        '外は 38度、震えている',
+        '外は38.5度、震えている',
+        '今日42度、震えている',
+        'It is 35 outside, he shivers',
+        'It is 42 outside, he shivers',
+        'It is 38 degrees Celsius outside, he is shivering',
+        '100 degrees Fahrenheit outside, he shivers',
+        '95 degrees today, he shivers',
+        '119F today, he shivers',
       ]) {
         expect(saysHot([q]), isTrue, reason: q);
       }
       for (final q in [
         '今日は34度、震えている',
+        '今日は43度、震えている',
+        'It is 38 outside, shivering and confused, not hypothermia?',
         '外はマイナス35度、震えている',
         '40度のお湯に入れる？震えている',
         'It is -38 outside, she is shivering',
         'It is −40 degrees outside, he is shivering',
         'minus 40 outside, he is shivering',
         'It is 30 outside, she is shivering',
+        'It is 34 outside, she is shivering',
+        'It is 43 outside, she is shivering',
+        '94 degrees today, she shivers',
+        '100 today, she shivers',
+        // Ages, times, distances, prices, rooms.
+        'my 40 day old baby is cold to the touch and floppy',
+        'our 36 day old baby feels cold, how do I warm her',
+        'We found him at 6:35 today soaked and shivering',
+        'He was found at 10:40 outside, shivering',
+        'Dad turned 40 today, he is soaked and shivering',
+        'We hiked 38 today, she is soaked and shivering',
+        'We are on a 40 day trek, he is soaked and shivering',
+        'Paid 40 today for a room with no heating, mum is so cold',
+        'Room 38 outside the ward, old man is cold to the touch',
+        '12/38 today, she shivers',
+        // The temperature of a body.
+        '祖母の手足が冷たい、体温計で測ったら今日は35度しかなくて震えている',
+        '体が冷たい。平熱は36度、今日は35度',
+        '赤ちゃんの体温は今日35度、手足が冷たい',
+        '普段は36度台なのに今日35度台で寒いと言ってぼんやりしている',
+        'Her body temperature is 35 today and she is shivering',
+        'warm him up? his temp was 35 c today',
+        'Her temp is 95 degrees today, she is cold to the touch',
+        // Below zero, however it is written.
+        'It is －40 outside, he shivers',
+        'It is ‑35 outside, he shivers',
+        'It is - 38 outside, he shivers',
+        'minus  40 outside, he shivers',
+        'minus about 40 outside, he shivers',
+        'negative 40 outside, he shivers',
+        'It is –40 outside, he shivers',
+        'It is below 35 outside, he is so cold and wet',
+        'below zero, 40 outside, he shivers',
+        '氷点下の朝、外は38度も寒い',
+        // Not of the day, or meant in Fahrenheit.
+        '今日40度のウイスキーを飲んで外で寝てしまい体が冷たい',
+        '今日は40度のお風呂に入れても震えが止まらない',
+        'The temperature dropped 35 degrees today, my dad shivers',
+        'Its 36 outside and raining, he is soaked and shivering',
+        'burning up wood to stay warm, grandpa is cold to the touch',
+        'can I sit him by the heat lamp, his body is cold',
         'we walked 40 km today and she shivers',
         'he drank 100 ml today and shivers',
         'we are burning up the last of the firewood, grandpa shivers',
@@ -257,11 +313,38 @@ void main() {
         // Hot, but the person is cold, or it asks about hypothermia.
         '猛暑の日に雪渓で倒れて震えている',
         '外は37度、川に落ちて震えている',
+        '川に転落して震えている、外は35度',
+        '猛暑だけど冷たい海で泳いで震えている',
+        '38 outside, she fell into the canal and wont stop shaking',
+        '38 outside, he fell into the river and shivers',
+        'hot day, he fell overboard and is shivering',
         'It is 38 outside, can he have hypothermia?',
       ]) {
         expect(saysHot([q]), isFalse, reason: q);
       }
       expect(coldQuestions.where((q) => saysHot([q])), isEmpty);
+    });
+
+    test('with the line that shows, and with the translation', () async {
+      // No word for heat stroke or a hot day, but the heat stroke line shows.
+      const q = '汗が出なくなって体が熱いです';
+      expect(aboutHotPerson([q], const []), isFalse);
+      expect(hot(q), isTrue);
+      expect(
+        Retriever(all).search(q, limit: 4).map((h) => h.passage),
+        contains(predicate(warmingPage)),
+      );
+      expect((await pages(q)).where(warmingPage), isEmpty);
+      // Only the translation says that it is hot.
+      const en = 'he shivers, blanket?';
+      expect(
+        (await pages(en, '震えている人に毛布をかけていい？')).where(warmingPage),
+        isNotEmpty,
+      );
+      expect(
+        (await pages(en, '炎天下で震えている人に毛布をかけていい？')).where(warmingPage),
+        isEmpty,
+      );
     });
 
     test('the same words hide the line that tells to warm', () {
@@ -311,8 +394,13 @@ void main() {
         '体温を保つようにします。',
         'なるべく厚着をします。',
         '毛布で包みます。',
+        '毛布で体を覆います。',
+        '毛布を巻きます。',
         '毛布がある場合は羽織る。',
         'Keep warm.',
+        'Keeping the victim warm is important.',
+        'Check the casualty’s warmth.',
+        'Wrap him in blankets.',
         'Keep the casualty still and warm.',
         'Provide warmth by using blankets.',
         'Maintain the person’s warmth.',

@@ -618,9 +618,8 @@ plus phones that also use the internet when they can.
   pages on hypothermia or frostbite and passages that say to warm a person
   (not pages with carbon monoxide in the title or heading) are left out of the answer when the
   question names heat illness, brings up a line that tells to cool, or says it
-  is very hot around the person, unless the person is cold or fell into water,
-  or the question names hypothermia or
-  frostbite
+  is very hot, unless the question also has words for a cold person, falling
+  into water, hypothermia or frostbite (the app knows only certain words)
   (`lib/knowledge/cold_person.dart`); a line in a guide's `guarded_alerts` is
   left out without a log entry when the app has no rule for its id.
   *Violation symptom*: x-missing-or-forged-safety-line. *Tier*:

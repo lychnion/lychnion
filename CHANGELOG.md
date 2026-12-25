@@ -74,15 +74,15 @@ here should be relied on alone in an emergency. Source only; build it as
   every such question. The other way round, a later safety line for
   hypothermia ("wrap up") will stay away when the heat stroke line shows,
   or when the question names heat stroke, very hot weather, a fever, sweat or
-  cooling. A guide
-  keeps such a line in a table of its own (`guarded_alerts`), which older
-  versions of the app do not read.
+  cooling. A guide keeps such a line in a table of its own
+  (`guarded_alerts`), which older versions of the app do not read.
 - **No pages on warming for a person who is too hot.** When a question names
   heat stroke, brings up its safety line or says it is very hot outside, the
   AI no longer gets pages on hypothermia or frostbite, nor passages that say
   to warm the person (a page on altitude sickness made it advise blankets).
-  Pages on carbon monoxide poisoning stay, and a question about a cold
-  person, hypothermia or frostbite keeps all of them.
+  Pages on carbon monoxide poisoning stay. A question that also has a word
+  for a cold person, such as snow or hypothermia, keeps all pages. As above,
+  the app knows only certain words.
 - **Guides and maps published on this computer keep their area** (the
   places they are for), so that Downloads can rank them by it.
 - **Place in line at a base.** While a base answers others first, the app

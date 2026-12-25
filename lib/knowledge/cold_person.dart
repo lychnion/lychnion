@@ -187,8 +187,9 @@ bool aboutHotPerson(List<String> questionTexts, List<Alert> lines) =>
 /// are "burning up". Not when the person is cold ([aboutColdPerson]) or fell
 /// into water, or when it names hypothermia or frostbite.
 ///
-/// Known: someone soaked by rain on a hot day counts as hot, and so does
-/// "38 degrees outside" meant in Fahrenheit, which is cold.
+/// Known: someone soaked by rain on a hot day, or cold in the night after
+/// one, counts as hot. So does "38 degrees outside" meant in Fahrenheit,
+/// which is cold, unless [_noHeat] has a word for it.
 bool saysHot(List<String> questionTexts) {
   final texts = [
     for (final t in _plain(questionTexts))
@@ -197,7 +198,8 @@ bool saysHot(List<String> questionTexts) {
         (m) => String.fromCharCode(m[0]!.codeUnitAt(0) - 0xFEE0),
       ),
   ];
-  return texts.any(_hotDay.hasMatch) &&
+  return (texts.any(_hotDay.hasMatch) ||
+          texts.any(_hotDegrees.hasMatch) && !texts.any(_noHeat.hasMatch)) &&
       !texts.any(_intoWater.hasMatch) &&
       !texts.any(_coldIllness.hasMatch) &&
       !aboutColdPerson(questionTexts);
@@ -205,27 +207,49 @@ bool saysHot(List<String> questionTexts) {
 
 /// It is very hot around the person. Those words of [_hotAround] that nobody
 /// uses for warming a cold person: not the sun (「日なたで温める」, "sit in
-/// the sun to warm up"), nor summer (soaked by rain on a mountain). And
-/// temperatures of the day, but not below zero.
+/// the sun to warm up"), nor summer (soaked by rain on a mountain).
 final _hotDay = RegExp(
   '炎天下|猛暑|暑さ(で|対策|と|や|、|に|への)|暑い日|暑い中|'
-  '(今日|外|気温|室温)[はがも]?(3[5-9]|4[0-2])(度|℃)|'
-  r'\b(hot (day|weather|sun)|(in|from|by) (the|this) heat(?! of)|'
-  r'heat ?wave|burning up(?! (the|our|all)\b))\b|'
-  r'(?<![-−–.]|\b(minus|negative) )\b('
-  r'(3[5-9]|4[0-2]) ?(°|degrees?|c|celsius)* ?|'
-  r'(9[5-9]|1[01][0-9]) ?(°|degrees?|f|fahrenheit)+ ?'
-  r')(outside|day|today)\b',
+  r'\b(hot (day|weather|sun)|heat ?wave|'
+  r'(in|from|by) (the|this) heat(?! (of|lamp|pack|pad|vent|blanket)\b)|'
+  r'burning up(?! (the|our|all|wood|logs|furniture|fuel)\b))\b',
   caseSensitive: false,
 );
 
-/// The water words of [_maybeCold]. Its others (凍え, "he's freezing") are
-/// also said of the chills of heat stroke.
+/// A temperature of the day, 35 to 42 °C or 95 to 119 °F. A bare number
+/// counts only before "outside": "40 day old", "at 6:35 today" and "turned 40
+/// today" are no temperatures.
+final _hotDegrees = RegExp(
+  '(今日|外|気温|室温)[はがも]? ?(3[5-9]|4[0-2])(\\.\\d)? ?(度|℃)'
+  '(?!台|の(お?風呂|お?湯|水|お?酒|ウイスキー|焼酎))|'
+  r'(?<![-‐‑‒–−－:/.\d] ?|'
+  r'\b(minus|negative|below|under|room|dropped|fell|by)( about)? *)\b('
+  r'(3[5-9]|4[0-2])(\.\d)?( ?(°|degrees?|c|celsius)\b)* ?outside|'
+  r'(3[5-9]|4[0-2])(\.\d)?( ?(° ?c?|degrees?|c|celsius))+ ?(day|today)|'
+  r'(9[5-9]|1[01]\d)(\.\d)?( ?(° ?f?|degrees?|f|fahrenheit))+ ?'
+  r'(outside|day|today))\b',
+  caseSensitive: false,
+);
+
+/// With these a number of [_hotDegrees] is no hot day: the temperature of a
+/// body (35 °C is hypothermia), below zero, or weather in which 38 is meant
+/// in Fahrenheit.
+final _noHeat = RegExp(
+  '体温|平熱|氷点下|'
+  r'\b((his|her|my|your|their|body) temp(erature)?|below zero|'
+  r'rain(s|ed|ing|y)?|no heating|winter)\b',
+  caseSensitive: false,
+);
+
+/// The water words of [_maybeCold], and more ways to fall in. Its others
+/// (凍え, "he's freezing") are also said of the chills of heat stroke.
 final _intoWater = RegExp(
-  '冷たい(海|川)|(川|海|池|湖)に落ち|'
-  r'\b(fell|fallen) (in|into) (the |a )(water|river|lake|sea|pond)\b|'
+  '冷たい(海|川)|(川|海|池|湖|水路)(に|へ)(落ち|転落)|'
+  r'\boverboard\b|'
+  r'\b(fell|fallen) (in|into) (the |a )'
+  r'(water|river|lake|sea|pond|canal|stream)\b|'
   r'\b(pulled|rescued) (him |her |them )?(from|out of) (the |a |an )?'
-  r'((ice )?cold |icy |freezing )?(water|river|lake|sea|pond)\b',
+  r'((ice )?cold |icy |freezing )?(water|river|lake|sea|pond|canal|stream)\b',
   caseSensitive: false,
 );
 
