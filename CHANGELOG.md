@@ -78,6 +78,10 @@ here should be relied on alone in an emergency. Source only; build it as
   or when the question names heat stroke, very hot weather, a fever, sweat or
   cooling. A guide keeps such a line in a table of its own
   (`guarded_alerts`), which older versions of the app do not read.
+- **Tsunami and avalanche come before "wrap up".** When the line on
+  hypothermia shows and the question names a tsunami, the line on leaving the
+  coast shows too, above it. For someone buried by an avalanche the line on
+  digging them out comes first, before the one on calling 119 and an AED.
 - **No pages on warming for a person who is too hot.** When a question names
   heat stroke, brings up its safety line or says it is very hot, the
   AI no longer gets pages on hypothermia or frostbite, nor passages that say

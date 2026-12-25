@@ -291,7 +291,8 @@ class GroundedAnswerer {
     if (lang != 'ja' && hybrid == null && readWaterQuestion(q) != null) {
       answer.hits = retriever.search(_waterSearch, limit: topK);
       if (_calculated(answer)) {
-        answer.alerts = linesWithoutHarm(
+        answer.alerts = safetyLines(
+          package.alerts,
           package.alerts.where((a) => a.matches(q)).toList(),
           [q],
         );
@@ -313,7 +314,7 @@ class GroundedAnswerer {
         .toList();
     // "Cool the body" is harmful for a person who is cold, "wrap up" for
     // one who is too hot.
-    final alerts = linesWithoutHarm(matched, [q, search]);
+    final alerts = safetyLines(package.alerts, matched, [q, search]);
     // Questions about the app itself: from the app's help, without safety
     // lines; other questions never see help passages.
     if (help case final h?
