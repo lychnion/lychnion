@@ -27,6 +27,8 @@ app, see the user help in [help/](../help/README.md).
   attestation is taken back. In plain words, with diagrams:
   ["Checked by Lychnion", in plain words](checked-publishers-explained.md).
 - [Base](base.md): a computer that serves phones on the same Wi-Fi.
+- [Base keys: replace and revoke](base-key-design.md): design for lost,
+  stolen and replaced base computers.
 - [Base map and map data](base-map-design.md): proposal for one base map,
   offline areas by cell, tile schema, terrain and map data types.
 
