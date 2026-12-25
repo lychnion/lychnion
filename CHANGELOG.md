@@ -66,7 +66,7 @@ here should be relied on alone in an emergency. Source only; build it as
   does not replace a doctor's diagnosis or treatment. In the snow guide,
   the line on signs of an avalanche no longer shows for words such as
   "signal" or "design".
-- **A safety line for hypothermia** (data 2026.12.6): what to do for someone
+- **A safety line for hypothermia** (data 2026.12.7): what to do for someone
   who is dangerously cold, from the Ministry of Health, Labour and Welfare,
   also without a network. The line on calling 119 and an AED now also shows
   for a cold person who does not respond. The words cannot tell every case
@@ -220,7 +220,7 @@ here should be relied on alone in an emergency. Source only; build it as
   3.9 and newer native build tools.
 - The data tools moved to
   [lychnion-data](https://github.com/lychnion/lychnion-data). Bundled
-  data is from its release 2026.12.6. Release 2026.12.1 corrected two
+  data is from its release 2026.12.7. Release 2026.12.1 corrected two
   English safety lines of the disaster guide: tsunami ("see or hear a tsunami warning or
   a similar alert", "warnings and advisories may come too late") and bears
   ("move quietly and slowly", not "move away").

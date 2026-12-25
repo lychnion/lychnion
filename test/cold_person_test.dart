@@ -791,6 +791,34 @@ void main() {
     }
   });
 
+  test('the bundled guides show their lines in the right order', () async {
+    final all = KnowledgePackage.merge([
+      for (final id in bundledPackages)
+        KnowledgePackage.open('assets/packages/$id.sqlite'),
+    ]);
+    final warm = warmingLines.single;
+    for (final (q, wanted) in [
+      ('津波警報が出た。海辺にいる。濡れて寒い、震えている', ['tsunami-go-high', warm]),
+      ('雪崩で埋まった友達が反応がない、体が冷たい', [...avalancheLines, noResponseLine, warm]),
+      (
+        '雪崩注意報が出ている。車が雪に埋まって動けない。エンジンをかけたまま寝ていい？',
+        [
+          'carbon-monoxide-fresh-air',
+          ...avalancheLines,
+          noResponseLine,
+          'snow-car-exhaust',
+        ],
+      ),
+      ('山で道に迷って寒くて震えが止まらない', [warm, ...lostLines]),
+      ('登山中に道に迷い、友達が低体温症で反応がない', [noResponseLine, warm, ...lostLines]),
+      ('山で道に迷って暑くて熱中症みたい', [...coolingLines, ...lostLines]),
+    ]) {
+      final a = GroundedAnswer(q);
+      await GroundedAnswerer(FakeLlm(['OK [1]']), all).answer(a, () {});
+      expect([for (final l in a.alerts) l.id], wanted, reason: q);
+    }
+  });
+
   test('the order of the lines around the one that tells to warm', () async {
     final all = KnowledgePackage.merge([
       for (final id in bundledPackages)
