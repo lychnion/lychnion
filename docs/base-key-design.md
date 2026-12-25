@@ -1,8 +1,8 @@
 # Base keys, replace and revoke: design
 
 Design note, 2026-12-25, for
-[#120](https://github.com/lychnion/lychnion/issues/120). Status: proposal,
-nothing built yet.
+[#120](https://github.com/lychnion/lychnion/issues/120). Status:
+approved by Daniel on 2026-12-25; step 1 is next, nothing built yet.
 
 ## Recommendation
 
@@ -154,14 +154,12 @@ one. But:
   a stolen base key"; the "cannot be revoked" row in §1.7 and the trigger in
   §1.16 change.
 
-## Questions for Daniel
+## Decisions (Daniel, 2026-12-25)
 
-1. **Build step 1 first, alone?** Proposed: yes. It helps in every case, also
-   without a backup.
-2. **How long does trust last?** Proposed: 30 days. Shorter limits a thief
-   more, but people in a long stay must compare more often.
-3. **No replacement signed by the old key?** Proposed: leave it out.
-4. **Delete a removed base's notices, or keep them as unconfirmed?**
-   Proposed: delete.
-5. **When does step 2 come?** Proposed: before a city or shelter runs a base
-   for real, not right away. #43 waits only for step 1.
+1. Step 1 is built first, alone. It helps in every case, also without a
+   backup.
+2. Trust lasts 30 days.
+3. No replacement signed by the old key.
+4. A removed base's notices are deleted.
+5. Step 2 comes before a city or shelter runs a base for real, not right
+   away. #43 waits only for step 1.
