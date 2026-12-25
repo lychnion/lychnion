@@ -625,8 +625,8 @@ plus phones that also use the internet when they can.
   (`lib/knowledge/cold_person.dart`);
   when a line that tells to warm a person shows and the question names a
   tsunami, the line that tells to leave the coast shows too, although its
-  own words do not match; a line on people buried by an avalanche is always
-  the first;
+  own words do not match; a line on people buried by an avalanche stands
+  above the ones on calling 119 and on warming;
   a line in a guide's `guarded_alerts` is
   left out without a log entry when the app has no rule for its id.
   *Violation symptom*: x-missing-or-forged-safety-line. *Tier*:

@@ -166,8 +166,10 @@ final _tsunami = RegExp(r'津波|\btsunamis?\b', caseSensitive: false);
 ///   the question names a tsunami: "tsunami warning, my daughter is wet and
 ///   shivering" must not only say to wrap up. Their own words need an
 ///   earthquake too. They keep their place in the guide, above that line.
-/// - the [avalancheLines] first: they also tell to call for help, but digging
-///   out cannot wait for the line on 119 and an AED.
+/// - the [avalancheLines] above the line on 119 and an AED and the one that
+///   tells to warm: digging out cannot wait. Not above the other [gasLines]:
+///   their words also match a car stuck in snow when there is an avalanche
+///   warning.
 List<Alert> safetyLines(
   List<Alert> all,
   List<Alert> matched,
@@ -181,8 +183,16 @@ List<Alert> safetyLines(
         if (matched.contains(l) || tsunamiLines.contains(l.id)) l,
     ], questionTexts);
   }
-  bool first(Alert l) => avalancheLines.contains(l.id);
-  return [...lines.where(first), ...lines.where((l) => !first(l))];
+  final at = lines.indexWhere(
+    (l) => l.id == noResponseLine || warmingLines.contains(l.id),
+  );
+  if (at < 0) return lines;
+  bool late(Alert l) => avalancheLines.contains(l.id);
+  return [
+    ...lines.take(at),
+    ...lines.skip(at).where(late),
+    ...lines.skip(at).where((l) => !late(l)),
+  ];
 }
 
 final _heatPage = RegExp(

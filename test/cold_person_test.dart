@@ -814,7 +814,8 @@ void main() {
     all.alerts
       ..removeWhere((l) => warmingLines.contains(l.id) || l == help)
       ..insert(
-        3,
+        // Its place in the guide.
+        1 + all.alerts.indexWhere((l) => l.id == 'carbon-monoxide-fresh-air'),
         Alert(
           help.id,
           help.source,
@@ -871,6 +872,12 @@ void main() {
         'My friend is buried in an avalanche and not answering',
         '友達が雪崩に埋まって答えません',
         [buried, help.id],
+      ),
+      // First out of the gas, also when nobody is buried.
+      (
+        '雪崩注意報が出ている。車が雪に埋まって動けない。エンジンをかけたまま、反応がない',
+        null,
+        ['carbon-monoxide-fresh-air', buried, help.id, 'snow-car-exhaust'],
       ),
     ]) {
       expect(await shown(q, ja), wanted, reason: q);
