@@ -56,6 +56,11 @@ here should be relied on alone in an emergency. Source only; build it as
   rules and the signs of an avalanche, from official Japanese pages. Three
   new safety lines: exhaust gas in a car stuck in snow, generators
   indoors, and signs of an avalanche. It is not a warning or a forecast.
+- **No "cool the body" for a person who is cold.** The safety line on heat
+  stroke stays away when the question also speaks of snow, freezing or
+  hypothermia, and the pages it comes from are not used for the answer:
+  people with severe hypothermia may say they are hot. A question that
+  names heat stroke keeps the line.
 - **Guides and maps published on this computer keep their area** (the
   places they are for), so that Downloads can rank them by it.
 - **Place in line at a base.** While a base answers others first, the app

@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' show ValueNotifier, visibleForTesting;
 
 import '../llm/local_llm.dart';
 import 'app_help.dart';
+import 'cold_person.dart';
 import 'hybrid_retriever.dart';
 import 'knowledge_package.dart';
 import 'retriever.dart';
@@ -290,7 +291,12 @@ class GroundedAnswerer {
     if (lang != 'ja' && hybrid == null && readWaterQuestion(q) != null) {
       answer.hits = retriever.search(_waterSearch, limit: topK);
       if (_calculated(answer)) {
-        answer.alerts = package.alerts.where((a) => a.matches(q)).toList();
+        final matched = package.alerts.where((a) => a.matches(q)).toList();
+        final wrong = wrongForCold(matched, [q]);
+        answer.alerts = [
+          for (final a in matched)
+            if (!wrong.contains(a)) a,
+        ];
         onUpdate();
         return;
       }
@@ -304,13 +310,19 @@ class GroundedAnswerer {
     // Hazards first: a question that matches one starts with its safety
     // line, also when it has an app word in it (「ベースキャンプ」,
     // "offline"; lychnion/lychnion#77).
-    final alerts = package.alerts
+    final matched = package.alerts
         .where((a) => a.matches(q) || a.matches(search))
         .toList();
+    // "Cool the body" is harmful for a person who is cold.
+    final wrong = wrongForCold(matched, [q, search]);
+    final alerts = [
+      for (final a in matched)
+        if (!wrong.contains(a)) a,
+    ];
     // Questions about the app itself: from the app's help, without safety
     // lines; other questions never see help passages.
     if (help case final h?
-        when alerts.isEmpty && (isAppQuestion(q) || isAppQuestion(search))) {
+        when matched.isEmpty && (isAppQuestion(q) || isAppQuestion(search))) {
       final hits = helpHybrid != null
           ? await helpHybrid!.search(
               search,
@@ -340,12 +352,17 @@ class GroundedAnswerer {
         if (package.passageOf(line) case final p? when linePageFits(p)) p.id,
     ];
     final fits = sameAnimal(asked);
-    bool keep(Passage p) => fits(p) || leading.contains(p.id);
+    // The pages a hidden line comes from go with it, or the AI text says
+    // what the line no longer does.
+    final wrongSources = {for (final a in wrong) a.source.id};
+    bool keep(Passage p) =>
+        !wrongSources.contains(p.source.id) &&
+        (fits(p) || leading.contains(p.id));
     final other = otherDanger(asked, alerts);
     // Without a line the animal check comes after the search, and the
     // places it empties stay empty: with a fourth snake passage in place of
     // one about something else, the model found "no answer" to a snake bite.
-    final early = alerts.isEmpty ? null : keep;
+    final early = matched.isEmpty ? null : keep;
     final found = hybrid != null
         ? await hybrid!.search(
             search,
