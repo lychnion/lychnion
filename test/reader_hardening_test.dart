@@ -91,6 +91,25 @@ void main() {
       expect(KnowledgePackage.open(smallGuide()).passages, hasLength(1));
     });
 
+    test('safety lines keep their stored order, whatever the index', () {
+      // SQLite reads this index instead of the table (it holds every column
+      // the app asks for), so without ORDER BY the lines come out by id.
+      final path = smallGuide(
+        extra: [
+          'ALTER TABLE alerts ADD COLUMN unused_1 TEXT',
+          'ALTER TABLE alerts ADD COLUMN unused_2 TEXT',
+          'CREATE INDEX by_id ON alerts(id, source_id, text, match_all)',
+          for (final id in ['c', 'a', 'b'])
+            "INSERT INTO alerts(id, source_id, text, match_all) "
+                "VALUES ('$id', 's', 't', '[]')",
+        ],
+      );
+      expect(
+        [for (final a in KnowledgePackage.open(path).alerts) a.id],
+        ['c', 'a', 'b'],
+      );
+    });
+
     test('no extension loading, no writes', () {
       final db = openPackageSqlite(
         smallGuide(),

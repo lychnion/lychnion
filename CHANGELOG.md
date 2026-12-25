@@ -56,6 +56,13 @@ here should be relied on alone in an emergency. Source only; build it as
   rules and the signs of an avalanche, from official Japanese pages. Three
   new safety lines: exhaust gas in a car stuck in snow, generators
   indoors, and signs of an avalanche. It is not a warning or a forecast.
+- **Heat illness, first aid and carbon monoxide in the disaster guide**
+  (data 2026.12.4), from official Japanese pages, also without a network.
+  Four new safety lines: heat stroke, carbon monoxide, a person who does
+  not respond near something that burns, and a person buried by an
+  avalanche. When several lines match, they are shown in the order the
+  guide stores them, so carbon monoxide stays above heat stroke. It does
+  not replace a doctor's diagnosis or treatment.
 - **Guides and maps published on this computer keep their area** (the
   places they are for), so that Downloads can rank them by it.
 - **Place in line at a base.** While a base answers others first, the app
@@ -160,7 +167,7 @@ here should be relied on alone in an emergency. Source only; build it as
   3.9 and newer native build tools.
 - The data tools moved to
   [lychnion-data](https://github.com/lychnion/lychnion-data). Bundled
-  data is from its release 2026.12.3. Release 2026.12.1 corrected two
+  data is from its release 2026.12.4. Release 2026.12.1 corrected two
   English safety lines of the disaster guide: tsunami ("see or hear a tsunami warning or
   a similar alert", "warnings and advisories may come too late") and bears
   ("move quietly and slowly", not "move away").

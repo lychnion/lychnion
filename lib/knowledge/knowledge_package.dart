@@ -570,17 +570,19 @@ class KnowledgePackage {
             List<String>.from(g as List),
         ],
       );
+      final alertColumns = selectColumns(db, 'alerts', const [
+        'id',
+        'source_id',
+        'text',
+        'match_all',
+        'text_en',
+        'match_all_en',
+      ]);
       final alerts = [
-        for (final r in db.select(
-          selectColumns(db, 'alerts', const [
-            'id',
-            'source_id',
-            'text',
-            'match_all',
-            'text_en',
-            'match_all_en',
-          ]),
-        ))
+        // In the order the guide stores them: every matching line is shown,
+        // the most urgent first (carbon monoxide before heat stroke).
+        // Without ORDER BY, SQLite may follow an index.
+        for (final r in db.select('$alertColumns ORDER BY rowid'))
           Alert(
             r.text('id', max: PackageLimits.sourceField),
             sourceOf(r),

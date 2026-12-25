@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lychnion/knowledge/bundled_packages.dart';
 import 'package:lychnion/knowledge/knowledge_package.dart';
 import 'package:lychnion/knowledge/retriever.dart';
 
@@ -28,6 +29,37 @@ void main() {
     }
     final hits = Retriever(both).search('津波が来たらどこへ逃げる？');
     expect(hits, isNotEmpty);
+  });
+
+  test('carbon monoxide safety lines come before heat stroke', () {
+    const order = [
+      'carbon-monoxide-fresh-air',
+      'carbon-monoxide-no-response',
+      'heatstroke-call-ambulance',
+    ];
+    expect([
+      for (final a in core.alerts)
+        if (order.contains(a.id)) a.id,
+    ], order);
+    // Also with every bundled guide, as the app reads them.
+    final all = KnowledgePackage.merge([
+      for (final id in bundledPackages)
+        KnowledgePackage.open('assets/packages/$id.sqlite'),
+    ]);
+    for (final q in [
+      'ストーブの部屋が暑くて、人が倒れて反応がない',
+      'It is hot in the room with the stove and he collapsed and is not '
+          'responding',
+    ]) {
+      expect(
+        [
+          for (final a in all.alerts)
+            if (a.matches(q)) a.id,
+        ],
+        order,
+        reason: q,
+      );
+    }
   });
 
   test('snow safety lines fire on the right questions', () {
