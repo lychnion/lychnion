@@ -140,12 +140,16 @@ Future<PullResult> _pull(
   for (final r in kept.values) {
     untrusted.addAll(r.files.map((f) => f.sha256));
   }
-  result.keptUntrusted = kept.length;
+  final setAside = Map.of(kept);
+  result.keptUntrusted = setAside.length;
   final next = Map.of(have);
   final builtIn = builtInPublishers.publishers.toSet();
   final wanted = <String>{}; // hashes of every record looked at
   final private = _PrivateHosts();
 
+  // Every source's key statements first, then the records: a key that a
+  // later source revokes counts for the records of an earlier one too.
+  final catalogs = <(_Catalog, Directory? local, bool sourcePrivate)>[];
   for (final source in sources) {
     // A folder (a USB stick, step 5d): its catalog and files are read
     // from there; every file is still checked by its hash.
@@ -194,6 +198,10 @@ Future<PullResult> _pull(
       result.failed.add('${redactedUrl(source)}: invalid keys');
       continue;
     }
+    catalogs.add((cat, local, sourcePrivate));
+  }
+
+  for (final (cat, local, sourcePrivate) in catalogs) {
     attestations.addAll(await Attestation.checkAll(cat.attestations, keys));
     for (final raw in cat.records) {
       final r = await keys.check(raw);
@@ -229,10 +237,10 @@ Future<PullResult> _pull(
       wanted.addAll(r.files.map((f) => f.sha256));
       final newer =
           mine == null || lychnionTakesBack || isOlder(mine.version, r.version);
-      final same = mine != null && mine.version == r.version;
+      final same = mine != null && !newer && !isOlder(r.version, mine.version);
       // The same version, signed again: taken when the record here is no
-      // longer trusted (its key was revoked), also by this source's keys.
-      final signedAgain = same && !newer && !await keys.verify(mine);
+      // longer trusted (its key was revoked).
+      final signedAgain = same && !await keys.verify(mine);
       // Same version with files missing here (deleted by hand): fetch them.
       if (!newer && !signedAgain && !(same && !await _complete(folder, mine))) {
         continue;
@@ -341,6 +349,11 @@ Future<PullResult> _pull(
     result.failed.add('catalog.json: $e');
     return result;
   }
+  // Not those replaced in this run.
+  result.keptUntrusted = [
+    for (final r in setAside.values)
+      if (!listed.any((l) => l.id == r.id && !isOlder(l.version, r.version))) r,
+  ].length;
   await folder.writeKept([
     for (final r in kept.values)
       if (!listed.any((l) => l.id == r.id)) r,

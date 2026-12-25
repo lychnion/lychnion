@@ -235,6 +235,7 @@ void main() {
         src.hits.clear();
         final r = await pull([src.url], folder, renewed);
         expect(r.changed, ['jp.a 2']);
+        expect(r.keptUntrusted, 0);
         expect((await folder.records(renewed)).single.keyId, v2.keyId);
         expect(await folder.keptRecords(), isEmpty);
         // The files are the same: not fetched again, not deleted.
@@ -266,6 +267,57 @@ void main() {
         expect((await folder.records(both)).single.keyId, v2.keyId);
         expect(await folder.keptRecords(), isEmpty);
       });
+
+      for (final revokedFirst in [true, false]) {
+        test('also when another source revokes the key '
+            '(${revokedFirst ? 'before' : 'after'} it)', () async {
+          publish([await offer('jp.a', '2', 'two')]);
+          await go();
+          final both = builtInPublishers.plus({
+            'jp.city.test': [await publicKeyOf(city), await publicKeyOf(next)],
+          });
+          final v2 = await offer('jp.a', '2', 'two', key: next);
+          publish([v2]);
+          final revoke = await KeyStatement.revoke(
+            publisher: 'jp.city.test',
+            key: city,
+            signed: '2026-11-20',
+          );
+          final stick = Directory('${tmp.path}/stick/lychnion')
+            ..createSync(recursive: true);
+          File('${stick.path}/catalog.json').writeAsStringSync(
+            jsonEncode({
+              'format': 2,
+              'records': <Object>[],
+              'keys': [revoke.json],
+            }),
+          );
+          final other = Directory('${tmp.path}/stick').uri;
+          final r = await pull(
+            revokedFirst ? [other, src.url] : [src.url, other],
+            folder,
+            both,
+          );
+          expect(r.changed, ['jp.a 2']);
+          expect((await folder.records(both)).single.keyId, v2.keyId);
+          expect(await folder.keptRecords(), isEmpty);
+        });
+      }
+
+      test(
+        'also with the version written another way or other files',
+        () async {
+          final old = await setAside();
+          final v2 = await offer('jp.a', '2.0', 'other', key: next);
+          publish([v2]);
+          await pull([src.url], folder, renewed);
+          expect((await folder.records(renewed)).single.version, '2.0');
+          expect(await checkFolder(folder, renewed), isEmpty);
+          // The files of the old one go with the next pull.
+          await pull([src.url], folder, renewed);
+          expect(folder.blob(old.files.single.sha256)!.existsSync(), isFalse);
+        },
+      );
 
       test('also when its file is missing here', () async {
         final old = await setAside();
