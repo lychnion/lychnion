@@ -1617,7 +1617,7 @@ abstract class AppLocalizations {
   /// No description provided for @baseTrustEndsSoon.
   ///
   /// In en, this message translates to:
-  /// **'After {date}, notices from {name} show as unconfirmed. To keep trusting it, scan the \"With the app\" QR code on its screen and compare the code.'**
+  /// **'Trust in {name} ends on {date}: its notices then show as unconfirmed. To keep trusting it, scan the \"With the app\" QR code on its screen and compare the code.'**
   String baseTrustEndsSoon(String name, String date);
 
   /// No description provided for @baseTrustOthers.

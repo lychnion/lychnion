@@ -981,7 +981,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String baseTrustEndsSoon(String name, String date) {
-    return 'After $date, notices from $name show as unconfirmed. To keep trusting it, scan the \"With the app\" QR code on its screen and compare the code.';
+    return 'Trust in $name ends on $date: its notices then show as unconfirmed. To keep trusting it, scan the \"With the app\" QR code on its screen and compare the code.';
   }
 
   @override

@@ -947,7 +947,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String baseTrustEndsSoon(String name, String date) {
-    return '$dateを過ぎると、$nameのお知らせは「未確認」と表示されます。引き続き信頼するには、ベースの画面で「アプリで」の QR コードを読み取り、コードを見比べてください。';
+    return '$nameの信頼の期限は$dateです。期限が切れると、お知らせは「未確認」と表示されます。引き続き信頼するには、ベースの画面で「アプリで」の QR コードを読み取り、コードを見比べてください。';
   }
 
   @override
