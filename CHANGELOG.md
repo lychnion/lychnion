@@ -87,14 +87,15 @@ here should be relied on alone in an emergency. Source only; build it as
 - **Better answers about a person who is cold**
   ([#205](https://github.com/lychnion/lychnion/issues/205)). When the line on
   hypothermia shows, the AI also gets up to two pages on hypothermia, which
-  the user's own words often did not find; pages on carbon monoxide, on
-  someone who does not breathe and those of the other lines keep their
-  places. The AI no longer gets passages that say to cool a person or move
-  them into the shade, whatever the page is about, nor most sentences on the
-  pages about hypothermia and frostbite that say to exercise or to give food
-  or drink: it repeated them for people who were limp or did not wake up. So
-  it also rarely suggests a warm drink to someone who is awake; the source
-  below the answer still says so. No pages are added when the question
+  the user's own words often did not find. Pages on carbon monoxide,
+  bleeding, someone who does not breathe, altitude sickness or the danger of
+  another line come first when the question finds them. The AI no longer gets
+  passages that say in common words to cool a person or move them into the
+  shade, whatever the page is about, nor such sentences on the pages about
+  hypothermia and frostbite that say to exercise or to give food or drink: it
+  repeated them for people who were limp or did not wake up. Those on food
+  and drink stay when the question asks about it and has no word for someone
+  who may choke; the source below the answer always has them. No pages are added when the question
   mentions heat and has no word for cold, since that line also shows for some
   people with heat stroke.
 - **Tsunami and avalanche come before "wrap up".** When the line on

@@ -355,6 +355,10 @@ class GroundedAnswerer {
     // warm them.
     final cold = aboutColdPerson(asked, alerts);
     final hot = aboutHotPerson(asked, alerts);
+    final food = asksAboutFood(asked);
+    final read = cold
+        ? (Passage p, String text) => textForColdPerson(p, text, food: food)
+        : null;
     bool safe(Passage p) =>
         !(cold && coolingPage(p)) && !(hot && warmingPage(p));
     bool keep(Passage p) => safe(p) && (fits(p) || leading.contains(p.id));
@@ -384,20 +388,38 @@ class GroundedAnswerer {
             keep: early,
             other: other,
           );
+    // For a prompt that is too long: what goes last and what goes first.
+    var vital = <int>{};
+    var added = <int>{};
     if (addColdPages(asked, alerts)) {
       final query = '$search $warmingSearch';
       bool onCold(Passage p) => keep(p) && coldPage(p);
-      final more = hybrid != null
-          ? await hybrid!.search(query, limit: topK, lang: lang, keep: onCold)
-          : retriever.search(query, limit: topK, keep: onCold);
+      List<Hit> more;
+      try {
+        more = hybrid != null
+            ? await hybrid!.search(query, limit: topK, lang: lang, keep: onCold)
+            : retriever.search(query, limit: topK, keep: onCold);
+      } on PromptTooLong {
+        // The question alone just fitted the search model.
+        more = const [];
+      }
       final named = namedIllnessPage(asked);
-      found = withColdPages(
-        found,
-        more,
-        topK,
-        first: (p) =>
-            urgentPage(p) || named(p) || leading.contains(p.id) && !coldPage(p),
-      );
+      final danger = sameDangerPage(alerts);
+      bool first(Passage p) =>
+          urgentPage(p) ||
+          named(p) ||
+          danger(p) ||
+          leading.contains(p.id) && !coldPage(p);
+      final own = {for (final h in found) h.passage.id};
+      found = withColdPages(found, more, topK, first: first);
+      vital = {
+        for (final h in found)
+          if (first(h.passage)) h.passage.id,
+      };
+      added = {
+        for (final h in found)
+          if (!own.contains(h.passage.id)) h.passage.id,
+      };
     }
     // A line's page alone is no answer about the animal: a snake bite in a
     // thunderstorm must not be answered from the lightning page.
@@ -419,7 +441,7 @@ class GroundedAnswerer {
       answer.judgedRelevant = await _answersQuestion(
         search,
         answer.hits,
-        cold: cold,
+        read: read,
       );
       if (answer.relatedOnly) {
         // Related but not an answer: show the passages, do not generate.
@@ -433,9 +455,10 @@ class GroundedAnswerer {
       lang,
       say,
       onUpdate,
-      leading: leading,
+      leading: [...leading, ...vital],
+      added: added,
       fits: fits,
-      cold: cold,
+      read: read,
     );
   }
 
@@ -465,12 +488,15 @@ class GroundedAnswerer {
   /// too long; null when none can go. That is the one with the lowest
   /// score, but the closest in meaning ([RankedHit.cosine], see [arrange])
   /// and the pages of the safety lines ([leading]) only after the others.
+  /// Those [added] by a search of their own go first: their scores say
+  /// nothing about the question, and it may be about more than the cold.
   /// The only passage that [fits] the question's animal always stays: the
   /// others alone are no answer.
   @visibleForTesting
   static List<Hit>? fewer(
     List<Hit> hits, {
     List<int> leading = const [],
+    Set<int> added = const {},
     bool Function(Passage)? fits,
   }) {
     if (hits.length < 2) return null;
@@ -484,6 +510,8 @@ class GroundedAnswerer {
     );
     int keep(Hit h) => leading.contains(h.passage.id)
         ? 2
+        : added.contains(h.passage.id)
+        ? -1
         : h == closest
         ? 1
         : 0;
@@ -535,8 +563,9 @@ class GroundedAnswerer {
     AnswerTexts say,
     void Function() onUpdate, {
     List<int> leading = const [],
+    Set<int> added = const {},
     bool Function(Passage)? fits,
-    bool cold = false,
+    String Function(Passage, String)? read,
   }) async {
     // The passages that may be used: all, less those too long on their own.
     var usable = answer.hits;
@@ -549,7 +578,7 @@ class GroundedAnswerer {
             answer.hits,
             lang,
             userRegion: userRegion,
-            cold: cold,
+            read: read,
           ),
           onDone: (s) {
             answer.stats = s;
@@ -564,7 +593,12 @@ class GroundedAnswerer {
         // Long passages (another publisher's guide) or a long question:
         // answer from fewer passages rather than not at all.
         if (answer.text.isNotEmpty) rethrow;
-        var less = fewer(answer.hits, leading: leading, fits: fits);
+        var less = fewer(
+          answer.hits,
+          leading: leading,
+          added: added,
+          fits: fits,
+        );
         if (less == null) {
           // The last one does not fit even alone: try the others.
           final alone = answer.hits.single;
@@ -586,7 +620,7 @@ class GroundedAnswerer {
   Future<bool> _answersQuestion(
     String question,
     List<Hit> hits, {
-    bool cold = false,
+    String Function(Passage, String)? read,
   }) async {
     await llm.newChat(
       systemInstruction:
@@ -596,7 +630,7 @@ class GroundedAnswerer {
     );
     final b =
         StringBuffer(
-            _prompt(question, hits, 'ja', userRegion: userRegion, cold: cold),
+            _prompt(question, hits, 'ja', userRegion: userRegion, read: read),
           )
           ..writeln()
           ..writeln(
@@ -657,7 +691,7 @@ class GroundedAnswerer {
     List<Hit> hits,
     String lang, {
     String userRegion = 'JP',
-    bool cold = false,
+    String Function(Passage, String)? read,
   }) {
     final say = AnswerTexts.of(lang);
     final b = StringBuffer('${say.sources}:\n');
@@ -675,7 +709,7 @@ class GroundedAnswerer {
         '${label == null ? '' : ' [$label]'}',
       );
       final text = p.textIn(lang);
-      b.writeln(cold ? textForColdPerson(p, text) : text);
+      b.writeln(read?.call(p, text) ?? text);
       b.writeln();
     }
     if (foreign) {
