@@ -95,8 +95,9 @@ Google Play; everyone else builds it as
   (`guarded_alerts`), which older versions of the app do not read.
 - **"It's boiling out here" counts as heat**
   ([#213](https://github.com/lychnion/lychnion/issues/213)), so the line on
-  wrapping up stays away for clammy hands on a hot day. Someone who is cold
-  can still get the heat stroke line when the question also says it was hot
+  wrapping up stays away for clammy hands on a hot day. As with "hot day",
+  someone who is cold indoors or after a swim can lose that line too. Someone
+  who is cold can still get the heat stroke line when the question also says it was hot
   somewhere else or earlier: hiding it there would take it from people who
   may have heat stroke.
 - **Better answers about a person who is cold**

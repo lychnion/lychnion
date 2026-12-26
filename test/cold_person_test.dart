@@ -296,6 +296,8 @@ void main() {
         'he shivers, the kettle is boiling, can he have tea?',
         "he shivers, it's boiling hot tea, is that ok?",
         "he shivers, the soup, it's boiling outside on the stove",
+        'its boiling out of control on the camp stove, he is wet and shivering',
+        'it is boiling out over the stove and my hands are numb',
         'it was boiling outside, now at night he is freezing and shivering',
         "it's boiling today and tonight she is wet and shivering",
       ]) {

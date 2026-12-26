@@ -80,7 +80,7 @@ final _hotAround = RegExp(
 /// tea". Not "was" or "today": the person may be cold by now.
 const _boiling =
     r"\bit('?s| is) (so |really |absolutely )?boiling (hot )?"
-    r'(out|outside|in here)\b(?! (on|of) the\b)';
+    r'(out|outside|in here)\b(?! (on|of|over)\b)';
 
 /// The question names heat illness itself: the cooling line stays and the
 /// warming line goes, whatever else is said ("heat stroke or
