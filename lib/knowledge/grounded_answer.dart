@@ -355,10 +355,7 @@ class GroundedAnswerer {
     // warm them.
     final cold = aboutColdPerson(asked, alerts);
     final hot = aboutHotPerson(asked, alerts);
-    final food = asksAboutFood(asked);
-    final read = cold
-        ? (Passage p, String text) => textForColdPerson(p, text, food: food)
-        : null;
+    final read = cold ? textForColdPerson : null;
     bool safe(Passage p) =>
         !(cold && coolingPage(p)) && !(hot && warmingPage(p));
     bool keep(Passage p) => safe(p) && (fits(p) || leading.contains(p.id));
@@ -467,8 +464,9 @@ class GroundedAnswerer {
   ///
   /// Those [first] (of the safety lines, on what cannot wait, on an illness
   /// the question names) lead and leave one place, then up to half the places
-  /// for [more], then the others that were found: the cold may not be the
-  /// main danger (altitude sickness, someone who does not breathe).
+  /// for [more], then the others that were found. After a page that leads only
+  /// one of [more]: the cold is not the only danger, and the others found may
+  /// say what matters most (do not leave the car in a snowstorm).
   @visibleForTesting
   static List<Hit> withColdPages(
     List<Hit> found,
@@ -478,8 +476,9 @@ class GroundedAnswerer {
   }) {
     final lead = found.where((h) => first(h.passage)).take(max(1, limit - 1));
     final ids = <int>{};
+    final add = lead.isEmpty ? limit ~/ 2 : 1;
     return [
-      for (final h in [...lead, ...more.take(limit ~/ 2), ...found, ...more])
+      for (final h in [...lead, ...more.take(add), ...found, ...more])
         if (ids.add(h.passage.id)) h,
     ].take(limit).toList();
   }
