@@ -10,7 +10,8 @@ have their own releases in
 
 Planned as **0.1.0**, the first tagged version. It is a prototype: not in
 the App Store or Google Play yet, the data is for testing, and nothing
-here should be relied on alone in an emergency. Source only; build it as
+here should be relied on alone in an emergency. Testers get builds through
+Google Play; everyone else builds it as
 [docs/development.md](docs/development.md) describes.
 
 ### Added
@@ -220,6 +221,10 @@ here should be relied on alone in an emergency. Source only; build it as
 
 ### Changed
 
+- **Newer AI engines** (flutter_edge_ai 2.9.3, with newer versions of
+  llama.cpp and LiteRT-LM). The models already on a phone stay in use.
+  Measured on a Mac and in the Android emulator, not on a phone yet
+  ([docs/device-results.md](docs/device-results.md)).
 - **The map is drawn by another library** (flutter_map_vector_tiles, with
   flutter_map 8), because the one used before is discontinued
   ([#34](https://github.com/lychnion/lychnion/issues/34)). The map files stay
@@ -264,7 +269,7 @@ here should be relied on alone in an emergency. Source only; build it as
   3.9 and newer native build tools.
 - The data tools moved to
   [lychnion-data](https://github.com/lychnion/lychnion-data). Bundled
-  data is from its release 2026.12.7. Release 2026.12.1 corrected two
+  data is from its release 2026.12.8. Release 2026.12.1 corrected two
   English safety lines of the disaster guide: tsunami ("see or hear a tsunami warning or
   a similar alert", "warnings and advisories may come too late") and bears
   ("move quietly and slowly", not "move away").
