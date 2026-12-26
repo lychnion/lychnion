@@ -191,6 +191,22 @@ const heatQuestions = [
   'hot car and my baby is not responding',
   'hot weather, grandpa is dizzy',
   'hot day, I feel faint',
+  // Hot below the mountain, but also here, or the person is below.
+  'ふもとは猛暑、登山口で父が倒れてふらふらしている',
+  '麓は暑い。登山から下りた父が雨に濡れて震えてふらふら',
+  '山頂から下山した。麓は暑い。父が雨に濡れてふらふら',
+  '下界は猛暑、山の上でも暑くて雨に濡れた友人がふらふら',
+  '下界は猛暑だった。山頂で友人の体が熱い、雨に濡れてふらふら',
+  '下界は猛暑、山頂で汗に濡れた友人がふらふら',
+  '下界は猛暑、山頂も気温36度、雨のあと友人がふらふら',
+  '下界は猛暑、山頂で友人がふらふらして震えている',
+  '下界は猛暑、山小屋で雨宿り中の父が熱中症みたい',
+  '下界は猛暑、山頂で39度の熱、雨に濡れてふらふら',
+  '街は猛暑、雨に濡れた父がふらふらしている',
+  '平地は猛暑で父が水に濡れたままふらふら',
+  'heat wave in the valley, my dad is wet and confused',
+  'heat wave in the valley, he came down from the summit wet and confused',
+  'heat wave in the valley, hot on the summit too, he is wet and confused',
 ];
 
 /// Must never show the heat line.
@@ -396,4 +412,14 @@ const coldQuestions = [
   'my friend can’t stop shaking from cold and is acting weird',
   'I cant feel my fingers and im getting confused',
   'shelter is freezing and an old man isnt waking',
+  // Hot only below the mountain.
+  '夏の富士山で雨に打たれた友人がふらふら 下界は猛暑だったのに',
+  '下界は猛暑なのに山頂は雨で、友達が濡れて震えてふらふらしている',
+  '麓は暑かったけど稜線で雨に濡れて意識がもうろうとしている',
+  'ふもとは暑いのに山の上は寒くて父がぐったりしている',
+  '下は暑かったのに山の上で雨に濡れて友人がふらふら',
+  'hot day down below, but on the summit we got soaked by rain and she is '
+      'confused',
+  'heat wave in the valley, but up on the mountain he is soaked and '
+      'shivering and dizzy',
 ];

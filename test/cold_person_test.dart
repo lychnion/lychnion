@@ -259,6 +259,9 @@ void main() {
         'a heat wave, he shivers',
         'she shivers from the heat',
         'She is burning up but shivering',
+        "it's boiling out here, my hands are cold and clammy",
+        'It’s so boiling hot outside and he shivers',
+        'its boiling in here and she is clammy',
       ]) {
         expect(saysHot([q]), isTrue, reason: q);
         expect(saysHot(['x', q]), isTrue, reason: 'translated: $q');
@@ -290,6 +293,9 @@ void main() {
         'hot day, shivering and confused, not hypothermia?',
         'hot day, he shivers, not frostbite?',
         '猛暑の日、震えている、凍傷？',
+        'he shivers, the kettle is boiling, can he have tea?',
+        "he shivers, it's boiling hot tea, is that ok?",
+        "he shivers, the soup, it's boiling outside on the stove",
       ]) {
         expect(saysHot([q]), isFalse, reason: q);
       }
@@ -909,7 +915,7 @@ void main() {
     final warned = coldQuestions.where(
       (q) => shown(q).contains('hypothermia-wrap-up'),
     );
-    expect(warned.length, greaterThanOrEqualTo(178), reason: 'of 201');
+    expect(warned.length, greaterThanOrEqualTo(185), reason: 'of 208');
     for (final q in [
       '熱が出て寒がって震えてぐったりしている',
       '子どもが熱を出して寒い寒いと言って震えている',
@@ -951,6 +957,12 @@ void main() {
     ]) {
       expect(shown(q), contains('hypothermia-wrap-up'), reason: q);
     }
+    // Clammy hands in the heat are no reason to wrap up.
+    const clammy =
+        "My hands are cold and clammy but it's boiling out here and I feel "
+        "like I'm going to faint";
+    expect(wrapUp.matches(clammy), isTrue);
+    expect(shown(clammy), isNot(contains('hypothermia-wrap-up')));
     // The line for someone who does not respond is never hidden.
     for (final q in [
       '炭の火鉢のそばで低体温症の人が反応がない、汗で濡れている',

@@ -71,9 +71,16 @@ final _maybeCold = RegExp(
 final _hotAround = RegExp(
   '炎天下|猛暑|真夏|夏の|夏に|暑さ(で|対策|と|や|、|に|への)|暑い日|暑い中|日なた|日向|直射日光|'
   r'\b(hot (day|weather|sun|summer)|(in|from|by|of) (the|this) (heat|sun)|'
-  r'heat ?wave|summer)\b',
+  r'heat ?wave|summer)\b|'
+  '$_boiling',
   caseSensitive: false,
 );
+
+/// "It's boiling out here", not "the kettle is boiling" nor "it's boiling hot
+/// tea".
+const _boiling =
+    r"\bit('?s| is| was) (so |really |absolutely )?boiling (hot )?"
+    r'(out|outside|in here|today)\b(?! (on|of) the\b)';
 
 /// The question names heat illness itself: the cooling line stays and the
 /// warming line goes, whatever else is said ("heat stroke or
@@ -105,9 +112,63 @@ bool aboutColdPerson(
   if (namesHeatIllness(questionTexts)) return false;
   final texts = _plain(questionTexts);
   return texts.any(_cold.hasMatch) ||
+      questionTexts.any(_hotOnlyBelow) ||
       (texts.any(_maybeCold.hasMatch) ||
               alerts.any((l) => warmingLines.contains(l.id))) &&
           !texts.any(_hotAround.hasMatch);
+}
+
+/// Heat in the low country, said by someone on a mountain: 「下界は猛暑だった
+/// のに」, "it was hot in the valley". Only places that cannot also be on the
+/// mountain, and no towns: 「街は猛暑」 is said by someone in that town.
+final _heatBelow = RegExp(
+  '((下界|平地|麓|ふもと)(は|では|が|の)|(?<=^|[、。 　])下(は|では))'
+  '[^、。 　]{0,6}?(猛暑日?|炎天下|真夏日|暑(かった|さ|い|く)?)|'
+  r"\b(it('s| is| was) )?((boiling|so|very|really) )?"
+  r'(hot( day| weather)?|heat ?wave|boiling) '
+  r'(down below|(down )?in the (valley|lowlands)|'
+  r'at (the trailhead|sea level|the (foot|bottom) of the mountain))\b',
+  caseSensitive: false,
+);
+
+/// The person is up on the mountain.
+final _highUp = RegExp(
+  '山頂|頂上|山の上|稜線|尾根|山小屋|富士山|'
+  r'\b(up here|summit|ridge|peak|(on|up) the mountain|mountain hut)\b',
+  caseSensitive: false,
+);
+
+/// They came down again, so the heat below may be where they are.
+final _cameDown = RegExp(
+  '下山|下りた|下りて|降りた|降りて|'
+  r'\b(down here|(came|come|got|went|back|climbed|hiked) down|descended)\b',
+  caseSensitive: false,
+);
+
+/// Wet or cold. Not 震え or "shivering" alone: also seen with heat stroke.
+final _wetOrCold = RegExp(
+  '雨|濡れ|ぬれ|ずぶ|びしょ|寒|冷え|冷たく|'
+  r'\b(rain|soaked|wet|cold)\b',
+  caseSensitive: false,
+);
+
+/// The question names heat only for the low country, while the person is up on
+/// the mountain and wet or cold: 「下界は猛暑だったのに」 took someone soaked by
+/// rain for a heat patient (lychnion/lychnion#213). All of it must be said,
+/// and nothing else may speak of heat, sweat, fever or cooling: a hit hides
+/// the line on heat stroke. 夏 may stay, as in 「夏の富士山」.
+bool _hotOnlyBelow(String question) {
+  final text = _plain([question]).single;
+  if (!_heatBelow.hasMatch(text)) return false;
+  final rest = text
+      .replaceAll(_heatBelow, ' ')
+      .replaceAll(RegExp(r'夏|\bsummer\b', caseSensitive: false), ' ');
+  return _highUp.hasMatch(rest) &&
+      _wetOrCold.hasMatch(rest) &&
+      !_cameDown.hasMatch(rest) &&
+      !_mentionsHeat.hasMatch(rest) &&
+      !_hotOutside.hasMatch(rest) &&
+      !_notToWarm.hasMatch(rest);
 }
 
 /// Whether the question names heat illness and does not clearly deny it.
@@ -405,8 +466,8 @@ bool aboutHotPerson(List<String> questionTexts, List<Alert> lines) =>
 /// temperature counts: the translation of "38 outside" (perhaps Fahrenheit)
 /// can be 「外は38度」.
 ///
-/// Known: someone who is cold on a hot day counts as hot: soaked by rain,
-/// after a long swim, in the night after, in a cold store or in a room heated
+/// Known: someone who is cold on a hot day counts as hot, unless the heat is
+/// only below the mountain ([_hotOnlyBelow]): soaked by rain, after a long swim, in the night after, in a cold store or in a room heated
 /// to 35 °C.
 bool saysHot(List<String> questionTexts) {
   final texts = [
@@ -429,7 +490,8 @@ final _hotDay = RegExp(
   '炎天下|猛暑|暑さ(で|対策|と|や(?!寒)|、|に|への)|暑い日|暑い中|'
   r'\b(hot (day|weather|sun)|heat ?wave|'
   r'(in|from) (the|this) heat(?! (of|from|lamp|pack|pad|vent|blanket)\b)|'
-  r'burning up(?! (the|our|all|wood|logs|furniture|fuel)\b))\b',
+  r'burning up(?! (the|our|all|wood|logs|furniture|fuel)\b))\b|'
+  '$_boiling',
   caseSensitive: false,
 );
 

@@ -93,6 +93,13 @@ Google Play; everyone else builds it as
   or when the question names heat stroke, very hot weather, a fever, sweat or
   cooling. A guide keeps such a line in a table of its own
   (`guarded_alerts`), which older versions of the app do not read.
+- **"It was hot down in the valley" no longer hides that someone is cold**
+  ([#213](https://github.com/lychnion/lychnion/issues/213)). When a question
+  names heat only for the low country, and the person is up on the mountain
+  and wet or cold, the heat stroke line stays away. "It's boiling out here"
+  now counts as heat, so the line on wrapping up stays away for clammy hands
+  on a hot day. Someone who is cold on a day that was hot earlier can still
+  get the heat stroke line.
 - **Better answers about a person who is cold**
   ([#205](https://github.com/lychnion/lychnion/issues/205)). When the line on
   hypothermia shows, the AI also gets up to two more pages, on hypothermia,
