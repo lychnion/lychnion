@@ -195,6 +195,16 @@ void main() {
       }
     });
 
+    test('the page of a line below comes after these pages', () async {
+      final a = await ask('雷に打たれた人が倒れて息をしていない');
+      expect(a.alerts.first.id, noResponseLine);
+      expect(a.alerts.length, greaterThan(1));
+      expect(a.hits.take(2).map((h) => h.passage.heading), [
+        startsWith('人が倒れていたら'),
+        startsWith('呼吸の確認'),
+      ]);
+    });
+
     // The page on breathing does not name the animal of the question.
     test('reads both pages also after a bite', () async {
       for (final q in [
@@ -246,14 +256,18 @@ void main() {
         return llm.prompt!;
       }
 
-      expect(await prompt('課長が床に倒れてて 声かけても反応なかった'), contains('2文目は'));
+      // Begins with these two: "answer in two" left no room for a wound.
+      expect(await prompt('課長が床に倒れてて 声かけても反応なかった'), contains('次の2文で始めてください'));
       expect(await prompt('父が息をしていない'), isNot(contains('2文目は')));
       expect(
         await prompt(
           'found him behind the shed, he was not breathing',
           '小屋の裏で見つけたとき、呼吸がありませんでした',
         ),
-        contains('If they are awake now,'),
+        allOf(
+          contains('Begin the answer with these two sentences.'),
+          contains('If they are awake now,'),
+        ),
       );
     });
 

@@ -232,10 +232,10 @@ List<Passage> cprPages(KnowledgePackage package, List<Alert> alerts) {
 }
 
 /// Whether the answer should speak of both cases, awake or not: when a
-/// question is about someone and not [surelyNotResponding]. Not for a general
-/// question (「AEDの使い方」), an animal or a fallen tree, nor with another
-/// safety line: two sentences on this would leave none for digging out, fresh
-/// air or warmth.
+/// question is not [surelyNotResponding]. Not for a general question
+/// (「AEDの使い方」), an animal or a fallen tree, nor with another safety line:
+/// two of the three sentences on this would leave only one for digging out,
+/// fresh air or warmth.
 bool speakOfBothCases(List<String> questionTexts, List<Alert> alerts) {
   if (alerts.length != 1 || alerts.single.id != noResponseLine) return false;
   final texts = _plain(questionTexts);

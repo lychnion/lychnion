@@ -627,8 +627,8 @@ plus phones that also use the internet when they can.
   prompt that is too long can still drop them, after most passages found but
   before the pages of the lines); it is told that compressions are only for
   someone who does not respond, and, when no other line shows and the words, as
-  far as the app knows them, speak of someone but do not say for sure that they
-  do not respond now, to write about both cases
+  far as the app knows them, do not say for sure that someone does not respond
+  now and do not speak only of an animal or a thing, to write about both cases
   (`lib/knowledge/not_responding.dart`); the other way round,
   a line that tells
   to keep a person warm is
