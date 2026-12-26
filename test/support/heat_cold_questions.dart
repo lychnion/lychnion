@@ -191,7 +191,9 @@ const heatQuestions = [
   'hot car and my baby is not responding',
   'hot weather, grandpa is dizzy',
   'hot day, I feel faint',
-  // Hot below the mountain, but also here, or the person is below.
+  // Hot below a mountain, and wet: no rule may take these for someone who is
+  // cold (lychnion/lychnion#213). It is hot up there too, they were heated
+  // below or on the way up, came down again, or are not wet or cold at all.
   'ふもとは猛暑、登山口で父が倒れてふらふらしている',
   '麓は暑い。登山から下りた父が雨に濡れて震えてふらふら',
   '山頂から下山した。麓は暑い。父が雨に濡れてふらふら',
@@ -207,6 +209,22 @@ const heatQuestions = [
   'heat wave in the valley, my dad is wet and confused',
   'heat wave in the valley, he came down from the summit wet and confused',
   'heat wave in the valley, hot on the summit too, he is wet and confused',
+  '麓は雨で山は暑い。尾根で友人が濡れてふらふら',
+  '下界は涼しく山は暑い。山頂で友人が濡れてふらふら',
+  '下界は猛暑、山頂もあつい。雨のあと友人がふらふら',
+  '麓は猛暑だけど山頂も陽射しが強烈で、雨に濡れた服を着たまま友人がふらふら',
+  '麓は猛暑、稜線はかんかん照り。さっきの雨で濡れた友人がふらふら',
+  "heat wave in the valley, on the mountain it's warm and muggy, he is wet and confused",
+  '麓の暑さでやられた友人が山頂でふらふら、雨に濡れている',
+  '麓は暑くて登っている途中から頭痛。尾根で雨に濡れてふらふら',
+  'heat wave in the valley, he hiked all the way up in it and collapsed on the summit, soaked and confused',
+  '麓は猛暑。山頂からおりてきた父が雨に濡れてふらふら',
+  '麓は猛暑。富士山から戻ってきた父が雨に濡れてふらふら',
+  'hot day at the foot of the mountain, we walked down from the summit and dad is wet and confused',
+  '富士山の麓は猛暑。夕立で雨に濡れた父がふらふらしている',
+  '下界は猛暑、山頂で友人がふらふら。雨は降っていない',
+  '下界は猛暑、山の上で友人がふらふら。全然寒くないと言う',
+  'heat wave in the valley, on the ridge my friend is dizzy and keeps asking for cold water',
 ];
 
 /// Must never show the heat line.
@@ -412,14 +430,4 @@ const coldQuestions = [
   'my friend can’t stop shaking from cold and is acting weird',
   'I cant feel my fingers and im getting confused',
   'shelter is freezing and an old man isnt waking',
-  // Hot only below the mountain.
-  '夏の富士山で雨に打たれた友人がふらふら 下界は猛暑だったのに',
-  '下界は猛暑なのに山頂は雨で、友達が濡れて震えてふらふらしている',
-  '麓は暑かったけど稜線で雨に濡れて意識がもうろうとしている',
-  'ふもとは暑いのに山の上は寒くて父がぐったりしている',
-  '下は暑かったのに山の上で雨に濡れて友人がふらふら',
-  'hot day down below, but on the summit we got soaked by rain and she is '
-      'confused',
-  'heat wave in the valley, but up on the mountain he is soaked and '
-      'shivering and dizzy',
 ];

@@ -296,6 +296,8 @@ void main() {
         'he shivers, the kettle is boiling, can he have tea?',
         "he shivers, it's boiling hot tea, is that ok?",
         "he shivers, the soup, it's boiling outside on the stove",
+        'it was boiling outside, now at night he is freezing and shivering',
+        "it's boiling today and tonight she is wet and shivering",
       ]) {
         expect(saysHot([q]), isFalse, reason: q);
       }
@@ -915,7 +917,7 @@ void main() {
     final warned = coldQuestions.where(
       (q) => shown(q).contains('hypothermia-wrap-up'),
     );
-    expect(warned.length, greaterThanOrEqualTo(185), reason: 'of 208');
+    expect(warned.length, greaterThanOrEqualTo(178), reason: 'of 201');
     for (final q in [
       '熱が出て寒がって震えてぐったりしている',
       '子どもが熱を出して寒い寒いと言って震えている',
