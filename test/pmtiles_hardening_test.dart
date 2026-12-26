@@ -34,29 +34,33 @@ final throwsFormat = throwsA(isA<FormatException>());
 
 final _theme = offlineLightTheme(lang: 'en', contours: true);
 
-/// Decodes a tile and draws it as the map does, labels included, with the
-/// layers of both map sources.
-void drawAll(Uint8List b, {double zoom = 14}) {
+/// Decodes a tile of zoom [dataZoom] (else [zoom]) and draws its first
+/// display tile at [zoom] as the map does, labels included, with the
+/// layers of both map sources. Returns whether a shape was drawn.
+bool drawAll(Uint8List b, {double zoom = 14, int? dataZoom}) {
+  final z = dataZoom ?? zoom.toInt();
   final tile = prepareTileSync(
     PrepareInput(
-      z: zoom.toInt(),
-      x: 5,
-      y: 5,
+      z: z,
+      x: 0,
+      y: 0,
       bytes: b,
       layerProperties: {for (final l in _theme.layers) ?l.sourceLayer: null},
     ),
   );
   final data = DisplayTileData(
-    displayKey: TileKey(zoom.toInt(), 5, 5),
+    displayKey: TileKey(zoom.toInt(), 0, 0),
     sources: {'protomaps': tile, 'contours': tile},
   );
-  TileRasterizer.record(
+  final picture = TileRasterizer.record(
     theme: _theme,
     data: data,
     styleZoom: zoom,
     devicePixelRatio: 3,
-  )?.dispose();
+  );
+  picture?.dispose();
   SymbolLayouter.layout(theme: _theme, data: data, styleZoom: zoom);
+  return picture != null;
 }
 
 late Directory tmp;
@@ -139,7 +143,7 @@ List<int> layer(
   ...lenField(1, name.codeUnits),
   for (final f in features) ...lenField(2, f),
   for (final k in keys ?? ['kind'.codeUnits]) ...lenField(3, k),
-  for (final v in values ?? [lenField(1, 'major'.codeUnits)]) ...lenField(4, v),
+  for (final v in values ?? [lenField(1, 'rail'.codeUnits)]) ...lenField(4, v),
   ...varField(5, extent),
 ];
 
@@ -904,7 +908,31 @@ void main() {
         expect(checkMvt(zigzag(type, 180)).length, closeTo(1440, 1));
         expect(() => checkMvt(zigzag(type, 190)), throwsFormat);
       }
-      drawAll(zigzag(2, 180));
+      expect(drawAll(zigzag(2, 180)), isTrue);
+    });
+
+    test('a tile that is shown enlarged may hold less line', () async {
+      expect(MvtLimits.lengthAt(15, 15), MvtLimits.maxLength);
+      expect(MvtLimits.lengthAt(10, 15), MvtLimits.maxLength);
+      expect(MvtLimits.lengthAt(18, 18), MvtLimits.maxLength);
+      expect(MvtLimits.lengthAt(14, 14), MvtLimits.maxLength);
+      expect(MvtLimits.lengthAt(13, 13), MvtLimits.maxLength / 2);
+      expect(MvtLimits.lengthAt(0, 0), lessThan(0.1));
+      // 14 extents, all inside the part that is on the screen.
+      final tile = tileOf([
+        layer([
+          feature(2, [
+            cmd(1, 1), 0, 0, cmd(2, 14 * 4096), //
+            for (var i = 0; i < 14 * 4096; i++) ...[zz(i.isEven ? 1 : -1), 0],
+          ]),
+        ]),
+      ]);
+      Future<TileResponse> load(int maxZoom) async =>
+          (await SafePmTilesProvider.open(
+            write(pmtiles(maxZoom: maxZoom, tiles: {0: tile})),
+          )).load(const TileKey(0, 0, 0));
+      expect(await load(15), isA<TileResponseData>());
+      expect(await load(0), isA<TileResponseNotFound>());
     });
 
     test('more points than labels fit are refused', () {
@@ -1064,6 +1092,8 @@ void main() {
         tiles.layers = max(tiles.layers, s.layers);
         tiles.features = max(tiles.features, s.features);
         tiles.geometryInts = max(tiles.geometryInts, s.geometryInts);
+        tiles.points = max(tiles.points, s.points);
+        tiles.length = max(tiles.length, s.length);
         tiles.tagInts = max(tiles.tagInts, s.tagInts);
         tiles.keysAndValues = max(tiles.keysAndValues, s.keysAndValues);
         tiles.maxStringBytes = max(tiles.maxStringBytes, s.maxStringBytes);
@@ -1087,7 +1117,9 @@ void main() {
         '${p.header.minZoom}–${p.header.maxZoom}\n'
         '  $m\n'
         '  per tile at most: ${tiles.layers} layers, ${tiles.features} '
-        'features, ${tiles.geometryInts} geometry ints, ${tiles.tagInts} tag '
+        'features, ${tiles.points} points, '
+        '${tiles.length.round()} extents of line, '
+        '${tiles.geometryInts} geometry ints, ${tiles.tagInts} tag '
         'ints, ${tiles.keysAndValues} keys and values, strings of '
         '${tiles.maxStringBytes} bytes (${tiles.stringBytes} in a tile), '
         'extent ${tiles.maxExtent}, coordinates up to ${tiles.outside} '

@@ -124,4 +124,15 @@ void main() {
     );
     await close(tester, s);
   });
+
+  testWidgets('the map copes with memory pressure', (tester) async {
+    final s = await load(tester);
+    await show(tester, s);
+    tester.binding.handleMemoryPressure();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(tester.takeException(), isNull);
+    expect(find.byType(vt.VectorTileLayer), findsOneWidget);
+    await close(tester, s);
+    expect(tester.takeException(), isNull);
+  });
 }

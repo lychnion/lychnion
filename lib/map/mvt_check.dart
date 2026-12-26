@@ -12,7 +12,8 @@ import 'dart:typed_data';
 /// way the renderer reads it.
 abstract final class MvtLimits {
   // Measured on the real files of release 2026.12.0 (central Tokyo, the
-  // densest area, 257 tiles, and its contours, 215 tiles): see
+  // densest area, 257 tiles, and its contours, 215 tiles) and on
+  // Nishinomiya (917 tiles, and its contours, 847 tiles): see
   // test/pmtiles_hardening_test.dart. The count caps are 4 to 6 times
   // those numbers, so that a screen of crafted tiles (about 20, several
   // decoded at once) stays within a phone's memory: at the caps one tile
@@ -55,9 +56,26 @@ abstract final class MvtLimits {
 
   /// Length of all lines and polygon outlines in one tile, in extents
   /// (real: at most 386). A dashed line is cut into its dashes on the UI
-  /// thread: without this cap, 5,000 long segments (20 kB) took 7 s and
-  /// 2 GB to draw.
-  static const maxLength = 1500;
+  /// thread, by its length on the screen: without this cap, 5,000 long
+  /// segments (20 kB) took 7 s and 2 GB to draw. Tiles that are shown
+  /// enlarged may hold less, see [lengthAt].
+  static const maxLength = 1500.0;
+
+  /// The closest zoom of the map.
+  static const mapMaxZoom = 18;
+
+  /// The most length for a tile at zoom [z] of a file that ends at
+  /// [fileMaxZoom]. The map enlarges the tiles of the file's last zoom up
+  /// to [mapMaxZoom]: a file that ends at 14 or later gets [maxLength]
+  /// there, one that ends earlier half as much per zoom.
+  ///
+  /// Not covered: right after a jump to a closer zoom the map draws a tile
+  /// it already has, enlarged, until the right one is read. Real tiles hold
+  /// as much line at zoom 10 as at 15, so a cap cannot tell them apart; a
+  /// crafted file can make the map stall for that moment.
+  static double lengthAt(int z, int fileMaxZoom) => z < fileMaxZoom
+      ? maxLength
+      : min(maxLength, maxLength * pow(2.0, z - 14));
 }
 
 /// What a checked tile holds; the tests use it to measure real tiles.
@@ -83,7 +101,8 @@ class MvtStats {
 
 /// Checks the tile [b] as described in [MvtLimits]; throws a
 /// [FormatException] if it is not a tile the map can draw safely.
-MvtStats checkMvt(Uint8List b) {
+/// [maxLength]: see [MvtLimits.lengthAt].
+MvtStats checkMvt(Uint8List b, {double maxLength = MvtLimits.maxLength}) {
   final s = MvtStats();
   final r = _Pb(b, 0, b.length);
   while (!r.atEnd) {
@@ -91,6 +110,7 @@ MvtStats checkMvt(Uint8List b) {
     if (field != 3 || wire != 2) _bad('unexpected field $field in the tile');
     if (++s.layers > MvtLimits.maxLayers) _bad('too many layers');
     _layer(r.sub(), s);
+    if (s.length > maxLength) _bad('lines too long');
   }
   return s;
 }
@@ -149,7 +169,6 @@ void _layer(_Pb r, MvtStats s) {
   if (outside > MvtLimits.maxOutside) _bad('coordinates far outside the tile');
   if (outside > s.outside) s.outside = outside;
   s.length += c.length / extent;
-  if (s.length > MvtLimits.maxLength) _bad('lines too long');
 }
 
 void _string(_Pb r, MvtStats s) {

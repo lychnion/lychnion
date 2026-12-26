@@ -579,7 +579,7 @@ class _Varints {
 /// The map's tile provider for a PMTiles file (base map or contours),
 /// opened with [SafePmTiles]. A tile that is missing, broken or fails
 /// [checkMvt] is drawn as empty; one that cannot be read now is tried
-/// again later.
+/// again a few times.
 class SafePmTilesProvider extends VectorTileProvider {
   SafePmTilesProvider._(this.archive, this.cacheKey);
 
@@ -621,7 +621,7 @@ class SafePmTilesProvider extends VectorTileProvider {
     try {
       final b = await archive.tile(tile.z, tile.x, tile.y);
       if (b == null) return const TileResponseNotFound();
-      checkMvt(b);
+      checkMvt(b, maxLength: MvtLimits.lengthAt(tile.z, maximumZoom));
       return TileResponseData(b);
     } on FormatException catch (e) {
       if (_broken++ < 5) debugPrint('map tile: $e');

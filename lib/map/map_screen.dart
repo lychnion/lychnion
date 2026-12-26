@@ -17,6 +17,7 @@ import 'map_labels.dart';
 import 'map_state.dart';
 import 'route_graph.dart';
 import 'safe_pmtiles.dart';
+import 'mvt_check.dart';
 import 'offline_theme.dart';
 import '../ui/breathing_light.dart';
 
@@ -498,7 +499,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                   initialCenter: s.focus ?? from,
                   initialZoom: 15,
                   minZoom: 10,
-                  maxZoom: 18,
+                  maxZoom: MvtLimits.mapMaxZoom.toDouble(),
                   // The theme's own background, while tiles load.
                   backgroundColor: const Color(0xFFCCCCCC),
                   backgroundGridOptions: null,
@@ -528,7 +529,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                       tileProvider: s.inundationTiles!,
                       minNativeZoom: InundationTiles.minZoom,
                       maxNativeZoom: InundationTiles.maxZoom,
-                      maxZoom: 18,
+                      maxZoom: MvtLimits.mapMaxZoom.toDouble(),
                     ),
                   if (route != null)
                     PolylineLayer(
