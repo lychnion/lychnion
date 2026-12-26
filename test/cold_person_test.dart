@@ -8,6 +8,7 @@ import 'package:lychnion/knowledge/grounded_answer.dart';
 import 'package:lychnion/knowledge/hybrid_retriever.dart';
 import 'package:lychnion/knowledge/knowledge_package.dart';
 import 'package:lychnion/knowledge/retriever.dart';
+import 'package:lychnion/knowledge/subjects.dart';
 import 'package:lychnion/llm/local_embedder.dart';
 import 'package:lychnion/llm/local_llm.dart';
 import 'package:lychnion/util/safe_sqlite.dart';
@@ -1430,7 +1431,7 @@ void main() {
         expect(wrapUp(a), isTrue);
         expect(a.hits.where((h) => urgentPage(h.passage)), isNotEmpty);
         expect(onCold(a), isNotEmpty);
-        expect(a.hits.length, lessThanOrEqualTo(4));
+        expect(a.hits.length, lessThanOrEqualTo(6));
       });
 
       test('keeps the pages on other dangers', () async {
@@ -1461,36 +1462,29 @@ void main() {
         expect((await headings('津波で濡れて、娘が震えている')).join(), contains('津波'));
       });
 
-      test('puts what cannot wait first, and leaves a place', () {
+      test('adds two pages and keeps all others, urgent ones first', () {
         Hit hit(int id, String heading) => Hit(
           Passage(id, Source('s', 't', '', '', '', ''), heading, 'x'),
           1.0 / id,
         );
         final cold = [for (var i = 11; i < 15; i++) hit(i, '低体温症')];
-        List<int> ids(
-          List<Hit> found, {
-          int limit = 4,
-          List<int> leading = const [],
-        }) => [
+        List<int> ids(List<Hit> found, {List<int> leading = const []}) => [
           for (final h in GroundedAnswerer.withColdPages(
             found,
             cold,
-            limit,
             first: (p) => urgentPage(p) || leading.contains(p.id),
           ))
             h.passage.id,
         ];
         final others = [for (var i = 1; i < 5; i++) hit(i, '脱水症')];
-        expect(ids(others), [11, 12, 1, 2]);
-        expect(ids(others, leading: [3]), [3, 11, 1, 2]);
-        expect(ids([]), [11, 12, 13, 14]);
-        expect(ids([others.first, cold.first]), [11, 12, 1, 13]);
+        expect(ids(others), [11, 12, 1, 2, 3, 4]);
+        expect(ids(others, leading: [3]), [3, 11, 12, 1, 2, 4]);
+        expect(ids([]), [11, 12]);
+        expect(ids([others.first, cold.first]), [11, 12, 1]);
+        expect(ids([cold.last, others.first]), [11, 12, 14, 1]);
         final gas = [for (var i = 1; i < 5; i++) hit(i, '一酸化炭素中毒')];
-        expect(ids(gas), [1, 2, 3, 11]);
-        expect(ids([...others, hit(9, 'AEDの使い方')]), [9, 11, 1, 2]);
-        expect(ids(others, limit: 2), [11, 1]);
-        expect(ids(gas, limit: 1), [1]);
-        expect(ids(others, limit: 1), [1]);
+        expect(ids(gas), [1, 2, 3, 4, 11, 12]);
+        expect(ids([...others, hit(9, 'AEDの使い方')]), [9, 11, 12, 1, 2, 3, 4]);
       });
 
       test('altitude illness that is described, not named', () async {
@@ -1555,11 +1549,36 @@ void main() {
         expect(urgentPage(b.hits.single.passage), isTrue);
       });
 
-      test('keeps the page that says not to leave the car', () async {
-        final (a, prompt) = await ask('吹雪で車が立ち往生、寒くて震えている。歩いて助けを呼びに行くべき？');
-        expect(wrapUp(a), isTrue);
-        expect(prompt, contains('車を離れて'));
-        expect(onCold(a), isNotEmpty);
+      test('loses no page the question finds', () async {
+        for (final (q, ja, has) in [
+          ('吹雪で車が立ち往生、寒くて震えている。歩いて助けを呼びに行くべき？', null, '車を離れて'),
+          ('吹雪で車が立ち往生した。寒くて震えている', null, '車を離れて'),
+          ('大雪で車が立ち往生。子どもが震えている。どうすればいい？', null, '車を離れて'),
+          ('雪山で道に迷って動けない、震えが止まらない', null, '雪洞'),
+          ('雪山で凍傷になった。震えている。どう手当てする？', null, '凍傷'),
+          (
+            'We are at 4000 m in the snow, she has a headache and is confused',
+            '雪の中、標高4000メートルにいます。彼女は頭痛がして、混乱しています。',
+            '高地',
+          ),
+        ]) {
+          final (a, prompt) = await ask(q, ja);
+          expect(wrapUp(a), isTrue, reason: q);
+          expect(onCold(a), isNotEmpty, reason: q);
+          expect(a.hits.length, lessThanOrEqualTo(6), reason: q);
+          if (ja == null) expect(prompt, contains(has), reason: q);
+          // As found without the added ones.
+          final asked = [q, ?ja];
+          final alerts = a.alerts;
+          final own = Retriever(all).search(
+            ja ?? q,
+            leading: [for (final l in alerts) ?all.passageOf(l)?.id],
+            keep: (p) => !coolingPage(p),
+            other: otherDanger(asked, alerts),
+          );
+          final ids = [for (final h in a.hits) h.passage.id];
+          expect(ids, containsAll([for (final h in own) h.passage.id]));
+        }
       });
 
       test('the check of the passages reads the same text', () async {
@@ -1591,7 +1610,7 @@ void main() {
             isNotEmpty,
           );
           if (tooLong) expect(onCold(a), isEmpty);
-          expect(a.hits.length, lessThanOrEqualTo(4));
+          expect(a.hits.length, lessThanOrEqualTo(6));
           expect(embedder.asked, 2);
         }
       });

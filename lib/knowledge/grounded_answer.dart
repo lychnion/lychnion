@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:flutter/foundation.dart' show ValueNotifier, visibleForTesting;
 
 import '../llm/local_llm.dart';
@@ -408,7 +406,7 @@ class GroundedAnswerer {
           danger(p) ||
           leading.contains(p.id) && !coldPage(p);
       final own = {for (final h in found) h.passage.id};
-      found = withColdPages(found, more, topK, first: first);
+      found = withColdPages(found, more, first: first);
       vital = {
         for (final h in found)
           if (first(h.passage)) h.passage.id,
@@ -459,28 +457,31 @@ class GroundedAnswerer {
     );
   }
 
-  /// The [limit] passages for a person to warm: of those [found] for the
-  /// question and those on hypothermia ([more]), both best first.
+  /// The passages for a person to warm: all those [found] for the question,
+  /// and up to two of those on hypothermia ([more]), both best first.
+  ///
+  /// Added, never in place of others: the cold may not be the only danger,
+  /// and no rule can tell which of the others matters ("do not leave the
+  /// car", "stay where you are", altitude sickness). When the prompt gets too
+  /// long, the added ones go first ([fewer]).
   ///
   /// Those [first] (of the safety lines, on what cannot wait, on an illness
-  /// the question names) lead and leave one place, then up to half the places
-  /// for [more], then the others that were found. After a page that leads only
-  /// one of [more]: the cold is not the only danger, and the others found may
-  /// say what matters most (do not leave the car in a snowstorm).
+  /// the question names) lead.
   @visibleForTesting
   static List<Hit> withColdPages(
     List<Hit> found,
-    List<Hit> more,
-    int limit, {
+    List<Hit> more, {
     required bool Function(Passage) first,
   }) {
-    final lead = found.where((h) => first(h.passage)).take(max(1, limit - 1));
     final ids = <int>{};
-    final add = lead.isEmpty ? limit ~/ 2 : 1;
     return [
-      for (final h in [...lead, ...more.take(add), ...found, ...more])
+      for (final h in [
+        ...found.where((h) => first(h.passage)),
+        ...more.take(2),
+        ...found,
+      ])
         if (ids.add(h.passage.id)) h,
-    ].take(limit).toList();
+    ];
   }
 
   /// [hits] without the one the answer needs least, for a prompt that is

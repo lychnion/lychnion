@@ -86,12 +86,11 @@ here should be relied on alone in an emergency. Source only; build it as
   (`guarded_alerts`), which older versions of the app do not read.
 - **Better answers about a person who is cold**
   ([#205](https://github.com/lychnion/lychnion/issues/205)). When the line on
-  hypothermia shows, the AI also gets one or two pages on hypothermia, which
-  the user's own words often did not find. Pages on carbon monoxide,
-  bleeding, someone who does not breathe, altitude sickness or the danger of
-  another line come first when the question finds them. The AI no longer gets
-  passages that say in common words to cool a person or move them into the
-  shade, whatever the page is about. On the pages about hypothermia and
+  hypothermia shows, the AI also gets up to two more pages, on hypothermia,
+  which the user's own words often did not find. They come on top of the pages
+  found, not in place of them, since the cold may not be the only danger. The AI
+  no longer gets passages that say in common words to cool a person or move them
+  into the shade, whatever the page is about. On the pages about hypothermia and
   frostbite it no longer gets the advice to exercise or to give food or
   drink: it repeated it for people who were limp or did not wake up. So it
   also rarely suggests a warm drink to someone who is awake; the source below
