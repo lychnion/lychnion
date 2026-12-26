@@ -45,7 +45,7 @@ manifest with its bbox and prefecture codes.
 ## Open points
 
 - ~~No street or place names~~ Fixed: the Protomaps v4 label expressions
-  (per-script `case`) are not drawn by vector_tile_renderer 5, so
+  (per-script `case`) were not drawn by the renderer used then, so
   `lib/map/offline_theme.dart` replaces them with a plain name lookup
   (Japanese or English), removes the online sprites, and drops minor-road
   labels (mostly road numbers).

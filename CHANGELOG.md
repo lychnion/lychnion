@@ -209,6 +209,8 @@ here should be relied on alone in an emergency. Source only; build it as
   ([#34](https://github.com/lychnion/lychnion/issues/34)). The map files stay
   the same. The app no longer writes map images to disk and deletes the ones
   that earlier versions left.
+- **Tsunami areas show again after another hazard.** Choosing tsunami, then
+  another hazard, then tsunami again broke the map.
 - **A newer built-in guide is used instead of an older download.** After an
   app update that brings a newer version of a built-in guide, Ask uses it at
   once, also without a network, so corrected safety lines reach people who

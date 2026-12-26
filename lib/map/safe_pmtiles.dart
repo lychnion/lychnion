@@ -11,10 +11,9 @@ import 'mvt_check.dart';
 /// Reading the map and contour files (PMTiles v3) of a package
 /// (lychnion/lychnion#115).
 ///
-/// A publisher the user added can sign a crafted file. The `pmtiles`
-/// package trusts it: it gunzips directories, metadata and tiles without
-/// a limit, follows any offset, and its checks are `assert`s, which
-/// release builds drop. [SafePmTiles] reads the format itself
+/// A publisher the user added can sign a crafted file. PMTiles readers
+/// made for trusted files gunzip directories, metadata and tiles without
+/// a limit and follow any offset. [SafePmTiles] reads the format itself
 /// (https://github.com/protomaps/PMTiles/blob/main/spec/v3/spec.md) and
 /// throws a [FormatException] for anything outside [PmTilesLimits].
 abstract final class PmTilesLimits {
@@ -579,7 +578,8 @@ class _Varints {
 
 /// The map's tile provider for a PMTiles file (base map or contours),
 /// opened with [SafePmTiles]. A tile that is missing, broken or fails
-/// [checkMvt] is drawn as empty.
+/// [checkMvt] is drawn as empty; one that cannot be read now is tried
+/// again later.
 class SafePmTilesProvider extends VectorTileProvider {
   SafePmTilesProvider._(this.archive, this.cacheKey);
 
@@ -625,10 +625,10 @@ class SafePmTilesProvider extends VectorTileProvider {
       return TileResponseData(b);
     } on FormatException catch (e) {
       if (_broken++ < 5) debugPrint('map tile: $e');
+      return const TileResponseNotFound();
     } on FileSystemException catch (e) {
       if (_broken++ < 5) debugPrint('map tile: $e');
+      return TileResponseError(e);
     }
-    // Not TileResponseError: the map would try the tile again and again.
-    return const TileResponseNotFound();
   }
 }

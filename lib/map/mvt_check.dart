@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'dart:typed_data';
 
 /// Checking a map tile (Mapbox Vector Tile, protobuf) before the map
@@ -15,7 +16,8 @@ abstract final class MvtLimits {
   // test/pmtiles_hardening_test.dart. The count caps are 4 to 6 times
   // those numbers, so that a screen of crafted tiles (about 20, several
   // decoded at once) stays within a phone's memory: at the caps one tile
-  // takes about 50 MB to decode.
+  // takes about 50 MB to decode. [maxPoints] and [maxLength] limit what
+  // drawing it costs.
 
   /// Layers in one tile (real: at most 8).
   static const maxLayers = 64;
@@ -23,7 +25,7 @@ abstract final class MvtLimits {
   /// Features in one tile, all layers together (real: at most 10,762).
   static const maxFeatures = 50000;
 
-  /// Geometry integers in one tile (real: at most 243,616).
+  /// Geometry integers in one tile (real: at most 254,756).
   static const maxGeometryInts = 1 << 20;
 
   /// Tag integers (key and value indexes) in one tile (real: at most
@@ -46,6 +48,16 @@ abstract final class MvtLimits {
   /// Coordinates may lie outside the tile (a buffer), at most this many
   /// extents from it (real: at most 0.5).
   static const maxOutside = 8;
+
+  /// Points in one tile (real: at most 6,559). Each can become a label,
+  /// placed on the UI thread.
+  static const maxPoints = 30000;
+
+  /// Length of all lines and polygon outlines in one tile, in extents
+  /// (real: at most 386). A dashed line is cut into its dashes on the UI
+  /// thread: without this cap, 5,000 long segments (20 kB) took 7 s and
+  /// 2 GB to draw.
+  static const maxLength = 1500;
 }
 
 /// What a checked tile holds; the tests use it to measure real tiles.
@@ -61,6 +73,12 @@ class MvtStats {
 
   /// How far the farthest coordinate is outside the tile, in extents.
   double outside = 0;
+
+  /// Points of all point features together.
+  int points = 0;
+
+  /// Length of all lines and polygon rings together, in extents.
+  double length = 0;
 }
 
 /// Checks the tile [b] as described in [MvtLimits]; throws a
@@ -87,7 +105,7 @@ void _layer(_Pb r, MvtStats s) {
   var maxKey = -1, maxValue = -1;
   // The coordinates farthest from the tile, checked against the extent at
   // the end.
-  var lo = 0, hi = 0;
+  final c = _Cursor();
   while (!r.atEnd) {
     final (field, wire) = r.key();
     switch ((field, wire)) {
@@ -102,11 +120,9 @@ void _layer(_Pb r, MvtStats s) {
         _string(r, s);
       case (2, 2):
         if (++s.features > MvtLimits.maxFeatures) _bad('too many features');
-        final (k, v, l, h) = _feature(r.sub(), s);
+        final (k, v) = _feature(r.sub(), s, c);
         if (k > maxKey) maxKey = k;
         if (v > maxValue) maxValue = v;
-        if (l < lo) lo = l;
-        if (h > hi) hi = h;
       case (3, 2):
         keys++;
         if (++s.keysAndValues > MvtLimits.maxKeysAndValues) {
@@ -129,9 +145,11 @@ void _layer(_Pb r, MvtStats s) {
   if (extent < 1 || extent > MvtLimits.maxExtent) _bad('extent $extent');
   if (extent > s.maxExtent) s.maxExtent = extent;
   if (maxKey >= keys || maxValue >= values) _bad('a tag names a missing key');
-  final outside = (-lo > hi - extent ? -lo : hi - extent) / extent;
+  final outside = max(-c.lo, c.hi - extent) / extent;
   if (outside > MvtLimits.maxOutside) _bad('coordinates far outside the tile');
   if (outside > s.outside) s.outside = outside;
+  s.length += c.length / extent;
+  if (s.length > MvtLimits.maxLength) _bad('lines too long');
 }
 
 void _string(_Pb r, MvtStats s) {
@@ -164,9 +182,9 @@ void _value(_Pb r, MvtStats s) {
   if (!has) _bad('an empty value');
 }
 
-/// Checks a feature; returns its largest key and value indexes (-1: none)
-/// and its smallest and largest coordinates.
-(int, int, int, int) _feature(_Pb r, MvtStats s) {
+/// Checks a feature, its coordinates with [c]; returns its largest key and
+/// value indexes (-1: none).
+(int, int) _feature(_Pb r, MvtStats s, _Cursor c) {
   var hasId = false, type = 0;
   _Pb? tags, geometry;
   var hasType = false;
@@ -216,17 +234,18 @@ void _value(_Pb r, MvtStats s) {
     }
   }
   s.geometryInts += g.length;
-  final c = _Cursor();
   switch (type) {
     case 1:
       _points(g, c);
+      s.points += g.length ~/ 2;
+      if (s.points > MvtLimits.maxPoints) _bad('too many points');
     case 2:
       _lines(g, c);
     case 3:
       _polygons(g, c);
     // 0: unknown, not drawn.
   }
-  return (maxKey, maxValue, c.lo, c.hi);
+  return (maxKey, maxValue);
 }
 
 // Geometry commands (https://github.com/mapbox/vector-tile-spec/tree/master/2.1#43-geometry-encoding),
@@ -235,9 +254,16 @@ const _moveTo = 1, _lineTo = 2, _closePath = 7;
 
 int _zigZag(int v) => ((v >> 1) ^ -(v & 1)).toSigned(32);
 
-/// The smallest and largest coordinate seen.
+/// The smallest and largest coordinate seen, and the length drawn.
 class _Cursor {
   int lo = 0, hi = 0;
+  double length = 0;
+
+  /// A straight line over [dx] and [dy].
+  void line(int dx, int dy) {
+    final x = dx.toDouble(), y = dy.toDouble();
+    length += sqrt(x * x + y * y);
+  }
 
   void see(int x, int y) {
     if (x < lo) lo = x;
@@ -272,8 +298,10 @@ void _lines(List<int> g, _Cursor c) {
     for (var j = i + 1; j < end; j += 2) {
       // Skip the LineTo command between the first point and the rest.
       if (j == i + 3) j++;
-      cx += _zigZag(g[j]);
-      cy += _zigZag(g[j + 1]);
+      final dx = _zigZag(g[j]), dy = _zigZag(g[j + 1]);
+      if (j > i + 1) c.line(dx, dy);
+      cx += dx;
+      cy += dy;
       c.see(cx, cy);
     }
     i = end;
@@ -308,11 +336,15 @@ void _polygons(List<int> g, _Cursor c) {
     cx += _zigZag(g[start + 1]);
     cy += _zigZag(g[start + 2]);
     c.see(cx, cy);
+    final x0 = cx, y0 = cy;
     for (var j = start + 4; j < end; j += 2) {
-      cx += _zigZag(g[j]);
-      cy += _zigZag(g[j + 1]);
+      final dx = _zigZag(g[j]), dy = _zigZag(g[j + 1]);
+      c.line(dx, dy);
+      cx += dx;
+      cy += dy;
       c.see(cx, cy);
     }
+    c.line(x0 - cx, y0 - cy);
     i = end + 1;
   }
 }

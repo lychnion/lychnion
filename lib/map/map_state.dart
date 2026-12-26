@@ -45,7 +45,7 @@ class MapState extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     facts?.removeListener(notifyListeners);
-    inundationTiles?.dispose();
+    inundationTiles?.close();
     super.dispose();
   }
 

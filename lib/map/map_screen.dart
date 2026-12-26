@@ -80,9 +80,9 @@ class MapScreen extends StatefulWidget {
   State<MapScreen> createState() => _MapScreenState();
 }
 
-class _MapScreenState extends State<MapScreen> {
-  /// The map theme split for drawing, built once per language and
-  /// contours on/off.
+class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
+  /// The map theme and tile files, built once per language and contours
+  /// on/off.
   ({vt.Theme theme, vt.TileProviders tiles})? _drawing;
   (String, SafePmTilesProvider, SafePmTilesProvider?)? _drawingKey;
   final _map = MapController();
@@ -103,14 +103,23 @@ class _MapScreenState extends State<MapScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     s.addListener(_changed);
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     s.removeListener(_changed);
+    // Another area gets a new screen: without this, the tiles of this one
+    // stay in memory until the app ends.
+    vt.VectorTileLayer.clearMemoryCache();
     super.dispose();
   }
+
+  /// Leaves what is on screen; the rest is read from the file again.
+  @override
+  void didHaveMemoryPressure() => vt.VectorTileLayer.clearMemoryCache();
 
   void _changed() {
     final f = s.focus;
@@ -490,6 +499,9 @@ class _MapScreenState extends State<MapScreen> {
                   initialZoom: 15,
                   minZoom: 10,
                   maxZoom: 18,
+                  // The theme's own background, while tiles load.
+                  backgroundColor: const Color(0xFFCCCCCC),
+                  backgroundGridOptions: null,
                   onMapReady: () {
                     _mapReady = true;
                     _moveTo(s.focus ?? from, 15);
