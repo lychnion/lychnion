@@ -299,6 +299,29 @@ String textForColdPerson(Passage p, String text) {
   return kept.isEmpty ? text : kept;
 }
 
+/// The question mentions heat in any way, also a hot bath or drink.
+final _mentionsHeat = RegExp(
+  '暑|熱|夏|汗|日差し|日射|日なた|日向|'
+  r'\b(hot|hotter|heat|heat ?stroke|sun|sunny|sunstroke|summer|sweat\w*|'
+  r'burning|boiling|overheat\w*)\b',
+  caseSensitive: false,
+);
+
+/// Whether to add pages on hypothermia to those the question finds. [alerts]
+/// are the lines that show for it.
+///
+/// Only with a line that tells to warm the person, not for every question on
+/// cold: "how do I clear the roof of snow?" lost its answer to these pages.
+/// That line also shows for some people with heat illness (shivering, cold
+/// hands, wet clothes), and the AI then told them to warm up. So not when the
+/// question mentions heat, unless it has a word for cold of its own. This
+/// changes no safety line.
+bool addColdPages(List<String> questionTexts, List<Alert> alerts) =>
+    alerts.any((l) => warmingLines.contains(l.id)) &&
+    aboutColdPerson(questionTexts, alerts) &&
+    (aboutColdPerson(questionTexts) ||
+        !_plain(questionTexts).any(_mentionsHeat.hasMatch));
+
 /// Finds the pages on hypothermia, together with the question. The user's own
 /// words (wet, shivering, confused) find pages on other illnesses, or none.
 const warmingSearch = '低体温症の人の手当て 保温';

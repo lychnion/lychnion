@@ -94,7 +94,9 @@ here should be relied on alone in an emergency. Source only; build it as
   pages about hypothermia and frostbite that say to exercise or to give food
   or drink: it repeated them for people who were limp or did not wake up. So
   it also rarely suggests a warm drink to someone who is awake; the source
-  below the answer still says so.
+  below the answer still says so. No pages are added when the question
+  mentions heat and has no word for cold, since that line also shows for some
+  people with heat stroke.
 - **Tsunami and avalanche come before "wrap up".** When the line on
   hypothermia shows and the question names a tsunami, the line on leaving the
   coast shows too, above it. For someone buried by an avalanche the line on

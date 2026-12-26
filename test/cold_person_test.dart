@@ -1398,6 +1398,44 @@ void main() {
         }
       });
 
+      test('adds none when the question mentions heat, unless it is cold', () {
+        final line = all.alerts.where((l) => warmingLines.contains(l.id));
+        bool adds(List<String> q) => addColdPages(q, line.toList());
+        for (final q in [
+          '汗をかいたあと、手が冷たくて震えている',
+          '体が熱いのに手足が冷たい',
+          '夏の合宿で震えが止まらない',
+          'He was in the sun and now he is shivering',
+          "My hands are cold and clammy but it's boiling out here",
+          'Hot and shivering',
+        ]) {
+          expect(adds([q]), isFalse, reason: q);
+          // Also when only the translation says so.
+          expect(adds(['…', q]), isFalse, reason: q);
+        }
+        for (final q in [
+          '震えが止まらない',
+          'She is shivering and confused',
+          // A word for cold of its own.
+          '寒い外にいた父が暑いと言ってぐったりしている',
+          '雪山で友達がぐったり、暑いと言って服を脱ぎ始めた',
+          '川に落ちて震えている。熱いお風呂に入れていい？',
+          'My friend in the snow says he is hot and is taking off his clothes',
+        ]) {
+          expect(adds([q]), isTrue, reason: q);
+          expect(addColdPages([q], const []), isFalse, reason: 'no line');
+        }
+      });
+
+      test('the heat rule decides which pages the AI gets', () async {
+        final (a, _) = await ask('汗だくの服のままで、体が冷えて震えが止まらない');
+        expect(wrapUp(a), isTrue);
+        expect(
+          a.hits.take(2).where((h) => coldPage(h.passage)).length,
+          lessThan(2),
+        );
+      });
+
       test('searches as before in summer, also with the line', () async {
         const q = '真夏の部活で倒れた子の手足が冷たい';
         final (a, _) = await ask(q);

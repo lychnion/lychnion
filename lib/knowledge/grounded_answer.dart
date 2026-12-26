@@ -384,9 +384,7 @@ class GroundedAnswerer {
             keep: early,
             other: other,
           );
-    // Only with the line, not for every question on cold: "how do I clear the
-    // roof of snow?" lost its answer to the pages on hypothermia.
-    if (cold && alerts.any((l) => warmingLines.contains(l.id))) {
+    if (addColdPages(asked, alerts)) {
       final query = '$search $warmingSearch';
       bool onCold(Passage p) => keep(p) && coldPage(p);
       final more = hybrid != null
