@@ -4,12 +4,9 @@ Main commands (run, test, local download server, asset tools): see
 `docs/development.md`. What CI checks: `.github/workflows/ci.yml`.
 
 Not written down elsewhere:
-- The app builds with Flutter 3.50 / Dart 3.14, but CI checks every package
-  in `packages/*` on Dart 3.12.2. The
-  formatters differ, so format those packages with the matching
-  dart_style, not with `dart format` from Flutter 3.50:
-  `dart pub global activate dart_style 3.1.9` then
-  `dart pub global run dart_style:format <files>`.
-  3.1.9 matched CI's output so far; if CI still complains, format with a
-  Dart 3.12.2 SDK.
+- CI checks the app with Flutter 3.50 and `packages/*` with Dart 3.14, so
+  `dart format` from Flutter 3.50 matches both.
+- The packages keep `sdk: ^3.12.2`: `lychnion-data` and `lychnion-studio`
+  use them from Git and still build with Dart 3.12.2. One CI job analyzes
+  and tests them on that version.
 - Package tests run without Flutter: `cd packages/<name> && dart test`.
