@@ -84,6 +84,15 @@ here should be relied on alone in an emergency. Source only; build it as
   or when the question names heat stroke, very hot weather, a fever, sweat or
   cooling. A guide keeps such a line in a table of its own
   (`guarded_alerts`), which older versions of the app do not read.
+- **Better answers about a person who is cold**
+  ([#205](https://github.com/lychnion/lychnion/issues/205)). When the line on
+  hypothermia shows, the app also searches for the pages on hypothermia, which
+  the user's own words often did not find. The AI no longer gets passages that
+  say to cool a person or move them into the shade, whatever the page is
+  about, nor sentences that say to exercise or to give food or drink: it
+  repeated them for people who were limp or did not wake up. So it also does
+  not suggest a warm drink to someone who is awake; the source below the
+  answer still says so.
 - **Tsunami and avalanche come before "wrap up".** When the line on
   hypothermia shows and the question names a tsunami, the line on leaving the
   coast shows too, above it. For someone buried by an avalanche the line on

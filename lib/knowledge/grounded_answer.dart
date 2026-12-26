@@ -348,13 +348,13 @@ class GroundedAnswerer {
         if (package.passageOf(line) case final p? when linePageFits(p)) p.id,
     ];
     final fits = sameAnimal(asked);
-    // For a person who is cold no page on heat illness, from any guide and
-    // also without a line: the AI text would say to cool them. For one who
-    // is too hot no page that says to warm them.
+    // For a person who is cold no page that says to cool them, from any guide
+    // and also without a line. For one who is too hot no page that says to
+    // warm them.
     final cold = aboutColdPerson(asked, alerts);
     final hot = aboutHotPerson(asked, alerts);
     bool safe(Passage p) =>
-        !(cold && heatIllnessPage(p)) && !(hot && warmingPage(p));
+        !(cold && coolingPage(p)) && !(hot && warmingPage(p));
     bool keep(Passage p) => safe(p) && (fits(p) || leading.contains(p.id));
     final other = otherDanger(asked, alerts);
     // Without a line the animal check comes after the search, and the
@@ -365,9 +365,9 @@ class GroundedAnswerer {
         : cold || hot
         ? safe
         : null;
-    final found = hybrid != null
+    Future<List<Hit>> find(String query) async => hybrid != null
         ? await hybrid!.search(
-            search,
+            query,
             limit: topK,
             original: q,
             lang: lang,
@@ -376,12 +376,23 @@ class GroundedAnswerer {
             other: other,
           )
         : retriever.search(
-            search,
+            query,
             limit: topK,
             leading: leading,
             keep: early,
             other: other,
           );
+    var found = await find(search);
+    // Only with the line, not for every question on cold: "how do I clear the
+    // roof of snow?" lost its answer to the pages on hypothermia.
+    if (cold && alerts.any((l) => warmingLines.contains(l.id))) {
+      final gas = found.where((h) => gasPage(h.passage)).firstOrNull;
+      found = await find('$search $warmingSearch');
+      // "She's not waking up, we slept in the car": the cold may not be all.
+      if (gas != null && !found.any((h) => gasPage(h.passage))) {
+        found = [...found.take(topK - 1), gas];
+      }
+    }
     // A line's page alone is no answer about the animal: a snake bite in a
     // thunderstorm must not be answered from the lightning page.
     answer.hits = [
@@ -407,7 +418,15 @@ class GroundedAnswerer {
         return;
       }
     }
-    await _generate(answer, lang, say, onUpdate, leading: leading, fits: fits);
+    await _generate(
+      answer,
+      lang,
+      say,
+      onUpdate,
+      leading: leading,
+      fits: fits,
+      cold: cold,
+    );
   }
 
   /// [hits] without the one the answer needs least, for a prompt that is
@@ -485,6 +504,7 @@ class GroundedAnswerer {
     void Function() onUpdate, {
     List<int> leading = const [],
     bool Function(Passage)? fits,
+    bool cold = false,
   }) async {
     // The passages that may be used: all, less those too long on their own.
     var usable = answer.hits;
@@ -492,7 +512,13 @@ class GroundedAnswerer {
       await llm.newChat(systemInstruction: say.instruction);
       try {
         await for (final t in llm.ask(
-          _prompt(answer.question, answer.hits, lang, userRegion: userRegion),
+          _prompt(
+            answer.question,
+            answer.hits,
+            lang,
+            userRegion: userRegion,
+            cold: cold,
+          ),
           onDone: (s) {
             answer.stats = s;
             lastReadingTime.value = s.timeToFirstToken;
@@ -593,6 +619,7 @@ class GroundedAnswerer {
     List<Hit> hits,
     String lang, {
     String userRegion = 'JP',
+    bool cold = false,
   }) {
     final say = AnswerTexts.of(lang);
     final b = StringBuffer('${say.sources}:\n');
@@ -609,7 +636,8 @@ class GroundedAnswerer {
         '${heading.isEmpty ? '' : ' / $heading'}'
         '${label == null ? '' : ' [$label]'}',
       );
-      b.writeln(p.textIn(lang));
+      final text = p.textIn(lang);
+      b.writeln(cold ? forColdPerson(text) : text);
       b.writeln();
     }
     if (foreign) {
