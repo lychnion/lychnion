@@ -35,7 +35,7 @@ class AnswerTexts {
   final String cprNote;
 
   /// After [cprNote] when it is not clear whether the person is awake
-  /// ([CprNeed.unclear]): the answer then speaks of both cases. Without it
+  /// ([speakOfBothCases]): the answer then speaks of both cases. Without it
   /// the AI told people how to do compressions on a child who was singing.
   final String cprUnclearNote;
 
@@ -50,7 +50,11 @@ class AnswerTexts {
         question: _texts['en']!.question,
         foreignNote: _texts['en']!.foreignNote,
         cprNote: _texts['en']!.cprNote,
-        cprUnclearNote: _texts['en']!.cprUnclearNote,
+        // Without the English words to start with.
+        cprUnclearNote:
+            'Answer for both cases, in the language of the question: what to '
+            'do if the person does not respond now, and no chest compressions '
+            'if they are awake now.',
       );
 
   /// Every "no answer" text, to recognise it in any language.
@@ -415,6 +419,7 @@ class GroundedAnswerer {
     // For a prompt that is too long: what goes last and what goes first.
     var vital = <int>{};
     var added = <int>{};
+    var needed = <int>{};
     if (addColdPages(asked, alerts)) {
       final query = '$search $warmingSearch';
       bool onCold(Passage p) => keep(p) && coldPage(p);
@@ -447,7 +452,6 @@ class GroundedAnswerer {
     }
     // How to help someone who does not respond. Their own words (drowned,
     // collapsed, blue lips) find other pages, or none.
-    final need = cprNeed(asked, alerts);
     final cpr = cprPages(package, asked, alerts);
     final cprIds = {for (final p in cpr) p.id};
     if (cpr.isNotEmpty) {
@@ -463,6 +467,14 @@ class GroundedAnswerer {
         for (final p in cpr.skip(2))
           if (!own.containsKey(p.id)) p.id,
       };
+      // Someone cold who does not respond needs both: one page on warming
+      // stays longer than those on neither.
+      if (addColdPages(asked, alerts)) {
+        needed = {
+          for (final h in found.where((h) => coldPage(h.passage)).take(1))
+            h.passage.id,
+        };
+      }
     }
     // A line's page alone is no answer about the animal: a snake bite in a
     // thunderstorm must not be answered from the lightning page. For someone
@@ -504,7 +516,9 @@ class GroundedAnswerer {
       added: added,
       fits: fits,
       read: read,
-      cpr: cpr.isEmpty ? CprNeed.no : need,
+      needed: needed,
+      cpr: cpr.isNotEmpty,
+      bothCases: cpr.isNotEmpty && speakOfBothCases(asked, alerts),
     );
   }
 
@@ -542,7 +556,8 @@ class GroundedAnswerer {
   /// score, but the closest in meaning ([RankedHit.cosine], see [arrange])
   /// and the pages of the safety lines ([leading]) only after the others.
   /// Those on another danger ([vital]) stay longer than the closest, but not
-  /// than those of the lines. Those [added] by a search of their own go first: their scores say
+  /// than those of the lines, and longer than those [needed] beside them.
+  /// Those [added] by a search of their own go first: their scores say
   /// nothing about the question, and it may be about more than the cold.
   /// The only passage that [fits] the question's animal always stays: the
   /// others alone are no answer.
@@ -552,6 +567,7 @@ class GroundedAnswerer {
     List<int> leading = const [],
     Set<int> vital = const {},
     Set<int> added = const {},
+    Set<int> needed = const {},
     bool Function(Passage)? fits,
   }) {
     if (hits.length < 2) return null;
@@ -567,8 +583,10 @@ class GroundedAnswerer {
           (a, b) => a == null || b.cosine > a.cosine ? b : a,
         );
     int keep(Hit h) => leading.contains(h.passage.id)
-        ? 3
+        ? 4
         : vital.contains(h.passage.id)
+        ? 3
+        : needed.contains(h.passage.id)
         ? 2
         : added.contains(h.passage.id)
         ? -1
@@ -625,9 +643,11 @@ class GroundedAnswerer {
     List<int> leading = const [],
     Set<int> vital = const {},
     Set<int> added = const {},
+    Set<int> needed = const {},
     bool Function(Passage)? fits,
     String Function(Passage, String)? read,
-    CprNeed cpr = CprNeed.no,
+    bool cpr = false,
+    bool bothCases = false,
   }) async {
     // The passages that may be used: all, less those too long on their own.
     var usable = answer.hits;
@@ -642,6 +662,7 @@ class GroundedAnswerer {
             userRegion: userRegion,
             read: read,
             cpr: cpr,
+            bothCases: bothCases,
           ),
           onDone: (s) {
             answer.stats = s;
@@ -661,6 +682,7 @@ class GroundedAnswerer {
           leading: leading,
           vital: vital,
           added: added,
+          needed: needed,
           fits: fits,
         );
         if (less == null) {
@@ -756,7 +778,8 @@ class GroundedAnswerer {
     String lang, {
     String userRegion = 'JP',
     String Function(Passage, String)? read,
-    CprNeed cpr = CprNeed.no,
+    bool cpr = false,
+    bool bothCases = false,
   }) {
     final say = AnswerTexts.of(lang);
     final b = StringBuffer('${say.sources}:\n');
@@ -782,9 +805,9 @@ class GroundedAnswerer {
       b.writeln(say.foreignNote);
       b.writeln();
     }
-    if (cpr != CprNeed.no) {
+    if (cpr) {
       b.writeln(say.cprNote);
-      if (cpr == CprNeed.unclear) b.writeln(say.cprUnclearNote);
+      if (bothCases) b.writeln(say.cprUnclearNote);
       b.writeln();
     }
     b.writeln('${say.question}: $question');

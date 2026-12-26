@@ -68,6 +68,96 @@ void main() {
     }
   });
 
+  test('words about someone else do not make the person awake', () {
+    for (final q in [
+      'my baby is not breathing or crying',
+      'he is not breathing or talking',
+      'he is not breathing, I am talking to 119',
+      'my baby is not breathing, I am crying',
+      'dad is not breathing, mom is crying',
+      '息してない。母が泣いている',
+      '意識がない。誰も返事してくれず私が泣いてる',
+      'he is not breathing and nobody is coming to help',
+      'unresponsive and no one is coming to help us',
+      'I found him not breathing when I came back',
+      "she's not breathing, please tell me she is okay",
+      '息をしていない。意識があるかわからない',
+      'he no longer responds',
+      'she is not really conscious',
+      'he is not even awake',
+      'he has been unresponsive for a few minutes',
+      'not breathing for 2 minutes',
+      'he swallowed a lot of water and is not breathing',
+      '川で水を飲み込んで息をしていない',
+      'つまり息をしていないんです',
+      '子供のどちらも息をしていない',
+      '牛が倒れてきて下敷きになった父が息をしていない',
+      'the horse collapsed on him and he is not breathing',
+      '夢中で走ってた子が倒れて動かない',
+      'the man in the car is not moving',
+    ]) {
+      expect(cprNeed([q], line), CprNeed.yes, reason: q);
+    }
+    for (final q in [
+      'not breathing and not responding, is she fine now',
+      'さっきまで元気だったのに急に倒れた',
+      'he was laughing and talking then suddenly collapsed',
+      '木村さんが倒れた',
+      'テレビを見てて倒れた',
+      '自転車で倒れた人',
+    ]) {
+      expect(cprNeed([q], line), CprNeed.unclear, reason: q);
+    }
+    // The person themselves, named twice.
+    expect(cprNeed(['dad fainted, now dad is talking'], line), CprNeed.no);
+  });
+
+  test('compressions for a child only when the child does not respond', () {
+    String third(String q) => cprPages(all, [q], line)[2].heading;
+    for (final q in [
+      '80歳の父が息をしていない',
+      '45歳の夫が反応ない',
+      '４５歳の息子が息をしていない',
+      'my 80 year old dad is not breathing',
+      'my husband is not breathing, the kids are here',
+      'our kids found my dad, he is not breathing',
+      '男性が息をしていない',
+      'he is not breathing',
+    ]) {
+      expect(third(q), startsWith('胸骨圧迫'), reason: q);
+    }
+    for (final q in [
+      '娘が息をしていない',
+      '3歳の子が息をしていない',
+      '６か月の赤ちゃんが息をしていない',
+      '母です。赤ちゃんが息をしていない',
+      'my daughter is not breathing',
+      'my 3 yr old is not breathing',
+      'my 5 y/o is not breathing',
+      '2 yo, not breathing',
+      'my wife says our baby is not breathing',
+      'my son is not breathing',
+      'he is not breathing, he is 8 years old',
+    ]) {
+      expect(third(q), contains('乳児'), reason: q);
+    }
+  });
+
+  test('both cases only without another danger, not for a how-to', () {
+    final other = all.alerts.firstWhere((l) => l.id != noResponseLine);
+    const q = 'we dug him out, he was not breathing';
+    for (final q in [
+      q,
+      '歌うたってる うちの子 1時間前プールで溺れた',
+      '抱っこしたらぎゅってしてくる 揺すっても起きなかった子',
+    ]) {
+      expect(speakOfBothCases([q], line), isTrue, reason: q);
+    }
+    expect(speakOfBothCases([q], [...line, other]), isFalse);
+    expect(speakOfBothCases(['AEDの使い方'], line), isFalse);
+    expect(speakOfBothCases(['he is not breathing'], line), isFalse);
+  });
+
   test('unclear when nothing says how the person is now', () {
     for (final q in [
       'he collapsed on the station stairs',
@@ -216,6 +306,21 @@ void main() {
         startsWith('人が倒れていたら'),
         startsWith('呼吸の確認'),
       ]);
+    });
+
+    test('a page on warming stays when the prompt is too long', () async {
+      const q = '吹雪で車が埋まり中で父の反応がない 寒い';
+      final whole = FakeLlm();
+      await GroundedAnswerer(whole, all).answer(GroundedAnswer(q), () {});
+      final a = GroundedAnswer(q);
+      final llm = FakeLlm(['OK [1]'], whole.prompt!.length - 400);
+      await GroundedAnswerer(llm, all).answer(a, () {});
+      expect(a.text, 'OK [1]');
+      expect(a.hits.where((h) => coldPage(h.passage)), isNotEmpty);
+      expect(
+        a.hits.where((h) => h.passage.heading.startsWith('呼吸の確認')),
+        isNotEmpty,
+      );
     });
 
     test('not for someone who is awake', () async {
