@@ -348,13 +348,14 @@ class GroundedAnswerer {
         if (package.passageOf(line) case final p? when linePageFits(p)) p.id,
     ];
     final fits = sameAnimal(asked);
-    // For a person who is cold no page on heat illness, from any guide and
-    // also without a line: the AI text would say to cool them. For one who
-    // is too hot no page that says to warm them.
+    // For a person who is cold no page that says to cool them, from any guide
+    // and also without a line. For one who is too hot no page that says to
+    // warm them.
     final cold = aboutColdPerson(asked, alerts);
     final hot = aboutHotPerson(asked, alerts);
+    final read = cold ? textForColdPerson : null;
     bool safe(Passage p) =>
-        !(cold && heatIllnessPage(p)) && !(hot && warmingPage(p));
+        !(cold && coolingPage(p)) && !(hot && warmingPage(p));
     bool keep(Passage p) => safe(p) && (fits(p) || leading.contains(p.id));
     final other = otherDanger(asked, alerts);
     // Without a line the animal check comes after the search, and the
@@ -365,7 +366,7 @@ class GroundedAnswerer {
         : cold || hot
         ? safe
         : null;
-    final found = hybrid != null
+    var found = hybrid != null
         ? await hybrid!.search(
             search,
             limit: topK,
@@ -382,6 +383,39 @@ class GroundedAnswerer {
             keep: early,
             other: other,
           );
+    // For a prompt that is too long: what goes last and what goes first.
+    var vital = <int>{};
+    var added = <int>{};
+    if (addColdPages(asked, alerts)) {
+      final query = '$search $warmingSearch';
+      bool onCold(Passage p) => keep(p) && coldPage(p);
+      List<Hit> more;
+      try {
+        more = hybrid != null
+            ? await hybrid!.search(query, limit: topK, lang: lang, keep: onCold)
+            : retriever.search(query, limit: topK, keep: onCold);
+      } on PromptTooLong {
+        // The question alone just fitted the search model.
+        more = const [];
+      }
+      final named = namedIllnessPage(asked);
+      final danger = sameDangerPage(alerts);
+      bool first(Passage p) =>
+          urgentPage(p) ||
+          named(p) ||
+          danger(p) ||
+          leading.contains(p.id) && !coldPage(p);
+      final own = {for (final h in found) h.passage.id};
+      found = withColdPages(found, more, first: first);
+      vital = {
+        for (final h in found)
+          if (first(h.passage)) h.passage.id,
+      };
+      added = {
+        for (final h in found)
+          if (!own.contains(h.passage.id)) h.passage.id,
+      };
+    }
     // A line's page alone is no answer about the animal: a snake bite in a
     // thunderstorm must not be answered from the lightning page.
     answer.hits = [
@@ -399,7 +433,11 @@ class GroundedAnswerer {
       return;
     }
     if (checkRelevance) {
-      answer.judgedRelevant = await _answersQuestion(search, answer.hits);
+      answer.judgedRelevant = await _answersQuestion(
+        search,
+        answer.hits,
+        read: read,
+      );
       if (answer.relatedOnly) {
         // Related but not an answer: show the passages, do not generate.
         answer.text = say.noSource;
@@ -407,19 +445,63 @@ class GroundedAnswerer {
         return;
       }
     }
-    await _generate(answer, lang, say, onUpdate, leading: leading, fits: fits);
+    await _generate(
+      answer,
+      lang,
+      say,
+      onUpdate,
+      leading: leading,
+      vital: vital,
+      added: added,
+      fits: fits,
+      read: read,
+    );
+  }
+
+  /// The passages for a person to warm: all those [found] for the question,
+  /// and up to two of those on hypothermia ([more]), both best first.
+  ///
+  /// Added, never in place of others: the cold may not be the only danger,
+  /// and no rule can tell which of the others matters ("do not leave the
+  /// car", "stay where you are", altitude sickness). When the prompt gets too
+  /// long, the added ones go first ([fewer]).
+  ///
+  /// Those [first] (of the safety lines, on what cannot wait, on an illness
+  /// the question names) lead.
+  @visibleForTesting
+  static List<Hit> withColdPages(
+    List<Hit> found,
+    List<Hit> more, {
+    required bool Function(Passage) first,
+  }) {
+    // A page that both found keeps the score it has for the question.
+    final own = {for (final h in found) h.passage.id: h};
+    final ids = <int>{};
+    return [
+      for (final h in [
+        ...found.where((h) => first(h.passage)),
+        ...more.take(2).map((h) => own[h.passage.id] ?? h),
+        ...found,
+      ])
+        if (ids.add(h.passage.id)) h,
+    ];
   }
 
   /// [hits] without the one the answer needs least, for a prompt that is
   /// too long; null when none can go. That is the one with the lowest
   /// score, but the closest in meaning ([RankedHit.cosine], see [arrange])
   /// and the pages of the safety lines ([leading]) only after the others.
+  /// Those on another danger ([vital]) stay longer than the closest, but not
+  /// than those of the lines. Those [added] by a search of their own go first: their scores say
+  /// nothing about the question, and it may be about more than the cold.
   /// The only passage that [fits] the question's animal always stays: the
   /// others alone are no answer.
   @visibleForTesting
   static List<Hit>? fewer(
     List<Hit> hits, {
     List<int> leading = const [],
+    Set<int> vital = const {},
+    Set<int> added = const {},
     bool Function(Passage)? fits,
   }) {
     if (hits.length < 2) return null;
@@ -427,12 +509,19 @@ class GroundedAnswerer {
       for (final h in hits)
         if (fits?.call(h.passage) ?? true) h,
     ];
-    final closest = hits.whereType<RankedHit>().fold<RankedHit?>(
-      null,
-      (a, b) => a == null || b.cosine > a.cosine ? b : a,
-    );
+    final closest = hits
+        .whereType<RankedHit>()
+        .where((h) => !added.contains(h.passage.id))
+        .fold<RankedHit?>(
+          null,
+          (a, b) => a == null || b.cosine > a.cosine ? b : a,
+        );
     int keep(Hit h) => leading.contains(h.passage.id)
+        ? 3
+        : vital.contains(h.passage.id)
         ? 2
+        : added.contains(h.passage.id)
+        ? -1
         : h == closest
         ? 1
         : 0;
@@ -484,7 +573,10 @@ class GroundedAnswerer {
     AnswerTexts say,
     void Function() onUpdate, {
     List<int> leading = const [],
+    Set<int> vital = const {},
+    Set<int> added = const {},
     bool Function(Passage)? fits,
+    String Function(Passage, String)? read,
   }) async {
     // The passages that may be used: all, less those too long on their own.
     var usable = answer.hits;
@@ -492,7 +584,13 @@ class GroundedAnswerer {
       await llm.newChat(systemInstruction: say.instruction);
       try {
         await for (final t in llm.ask(
-          _prompt(answer.question, answer.hits, lang, userRegion: userRegion),
+          _prompt(
+            answer.question,
+            answer.hits,
+            lang,
+            userRegion: userRegion,
+            read: read,
+          ),
           onDone: (s) {
             answer.stats = s;
             lastReadingTime.value = s.timeToFirstToken;
@@ -506,7 +604,13 @@ class GroundedAnswerer {
         // Long passages (another publisher's guide) or a long question:
         // answer from fewer passages rather than not at all.
         if (answer.text.isNotEmpty) rethrow;
-        var less = fewer(answer.hits, leading: leading, fits: fits);
+        var less = fewer(
+          answer.hits,
+          leading: leading,
+          vital: vital,
+          added: added,
+          fits: fits,
+        );
         if (less == null) {
           // The last one does not fit even alone: try the others.
           final alone = answer.hits.single;
@@ -525,7 +629,11 @@ class GroundedAnswerer {
 
   /// Short yes/no call. Always in Japanese: the passages are Japanese and
   /// English questions are already translated for the search.
-  Future<bool> _answersQuestion(String question, List<Hit> hits) async {
+  Future<bool> _answersQuestion(
+    String question,
+    List<Hit> hits, {
+    String Function(Passage, String)? read,
+  }) async {
     await llm.newChat(
       systemInstruction:
           'あなたは、資料が質問に答えているかを判定します。'
@@ -533,7 +641,9 @@ class GroundedAnswerer {
       maxOutputTokens: 8,
     );
     final b =
-        StringBuffer(_prompt(question, hits, 'ja', userRegion: userRegion))
+        StringBuffer(
+            _prompt(question, hits, 'ja', userRegion: userRegion, read: read),
+          )
           ..writeln()
           ..writeln(
             'この資料を使って、この質問に答えられますか？'
@@ -593,6 +703,7 @@ class GroundedAnswerer {
     List<Hit> hits,
     String lang, {
     String userRegion = 'JP',
+    String Function(Passage, String)? read,
   }) {
     final say = AnswerTexts.of(lang);
     final b = StringBuffer('${say.sources}:\n');
@@ -609,7 +720,8 @@ class GroundedAnswerer {
         '${heading.isEmpty ? '' : ' / $heading'}'
         '${label == null ? '' : ' [$label]'}',
       );
-      b.writeln(p.textIn(lang));
+      final text = p.textIn(lang);
+      b.writeln(read?.call(p, text) ?? text);
       b.writeln();
     }
     if (foreign) {

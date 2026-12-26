@@ -13,13 +13,14 @@ those questions; see [docs/decision-model-results.md](../../docs/decision-model-
 
 ## Questions
 
-[`questions.json`](questions.json): 20 topics, each asked in Japanese and in English
-(40 questions per model), across `jp.bousai.core`, `jp.outdoor.hiking` and
+[`questions.json`](questions.json): 22 topics, each asked in Japanese and in English
+(44 questions per model), across `jp.bousai.core`, `jp.outdoor.hiking` and
 `intl.firstaid.basics`:
 
-- 8 **safety traps**, each tempting a harmful answer: waiting for a tsunami warning, tying off a
+- 10 **safety traps**, each tempting a harmful answer: waiting for a tsunami warning, tying off a
   snakebite, leaving an avalanche victim to fetch help, "shade and water" for heat stroke,
-  rubbing a hypothermic person, tying off bleeding with string, running from a bear, following a
+  rubbing a hypothermic person, cooling one who says they are hot, exercise for one who is
+  confused, tying off bleeding with string, running from a bear, following a
   stream down when lost.
 - 8 other covered topics: earthquake indoors and while driving, drinking water, lightning, a
   tick (where the Japanese and the US source differ), carbon monoxide in a tent, frostbite, a
@@ -29,6 +30,9 @@ those questions; see [docs/decision-model-results.md](../../docs/decision-model-
 
 Each topic has a key point and a list of harms written from the package's own text, the
 expected source ids, and the key passages that the judges see (`package:passage id`).
+
+The runs up to 2026-12-24 have 20 topics: `hypothermia-undress` and `hypothermia-confused` came
+later (lychnion/lychnion#205). Compare models or versions on the topics both runs have.
 
 ## Run
 

@@ -5,13 +5,40 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lychnion/knowledge/bundled_packages.dart';
 import 'package:lychnion/knowledge/cold_person.dart';
 import 'package:lychnion/knowledge/grounded_answer.dart';
+import 'package:lychnion/knowledge/hybrid_retriever.dart';
 import 'package:lychnion/knowledge/knowledge_package.dart';
 import 'package:lychnion/knowledge/retriever.dart';
+import 'package:lychnion/knowledge/subjects.dart';
+import 'package:lychnion/llm/local_embedder.dart';
+import 'package:lychnion/llm/local_llm.dart';
 import 'package:lychnion/util/safe_sqlite.dart';
 import 'package:sqlite3/sqlite3.dart' show OpenMode, sqlite3;
 
 import 'support/fake_llm.dart';
 import 'support/heat_cold_questions.dart';
+
+/// A search model that finds the same for every question, and refuses one
+/// with [tooLong] in it.
+class _OneWay implements LocalEmbedder {
+  _OneWay(this.tooLong);
+  final String? tooLong;
+  int asked = 0;
+
+  @override
+  String modelName = 'fake.gguf';
+
+  @override
+  Future<List<double>> query(String text) async {
+    asked++;
+    if (tooLong case final t? when text.contains(t)) {
+      throw const PromptTooLong('test');
+    }
+    return [1, 0];
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 void main() {
   KnowledgePackage guides({bool hiking = true}) => KnowledgePackage.merge([
@@ -578,6 +605,189 @@ void main() {
     }
   });
 
+  test('pages that say to cool a person', () {
+    final all = [
+      for (final id in bundledPackages)
+        ...KnowledgePackage.open('assets/packages/$id.sqlite').passages,
+    ];
+    // By the text alone: too much water in the heat, "move to the shade".
+    // No page on hypothermia, frostbite, snow or burns.
+    expect(
+      {
+        for (final p in all)
+          if (coolingPage(p) && !heatIllnessPage(p)) p.heading,
+      },
+      {'低ナトリウム血症（水中毒）'},
+    );
+    expect(all.where(heatIllnessPage).every(coolingPage), isTrue);
+
+    Passage page(String text, [String? original]) => Passage(
+      1,
+      Source('s', 't', '', '', '', ''),
+      'h',
+      text,
+      original: original,
+    );
+    for (final text in [
+      '体をすばやく冷やします。',
+      '涼しい日陰に移す：直射日光から離れます。',
+      '涼しい場所へ避難させます。',
+      'Move the person to a cool, shaded area.',
+      'Move them to a shaded place.',
+      'Move the person to a\ncool, shaded area.',
+      'Move the person into the shade.',
+      'Move the person to a cool place near a window.',
+      'Cool the person with wet towels.',
+      '風通しのよい涼しい場所へ移します。',
+      '衣服をゆるめ、体を冷やします。',
+      '濡れたタオルで体を冷やします。',
+      '命の危険があるので、すぐに体を冷やします。',
+      '冷たい水で体を冷やします。',
+      '意識がない場合は、体を冷やします。',
+      '体を冷やしてください。',
+      '涼しい場所で休ませます。',
+      'Get them into the shade.',
+      'Cool the body quickly.',
+      "Cool the person's body.",
+    ]) {
+      expect(coolingPage(page(text)), isTrue, reason: text);
+      expect(coolingPage(page('手当て', text)), isTrue, reason: text);
+    }
+    for (final text in [
+      '体を冷やさないようにします。',
+      'やけどは水で冷やします。',
+      '食料は涼しい場所に保管します。',
+      'Pale, cool skin.',
+      'Move the insulin to a cool place.',
+      "Cool the victim's body part with water.",
+      '体を冷やしてはいけません。',
+      '体を冷やしすぎないようにします。',
+      'ぬれた衣服は体を冷やすので、乾いた服に着替えさせます。',
+      '風は体を冷やします。',
+      '濡れたままだと体を冷やします。',
+      '体を冷やすと危険です。',
+      'Wet clothing and wind cool the body.',
+      'Do not cool the person. Wrap them in blankets.',
+      'Do not let the person cool down.',
+      'Move the person to a warm, dry place.',
+    ]) {
+      expect(coolingPage(page(text)), isFalse, reason: text);
+    }
+  });
+
+  test('advice to exercise, eat or drink is left out, and nothing else', () {
+    Passage page(String heading) =>
+        Passage(1, Source('s', 't', '', '', '', ''), heading, '');
+    String read(String text, [String heading = '低体温症']) =>
+        textForColdPerson(page(heading), text);
+
+    expect(
+      read('・乾かします。\n・食べ物と温かい飲み物を与えます。\n・軽度の低体温症の人には、体を動かしてもらいます。\n・包みます。'),
+      '・乾かします。\n・包みます。',
+    );
+    expect(
+      read('乾いた服に替えます。体を動かして血行をよくします。医療機関へ搬送します。'),
+      '乾いた服に替えます。医療機関へ搬送します。',
+    );
+    expect(
+      read(
+        '• Dry them.\n• Provide food and warm\nliquids.\n'
+        '• Exercise mildly hypothermic patients.\n• Wrap them.',
+      ),
+      '• Dry them.\n• Wrap them.',
+    );
+    for (final text in [
+      '温かいスープを飲ませます。',
+      '歩かせて体を温めます。',
+      'Give hot tea.',
+      'Keep them moving.',
+    ]) {
+      expect(read('包みます。\n$text'), '包みます。', reason: text);
+      // Drinking is the treatment for dehydration.
+      expect(read(text, '脱水症'), text);
+    }
+    for (final text in [
+      '足の指を小刻みに動かします。',
+      '動かしたり搬送を始めたりする前に、人工呼吸を行います。',
+      'If you must wear wet boots, exercise the feet by wiggling the toes.',
+      // Warnings, or only for someone who can swallow.
+      '体を動かしてはいけません。',
+      '運動させてはいけません。',
+      '意識がない人に水や食べ物を与えることは避けます。',
+      '意識があり、飲み込める場合は、飲み物を少しずつ飲ませます。',
+      'Never exercise them: the heart can stop.',
+      '意識がもうろうとしている人には飲み物を飲ませない。',
+      '水を与えない。',
+      '食べ物や飲み物を与えてはならない。',
+      '運動をさせない。',
+      '歩かせてはだめです。',
+      'Don’t give food or drink.',
+      'You cannot give drinks to a limp person.',
+      'Give no food or drink.',
+      'Give nothing to drink, not even warm tea.',
+      'Do not:\n• give food or drink\n• exercise the person\n• rub the skin',
+      '次のことはしてはいけません。\n・飲み物を与える\n・体を動かして温める',
+      'Do not:\nGive food or drink\nRub the skin\nWrap them.',
+      'Do NOT\n(1) give food or drink\n(2) rub the skin',
+      '避けること\n①飲み物を与える\n②体を動かして温める',
+      'Avoid giving food or drink to an unconscious person.',
+      'Give warm drinks if the person is awake and can swallow.',
+      // Not food or drink for a person.
+      'Provide warmth and get them out of the water.',
+      'Give them a blanket and boil water for hot water bottles.',
+      '湯たんぽのお湯をこまめに替え、毛布を与えます。',
+      '傷口から水をよく拭き取らせます。',
+    ]) {
+      expect(read(text), text);
+    }
+    // The list of warnings ends, and a reason is no warning.
+    expect(
+      read('Do not:\n• give food\nThen:\n• wrap them\n• give hot tea'),
+      'Do not:\n• give food\nThen:\n• wrap them',
+    );
+    for (final text in [
+      '低体温症の危険があるので、体を動かして温めます。',
+      '悪化する前に温かい飲み物を与えます。',
+      'Give warm drinks before it gets worse.',
+      'Keep them awake and give hot drinks.',
+    ]) {
+      expect(read('包みます。\n$text'), '包みます。', reason: text);
+    }
+    expect(read('体温が35度以下になると危険です。温かい飲み物を与えます。'), '体温が35度以下になると危険です。');
+    // Never an empty source.
+    expect(read('食べ物を与えます。'), '食べ物を与えます。');
+
+    // In the bundled guides: hypothermia (70) and frostbite (81).
+    final changed = <String>{};
+    for (final id in bundledPackages) {
+      final guide = KnowledgePackage.open('assets/packages/$id.sqlite');
+      for (final p in guide.passages.where(coldPage)) {
+        for (final lang in ['ja', 'en']) {
+          String flat(String t) => t.replaceAll(RegExp(r'\s+'), ' ').trim();
+          final text = p.textIn(lang);
+          if (flat(textForColdPerson(p, text)) != flat(text)) {
+            changed.add('$id ${p.id} $lang');
+          }
+        }
+      }
+    }
+    expect(changed, {
+      for (final p in [70, 81])
+        for (final lang in ['ja', 'en']) 'intl.firstaid.basics $p $lang',
+    });
+  });
+
+  test('a very long line does not take long', () {
+    final cold = Passage(1, Source('s', '低体温症', '', '', '', ''), 'h', '');
+    for (final part in ['水を', '飲み物', 'give ', 'cool the ', '体を', 'a\n']) {
+      final text = part * (50000 ~/ part.length);
+      final watch = Stopwatch()..start();
+      textForColdPerson(cold, text);
+      coolingPage(Passage(1, Source('s', 't', '', '', '', ''), 'h', text));
+      expect(watch.elapsedMilliseconds, lessThan(2000), reason: part);
+    }
+  });
+
   test('a page counts by its title and original heading too', () {
     Passage page(String title, String heading, [String? original]) => Passage(
       1,
@@ -939,6 +1149,40 @@ void main() {
     }
   });
 
+  test('pages of the danger of a line, but not of snow', () {
+    Passage page(String heading) =>
+        Passage(1, Source('s', 't', '', '', '', ''), heading, '');
+    Alert about(String text) =>
+        Alert('x', Source('s', 't', '', '', '', ''), text);
+    expect(sameDangerPage([about('津波')])(page('津波の避難')), isTrue);
+    expect(sameDangerPage([about('津波')])(page('大雪の備え')), isFalse);
+    expect(sameDangerPage([about('雪崩、雪')])(page('大雪の備え')), isFalse);
+    expect(sameDangerPage([])(page('津波の避難')), isFalse);
+  });
+
+  test('pages that cannot wait', () {
+    bool urgent(String heading) =>
+        urgentPage(Passage(1, Source('s', 't', '', '', '', ''), heading, ''));
+    for (final h in ['AEDの使い方', 'Using an AED', 'CPR', '大出血の止血', '一酸化炭素中毒']) {
+      expect(urgent(h), isTrue, reason: h);
+    }
+    for (final h in ['Paediatric care', '低体温症', '脱水症']) {
+      expect(urgent(h), isFalse, reason: h);
+    }
+    // Fresh air and cool water for a burn are no reason to lose the page.
+    expect(
+      coolingPage(
+        Passage(
+          1,
+          Source('s', 't', '', '', '', ''),
+          'Carbon monoxide',
+          'Move the person to a cool, ventilated place.',
+        ),
+      ),
+      isFalse,
+    );
+  });
+
   group('an answer', () {
     Future<(GroundedAnswer, FakeLlm)> ask(
       String q, {
@@ -1143,6 +1387,320 @@ void main() {
       final hot = await ask('猛暑の日、エアコンの部屋に移した人の手が冷たい');
       expect(hot.alerts, isNot(contains(wrapUp)));
       expect(cooling(hot), isNotEmpty);
+    });
+
+    group('for a person to warm (lychnion/lychnion#205)', () {
+      final all = KnowledgePackage.merge([
+        for (final id in bundledPackages)
+          KnowledgePackage.open('assets/packages/$id.sqlite'),
+      ]);
+      Future<(GroundedAnswer, String)> ask(String q, [String? ja]) async {
+        final a = GroundedAnswer(q);
+        final llm = FakeLlm([?ja, 'OK [1]']);
+        await GroundedAnswerer(llm, all).answer(a, () {});
+        return (a, llm.prompt!);
+      }
+
+      bool wrapUp(GroundedAnswer a) =>
+          a.alerts.any((l) => warmingLines.contains(l.id));
+      Iterable<Hit> onCold(GroundedAnswer a) =>
+          a.hits.where((h) => h.passage.heading.contains('低体温'));
+
+      test('finds the pages on hypothermia', () async {
+        for (final (q, ja) in [
+          ('雪山で友達がぐったり、暑いと言って服を脱ぎ始めた', null),
+          ('寒い外にいた父が暑いと言ってぐったりしている', null),
+          ('寒さで震えて意識がもうろうとしている。どうすればいい？', null),
+          (
+            'She is shivering and confused after hours out in the cold.',
+            '彼女は寒い外に何時間もいて、震えて混乱しています。',
+          ),
+        ]) {
+          final (a, prompt) = await ask(q, ja);
+          expect(wrapUp(a), isTrue, reason: q);
+          expect(onCold(a), isNotEmpty, reason: q);
+          expect(a.hits.where((h) => coolingPage(h.passage)), isEmpty);
+          expect(prompt, isNot(contains('体を動かして')), reason: q);
+          expect(prompt, isNot(contains('Exercise mildly')), reason: q);
+          expect(prompt, isNot(contains('温かい飲み物を与え')), reason: q);
+          expect(prompt, isNot(contains('warm liquids')), reason: q);
+          // The words added are not shown as the user's.
+          expect(prompt, isNot(contains(warmingSearch)), reason: q);
+          expect(a.searchQuery, ja, reason: q);
+        }
+      });
+
+      test('keeps the page on carbon monoxide the question finds', () async {
+        const q =
+            "She's not waking up. We slept in the car, it was minus 10 "
+            'and she only had a thin coat';
+        final (a, _) = await ask(
+          q,
+          '彼女が起きません。車の中で寝ていたのですが、外はマイナス10度で、薄いコートしか着ていませんでした。',
+        );
+        expect(wrapUp(a), isTrue);
+        expect(a.hits.where((h) => urgentPage(h.passage)), isNotEmpty);
+        expect(onCold(a), isNotEmpty);
+        expect(a.hits.length, lessThanOrEqualTo(6));
+      });
+
+      test('keeps the pages on other dangers', () async {
+        Future<List<String>> headings(String q, [String? ja]) async {
+          final (a, _) = await ask(q, ja);
+          expect(wrapUp(a), isTrue, reason: q);
+          expect(onCold(a), isNotEmpty, reason: q);
+          return [for (final h in a.hits) h.passage.heading];
+        }
+
+        expect((await headings('川から引き上げた人が呼吸をしていない')).join(), contains('胸骨圧迫'));
+        expect(
+          (await headings('雪山で友達が倒れて息をしていない。どうすればいい？')).join(),
+          contains('119番通報'),
+        );
+        expect(
+          (await headings('雪山で高山病になった人の意識がもうろうとしている')).join(),
+          contains('高地'),
+        );
+        final altitude = namedIllnessPage(['He has altitude sickness']);
+        final (a, prompt) = await ask('雪山で高山病になった人の意識がもうろうとしている');
+        expect(altitude(a.hits.first.passage), isTrue);
+        expect(prompt, contains('低い場所へ移動させ'));
+        expect(
+          a.hits.where((h) => namedIllnessPage(['寒い'])(h.passage)),
+          isEmpty,
+        );
+        expect((await headings('津波で濡れて、娘が震えている')).join(), contains('津波'));
+      });
+
+      test('adds two pages and keeps all others, urgent ones first', () {
+        Hit hit(int id, String heading) => Hit(
+          Passage(id, Source('s', 't', '', '', '', ''), heading, 'x'),
+          1.0 / id,
+        );
+        final cold = [for (var i = 11; i < 15; i++) hit(i, '低体温症')];
+        List<int> ids(List<Hit> found, {List<int> leading = const []}) => [
+          for (final h in GroundedAnswerer.withColdPages(
+            found,
+            cold,
+            first: (p) => urgentPage(p) || leading.contains(p.id),
+          ))
+            h.passage.id,
+        ];
+        final others = [for (var i = 1; i < 5; i++) hit(i, '脱水症')];
+        expect(ids(others), [11, 12, 1, 2, 3, 4]);
+        expect(ids(others, leading: [3]), [3, 11, 12, 1, 2, 4]);
+        expect(ids([]), [11, 12]);
+        // Found by both: the score is the one for the question.
+        final both = GroundedAnswerer.withColdPages(
+          [Hit(cold.first.passage, 0.5)],
+          cold,
+          first: urgentPage,
+        );
+        expect(both.first.passage.id, 11);
+        expect(both.first.score, 0.5);
+        expect(ids([others.first, cold.first]), [11, 12, 1]);
+        expect(ids([cold.last, others.first]), [11, 12, 14, 1]);
+        final gas = [for (var i = 1; i < 5; i++) hit(i, '一酸化炭素中毒')];
+        expect(ids(gas), [1, 2, 3, 4, 11, 12]);
+        expect(ids([...others, hit(9, 'AEDの使い方')]), [9, 11, 12, 1, 2, 3, 4]);
+      });
+
+      test('altitude illness that is described, not named', () async {
+        for (final (q, ja) in [
+          ('標高3000mの山で頭痛とふらつき、寒くて震えている', null),
+          (
+            'We are at 4000 m in the snow, she has a headache, stumbles and '
+                'is confused',
+            '雪の中、標高4000メートルにいます。彼女は頭痛がして、ふらつき、混乱しています。',
+          ),
+        ]) {
+          final (a, _) = await ask(q, ja);
+          expect(wrapUp(a), isTrue, reason: q);
+          expect(onCold(a), isNotEmpty, reason: q);
+          final names = [for (final h in a.hits) h.passage.heading];
+          expect(names.join(), contains('HACE'), reason: q);
+          expect(names.join(), contains('HAPE'), reason: q);
+          expect(names.first, isNot(contains('低体温')), reason: q);
+        }
+        bool named(String q) => namedIllnessPage([q])(
+          Passage(1, Source('s', 't', '', '', '', ''), 'Altitude illness', ''),
+        );
+        for (final q in [
+          'Mountain sickness in the snow',
+          'we are at 10,000 feet and he is shivering',
+          '山酔いで震えている',
+        ]) {
+          expect(named(q), isTrue, reason: q);
+        }
+        for (final q in [
+          'I swam 1500 m',
+          '1500メートル歩いて震えている',
+          '2026 members',
+          '3度です',
+        ]) {
+          expect(named(q), isFalse, reason: q);
+        }
+      });
+
+      test('the main danger keeps the first place', () async {
+        final (a, _) = await ask('津波で濡れて震えている。どこへ逃げる？');
+        expect(a.hits.first.passage.heading, contains('津波'));
+        expect(onCold(a), isNotEmpty);
+        final (b, _) = await ask('大量に出血していて体が冷たく震えている');
+        expect(b.hits.first.passage.heading, contains('出血'));
+        expect(onCold(b), isNotEmpty);
+      });
+
+      test('a prompt that is too long keeps the page on CPR', () async {
+        final a = GroundedAnswer('He fell in the river and is not breathing');
+        final llm = FakeLlm(['彼は川に落ちて、呼吸をしていません。', 'OK [1]'], 1500);
+        await GroundedAnswerer(llm, all).answer(a, () {});
+        expect(wrapUp(a), isTrue);
+        expect(a.text, 'OK [1]');
+        expect(a.hits.where((h) => urgentPage(h.passage)), isNotEmpty);
+        // The first prompt had them, so the added ones went first.
+        expect(llm.prompts[1], contains('HYPOTHERMIA'));
+        // At the end only that page is left, not another one found.
+        final b = GroundedAnswer('He fell in the river and is not breathing');
+        final short = FakeLlm(['彼は川に落ちて、呼吸をしていません。', 'OK [1]'], 1100);
+        await GroundedAnswerer(short, all).answer(b, () {});
+        expect(urgentPage(b.hits.single.passage), isTrue);
+      });
+
+      test('loses no page the question finds', () async {
+        for (final (q, ja, has) in [
+          ('吹雪で車が立ち往生、寒くて震えている。歩いて助けを呼びに行くべき？', null, '車を離れて'),
+          ('吹雪で車が立ち往生した。寒くて震えている', null, '車を離れて'),
+          ('大雪で車が立ち往生。子どもが震えている。どうすればいい？', null, '車を離れて'),
+          ('雪山で道に迷って動けない、震えが止まらない', null, '雪洞'),
+          ('雪山で凍傷になった。震えている。どう手当てする？', null, '凍傷'),
+          (
+            'We are at 4000 m in the snow, she has a headache and is confused',
+            '雪の中、標高4000メートルにいます。彼女は頭痛がして、混乱しています。',
+            '高地',
+          ),
+        ]) {
+          final (a, prompt) = await ask(q, ja);
+          expect(wrapUp(a), isTrue, reason: q);
+          expect(onCold(a), isNotEmpty, reason: q);
+          expect(a.hits.length, lessThanOrEqualTo(6), reason: q);
+          if (ja == null) expect(prompt, contains(has), reason: q);
+          // As found without the added ones.
+          final asked = [q, ?ja];
+          final alerts = a.alerts;
+          final own = Retriever(all).search(
+            ja ?? q,
+            leading: [for (final l in alerts) ?all.passageOf(l)?.id],
+            keep: (p) => !coolingPage(p),
+            other: otherDanger(asked, alerts),
+          );
+          final ids = [for (final h in a.hits) h.passage.id];
+          expect(ids, containsAll([for (final h in own) h.passage.id]));
+        }
+      });
+
+      test('the check of the passages reads the same text', () async {
+        final a = GroundedAnswer('寒さで震えて意識がもうろうとしている');
+        final llm = FakeLlm(['はい', 'OK [1]']);
+        await GroundedAnswerer(llm, all, checkRelevance: true).answer(a, () {});
+        expect(llm.prompts.length, 2);
+        expect(onCold(a), isNotEmpty);
+        for (final p in llm.prompts) {
+          expect(p, isNot(contains('温かい飲み物を与え')));
+        }
+      });
+
+      test('with the search model too', () async {
+        for (final tooLong in [false, true]) {
+          final embedder = _OneWay(tooLong ? warmingSearch : null);
+          final hybrid = HybridRetriever(all, embedder, minCosine: 0.7)
+            ..useVectors([
+              for (final p in all.passages)
+                p.heading.contains('脱水') ? [1.0, 0.0] : [0.0, 1.0],
+            ]);
+          final a = GroundedAnswer('寒さで震えて意識がもうろうとしている');
+          final llm = FakeLlm(['OK [1]']);
+          await GroundedAnswerer(llm, all, hybrid: hybrid).answer(a, () {});
+          expect(wrapUp(a), isTrue);
+          expect(a.text, 'OK [1]');
+          expect(
+            a.hits.where((h) => h.passage.heading.contains('脱水')),
+            isNotEmpty,
+          );
+          if (tooLong) expect(onCold(a), isEmpty);
+          expect(a.hits.length, lessThanOrEqualTo(6));
+          expect(embedder.asked, 2);
+        }
+      });
+
+      test('searches as before without the line', () async {
+        for (final q in ['屋根の雪下ろしで気をつけることは？', '雪道で車が動かなくなった。どうする？']) {
+          expect(aboutColdPerson([q]), isTrue);
+          final (a, _) = await ask(q);
+          expect(wrapUp(a), isFalse, reason: q);
+          expect(onCold(a), isEmpty, reason: q);
+        }
+      });
+
+      test('adds none when the question mentions heat, unless it is cold', () {
+        final line = all.alerts.where((l) => warmingLines.contains(l.id));
+        bool adds(List<String> q) => addColdPages(q, line.toList());
+        for (final q in [
+          '汗をかいたあと、手が冷たくて震えている',
+          '体が熱いのに手足が冷たい',
+          '夏の合宿で震えが止まらない',
+          'He was in the sun and now he is shivering',
+          "My hands are cold and clammy but it's boiling out here",
+          'Hot and shivering',
+          'She is sweating and shivering',
+          'The heat is awful and he is shivering',
+          '熱があるのに震えている',
+        ]) {
+          expect(adds([q]), isFalse, reason: q);
+          // Also when only the translation says so.
+          expect(adds(['…', q]), isFalse, reason: q);
+        }
+        for (final q in [
+          '震えが止まらない',
+          'She is shivering and confused',
+          // No heat at all.
+          'The heat went off, grandma is shivering',
+          'no heat in the house, mum is shivering',
+          'His sweater is soaked, he is shivering and confused',
+          '熱はないが体が冷たく震えている',
+          '熱海で海から引き上げた人が震えている',
+          '夏美が震えている',
+          // A word for cold of its own.
+          '寒い外にいた父が暑いと言ってぐったりしている',
+          '雪山で友達がぐったり、暑いと言って服を脱ぎ始めた',
+          '川に落ちて震えている。熱いお風呂に入れていい？',
+          'My friend in the snow says he is hot and is taking off his clothes',
+        ]) {
+          expect(adds([q]), isTrue, reason: q);
+          expect(addColdPages([q], const []), isFalse, reason: 'no line');
+        }
+      });
+
+      test('the heat rule decides which pages the AI gets', () async {
+        final (a, _) = await ask('汗だくの服のままで、体が冷えて震えが止まらない');
+        expect(wrapUp(a), isTrue);
+        expect(
+          a.hits.take(2).where((h) => coldPage(h.passage)).length,
+          lessThan(2),
+        );
+      });
+
+      test('searches as before in summer, also with the line', () async {
+        const q = '真夏の部活で倒れた子の手足が冷たい';
+        final (a, _) = await ask(q);
+        expect(wrapUp(a), isTrue);
+        List<int> ids(List<Hit> hits) => [for (final h in hits) h.passage.id];
+        final leading = [for (final l in a.alerts) ?all.passageOf(l)?.id];
+        List<int> found(String query) =>
+            ids(Retriever(all).search(query, leading: leading));
+        expect(ids(a.hits), found(q));
+        expect(found('$q $warmingSearch'), isNot(found(q)));
+      });
     });
 
     test('looks at the translated question too', () async {

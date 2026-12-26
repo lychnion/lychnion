@@ -609,18 +609,25 @@ plus phones that also use the internet when they can.
   used: the bundled file is, and Downloads says so
   (`DownloadStore.bundledPackageSource`); an empty trigger word matches
   nothing; two exceptions, on purpose: a line that tells to cool a person is
-  hidden, and pages on heat illness are left out of the answer, when the
-  question has words for a cold person or place (such as snow or
-  hypothermia) and does not name heat illness (the pages also when a line
-  that tells to warm the person shows, unless the question speaks of summer
-  or the sun), because cooling harms a person with hypothermia; the other way round, a line that tells to keep a
-  person warm is hidden when a line that tells to cool them shows, or when
-  the question names heat illness, very hot weather, a fever, sweat or cooling;
-  pages on hypothermia or frostbite and passages that say to warm a person
-  (not pages with carbon monoxide in the title or heading) are left out of the answer when the
-  question names heat illness, brings up a line that tells to cool, or says it
-  is very hot, unless the question also names hypothermia or frostbite, or has
-  other words for a cold place or falling into water and does not name heat
+  hidden, and pages on heat illness and passages that say to cool a person (not
+  pages on carbon monoxide, bleeding or CPR) are left out of the answer, when
+  the question has words for a cold person or place (such as snow or
+  hypothermia) and does not name heat illness (the pages also when a line that
+  tells to warm the person shows, unless the question speaks of summer or the
+  sun), because cooling harms a person with hypothermia; the AI then also reads
+  pages on hypothermia and frostbite without their sentences that say to
+  exercise or to give food or drink, in common wordings, which harm someone who
+  is limp or unconscious (the source the user opens is whole), and gets up to
+  two pages on hypothermia on top of the passages found when a line that tells
+  to warm the person shows, unless the question mentions heat and has no word
+  for cold; the other way round, a line that tells to keep a person warm is
+  hidden when a line that tells to cool them shows, or when the question names
+  heat illness, very hot weather, a fever, sweat or cooling; pages on
+  hypothermia or frostbite and passages that say to warm a person (not pages
+  with carbon monoxide in the title or heading) are left out of the answer when
+  the question names heat illness, brings up a line that tells to cool, or says
+  it is very hot, unless the question also names hypothermia or frostbite, or
+  has other words for a cold place or falling into water and does not name heat
   illness (the app knows only certain words)
   (`lib/knowledge/cold_person.dart`);
   when a line that tells to warm a person shows and the question names a

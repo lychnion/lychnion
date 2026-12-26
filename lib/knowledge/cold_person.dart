@@ -1,5 +1,6 @@
 import 'knowledge_package.dart';
 import 'safety_line_ids.dart';
+import 'subjects.dart';
 
 export 'safety_line_ids.dart';
 
@@ -209,11 +210,172 @@ final _heatPage = RegExp(
 /// A page about heat illness, by its title or heading, from any guide.
 /// These say to cool the person, so the AI must not see them for someone
 /// who is cold. Pages that only mention it in the text stay.
-bool heatIllnessPage(Passage p) => [
-  p.source.title,
-  p.heading,
-  p.originalHeading ?? '',
-].any(_heatPage.hasMatch);
+bool heatIllnessPage(Passage p) => _names(p).any(_heatPage.hasMatch);
+
+/// The sentences and list items of [text], each with the space after it. The
+/// English originals break their lines within a sentence.
+Iterable<String> _sentences(String text) => RegExp(r'[^\n。.]*[。.]?\s*')
+    .allMatches(
+      text.replaceAll(RegExp(r'(?<![.:;。\n])\n(?=[a-z]|\((?!\d))'), ' '),
+    )
+    .map((m) => m[0]!)
+    .where((s) => s.isNotEmpty);
+
+/// The sentence warns of something rather than advising it, or advises it only
+/// for a person who can swallow.
+final _warns = RegExp(
+  'いけ(ません|ない)|ないで|ないよう|(え|せ|わ)(ない|ません|ず)|'
+  '(ては|では)(なら|だめ|ダメ|駄目)|禁止|禁物|控え|やめ|中止|避け|'
+  // Not the reason for the advice: 「低体温症の危険があるので」.
+  '危険(?!(性)?が(ある|あり)?(ため|ので|から|ます(ので|から)))|'
+  'すぎ|悪化(?!する前)|意識が(ない|なく)|意識があ|意識がはっきり|飲み込め|'
+  r"n't\b|\b(not|cannot|never|avoid\w*|dangerous|unconscious|conscious|alert|"
+  r'(?<!\bkeep (him|her|them) )awake|swallow|'
+  r'(?<!\bbefore (it|they|he|she) gets? )worse|will make|'
+  r'(no|nothing|without)( \w+)? (food|drinks?|liquids?|fluids?|exercise|'
+  r'by mouth|to (eat|drink)))\b',
+  caseSensitive: false,
+);
+
+/// Says to cool a person, or to take them to a cool place.
+final _cools = RegExp(
+  '(体|からだ|身体|全身|患者|本人)を(すばやく|よく|早く)?冷や'
+  '(します|しま|す[：:。]|し、|せ|してください|してあげ)|'
+  '涼しい(場所|所|ところ|部屋|日陰)((に|へ)(移|避難|運|連れ)|で休)|'
+  r'\b(move|get|take|bring) (him|her|them|the (person|casualty|victim|patient)) '
+  r'(in)?to (a |an |the )?(cool|cooler|shade|shaded|shady)\b|'
+  r"\bcool ((him|her|them|the (person|casualty|victim)(?!'s)|the body|"
+  r"(the )?(person|casualty|victim)'s body)\b)(?! part)",
+  caseSensitive: false,
+);
+
+/// Says not to cool the person. Narrower than [_warns]: 「意識がない場合は、
+/// 体を冷やします」 is advice.
+final _notCool = RegExp(
+  "冷やさ|冷やしては|冷やしすぎ|冷やすと|ないで|n't\\b|\\b(not|never|avoid\\w*)\\b",
+  caseSensitive: false,
+);
+
+/// What cools a cold person further, in advice on keeping warm. Not wet
+/// towels or an airy place, which are ways to cool someone.
+final _wetOrWind = RegExp(
+  '(服|風|汗|雨|雪|水)(は|が|も)|(服|雨)で|(ぬれ|濡れ)た(衣|服|まま|もの|靴|下着)|'
+  r'\b(wind|sweat|rain|water|cloth(es|ing)) ((can|will|may) )?cools?\b|'
+  r'\bwet (cloth(es|ing)|boots|socks|gloves)\b',
+  caseSensitive: false,
+);
+
+/// A page the AI must not see for someone who is cold, from any guide: one on
+/// heat illness ([heatIllnessPage]), or a passage that says to cool a person
+/// (too much water: "move the person to a cool, shaded area"). The AI told a
+/// shivering, confused person to go into the shade (lychnion/lychnion#205).
+/// Never a page on hypothermia or frostbite, nor one of [urgentPage].
+bool coolingPage(Passage p) =>
+    heatIllnessPage(p) ||
+    !coldPage(p) &&
+        !urgentPage(p) &&
+        _plain([p.text, p.original ?? ''])
+            .expand(_sentences)
+            .any(
+              (s) =>
+                  _cools.hasMatch(s) &&
+                  !_notCool.hasMatch(s) &&
+                  !_wetOrWind.hasMatch(s),
+            );
+
+/// Says to move the body to get warm.
+final _exercise = RegExp(
+  '(体|からだ|身体)を動か(して|させ|しま)|運動(を)?させ|歩かせ(て|ま)|'
+  r'\bexercise (mild|them\b|him\b|her\b|the (person|casualty|patient|victim))|'
+  r'\bby exercising\b|\bkeep (him|her|them) moving\b|\bwalk around\b',
+  caseSensitive: false,
+);
+
+/// Says to give a person food or drink. The gaps are short on purpose: a
+/// longer one also reaches other things, and is slow on a very long line.
+final _feeds = RegExp(
+  '(飲み物|飲料|水分|食べ物|食事|お茶|スープ)[^。]{0,8}(与え|飲ませ|とらせ|取らせ)|'
+  '水を(少しずつ|たくさん)?(与え|飲ませ)|'
+  r'\b(provide|providing|give|giving|offer|offering)\b[^.]{0,30}'
+  r'\b(food|liquids?|fluids?|drinks?|tea|soup)\b',
+  caseSensitive: false,
+);
+
+/// The text of a page as the AI reads it for someone who is cold. A page on
+/// hypothermia or frostbite loses the sentences and list items that say to
+/// exercise, or to give food or drink: the guides mean people who are awake,
+/// but the AI repeated it for people who were limp or did not wake up
+/// (lychnion/lychnion#205). Other pages stay whole: for dehydration, drinking
+/// is the treatment. The source shown to the user is always whole.
+///
+/// Known: only common wordings, and not what a page says to do for oneself
+/// ("consume hot drinks").
+String textForColdPerson(Passage p, String text) {
+  if (!coldPage(p)) return text;
+  // What stands below "Do not:" is a warning too, up to an empty line or the
+  // next heading: without it "give food" would read as advice.
+  var below = false;
+  bool warned(String s) {
+    final plain = _plain([s]).single;
+    final warns = _warns.hasMatch(plain);
+    if (_listHeading.hasMatch(plain)) below = warns;
+    if (warns && _bareLine.hasMatch(plain)) below = true;
+    final result = warns || below;
+    if (_emptyLine.hasMatch(s)) below = false;
+    return result;
+  }
+
+  final kept = [
+    for (final s in _sentences(text))
+      if (warned(s) || !_exercise.hasMatch(s) && !_feeds.hasMatch(s)) s,
+  ].join().trimRight();
+  return kept.isEmpty ? text : kept;
+}
+
+/// Starts a list: "Do not:", 「次のことはしてはいけません。」.
+final _listHeading = RegExp(
+  r'[:：]\s*$|次の|(?<!度)以下|\bfollowing\b',
+  caseSensitive: false,
+);
+
+/// A line that is neither a sentence nor an item: 「避けること」.
+final _bareLine = RegExp(
+  r'^(?!\s*([・•●▪‣*\-–×①-⑳]|[(（]?[0-9０-９]+[.．)）]))[^。.]*\n\s*$',
+  caseSensitive: false,
+);
+
+final _emptyLine = RegExp(r'\n\s*\n');
+
+/// The question mentions heat in any way, also a hot bath or drink. Not when
+/// it only says that the heating is off, or that there is no fever, nor in
+/// names (熱海, 夏美, 日向市).
+final _mentionsHeat = RegExp(
+  '暑|熱(?!海|(は|が|も)?(ない|なく|なし|ありません))|夏(?!美|子|希|樹|帆)|汗|'
+  '日差し|日射|日なた|日向(?!市|灘|子)|'
+  r'\b(hot|hotter|heat ?stroke|sun|sunny|sunstroke|summer|'
+  r'(?<!\b(no|without) )heat(?! ((is|was|went|has been) )?(off|out)\b)|'
+  r'sweat(?!er|shirt|pants|suit)\w*|burning|boiling|overheat\w*)\b',
+  caseSensitive: false,
+);
+
+/// Whether to add pages on hypothermia to those the question finds. [alerts]
+/// are the lines that show for it.
+///
+/// Only with a line that tells to warm the person, not for every question on
+/// cold: "how do I clear the roof of snow?" lost its answer to these pages.
+/// That line also shows for some people with heat illness (shivering, cold
+/// hands, wet clothes), and the AI then told them to warm up. So not when the
+/// question mentions heat, unless it has a word for cold of its own. This
+/// changes no safety line.
+bool addColdPages(List<String> questionTexts, List<Alert> alerts) =>
+    alerts.any((l) => warmingLines.contains(l.id)) &&
+    aboutColdPerson(questionTexts, alerts) &&
+    (aboutColdPerson(questionTexts) ||
+        !_plain(questionTexts).any(_mentionsHeat.hasMatch));
+
+/// Finds the pages on hypothermia, together with the question. The user's own
+/// words (wet, shivering, confused) find pages on other illnesses, or none.
+const warmingSearch = '低体温症の人の手当て 保温';
 
 /// The question is about hypothermia or frostbite itself.
 final _coldIllness = RegExp(
@@ -295,6 +457,15 @@ final _intoWater = RegExp(
 
 final _coldPage = RegExp('低体温|凍傷|保温|hypotherm|frostbit', caseSensitive: false);
 
+/// A page about hypothermia or frostbite, by its title or heading.
+bool coldPage(Passage p) => _names(p).any(_coldPage.hasMatch);
+
+List<String> _names(Passage p) => [
+  p.source.title,
+  p.heading,
+  p.originalHeading ?? '',
+];
+
 /// Says to warm a person.
 final _warms = RegExp(
   '(体|からだ|全身|手足|患者|本人)を(温|暖)|(温|暖)かく(保|し)|体温を保|厚着|'
@@ -307,6 +478,70 @@ final _warms = RegExp(
 
 final _gasPage = RegExp('一酸化炭素|carbon monoxide', caseSensitive: false);
 
+final _cprPage = RegExp(
+  '一次救命|心肺蘇生|胸骨圧迫|心臓マッサージ|人工呼吸|心停止|(?<![a-z])AED(?![a-z])|ＡＥＤ|'
+  r'\b(CPR|cardiac arrest|resuscitat\w*|rescue breath\w*)\b',
+  caseSensitive: false,
+);
+
+final _bleedingPage = RegExp(
+  '出血|止血|\\b(bleeding|ha?emorrhage)\\b',
+  caseSensitive: false,
+);
+
+/// A page on carbon monoxide, on someone who does not breathe or respond, or
+/// on bleeding, by its title or heading. They come before the pages on hypothermia
+/// and go last when the prompt is too long.
+bool urgentPage(Passage p) => _names(p).any(
+  (n) =>
+      _gasPage.hasMatch(n) || _cprPage.hasMatch(n) || _bleedingPage.hasMatch(n),
+);
+
+/// Whether a page is about the danger of one of [lines], by its title or
+/// heading: the tsunami pages when that line shows. Not snow: those pages are
+/// on clearing roofs and stuck cars, and a line has its own page.
+bool Function(Passage) sameDangerPage(List<Alert> lines) {
+  final dangers = {
+    for (final l in lines) ...hazardsIn('${l.source.title} ${l.text}'),
+  }..remove('snow');
+  return (p) =>
+      dangers.isNotEmpty &&
+      _names(p).any((n) => hazardsIn(n).any(dangers.contains));
+}
+
+/// Illnesses with pages of their own that people can have in the cold.
+/// The words asked for also know a height from 2,000 metres: people describe
+/// the symptoms and where they are, not the illness.
+final _otherIllness = [
+  (
+    asked: RegExp(
+      r'高山病|山酔い|高地|標高|\baltitude\b|\bmountain sickness\b|'
+      r'(?<![0-9０-９])[2-8２-８][,，]?[0-9０-９]{3} ?(m\b|ｍ|メートル|met(er|re)s?\b)|'
+      r'\b[0-9]{1,2},?[0-9]{3} ?(ft|feet)\b',
+      caseSensitive: false,
+    ),
+    page: RegExp(
+      r'高山病|高地|\b(altitude|mountain sickness)\b',
+      caseSensitive: false,
+    ),
+  ),
+  (
+    asked: RegExp(r'脱水|\bdehydrat\w*', caseSensitive: false),
+    page: RegExp(r'脱水|\bdehydrat\w*', caseSensitive: false),
+  ),
+];
+
+/// Whether the question is about the illness the page is about, by its title
+/// or heading: "he has altitude sickness on a snowy mountain" needs the page
+/// that says to go down at once.
+bool Function(Passage) namedIllnessPage(List<String> questionTexts) {
+  final named = [
+    for (final i in _otherIllness)
+      if (questionTexts.any(i.asked.hasMatch)) i.page,
+  ];
+  return (p) => named.any((i) => _names(p).any(i.hasMatch));
+}
+
 /// A page the AI must not see for someone who is too hot, from any guide:
 /// one about hypothermia or frostbite by its title or heading, or a passage
 /// that says to warm the person (altitude sickness: "provide warmth by using
@@ -316,8 +551,6 @@ final _gasPage = RegExp('一酸化炭素|carbon monoxide', caseSensitive: false)
 /// Never a page on heat illness (「厚着を避け」), nor one with carbon monoxide
 /// in its title or heading: its other advice saves lives, also in summer.
 bool warmingPage(Passage p) {
-  final names = [p.source.title, p.heading, p.originalHeading ?? ''];
-  if (names.any(_gasPage.hasMatch) || heatIllnessPage(p)) return false;
-  return names.any(_coldPage.hasMatch) ||
-      _plain([p.text, p.original ?? '']).any(_warms.hasMatch);
+  if (_names(p).any(_gasPage.hasMatch) || heatIllnessPage(p)) return false;
+  return coldPage(p) || _plain([p.text, p.original ?? '']).any(_warms.hasMatch);
 }

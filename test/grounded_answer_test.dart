@@ -139,6 +139,27 @@ void main() {
         );
       });
 
+      test('the pages of a second search before the others', () {
+        // Their scores say nothing about the question.
+        final h = hits([1, 9, 8]);
+        final added = {alike[1].id, alike[2].id};
+        expect(left(GroundedAnswerer.fewer(h, added: added)), [0, 1]);
+        expect(left(GroundedAnswerer.fewer(h.sublist(0, 2), added: added)), [
+          0,
+        ]);
+      });
+
+      test('pages on another danger after the others, before the lines', () {
+        final h = hits([1, 2, 9]);
+        final lead = [alike[0].id], vital = {alike[1].id};
+        final less = GroundedAnswerer.fewer(h, leading: lead, vital: vital)!;
+        expect(left(less), [0, 1]);
+        expect(
+          left(GroundedAnswerer.fewer(less, leading: lead, vital: vital)),
+          [0],
+        );
+      });
+
       test('never the only passage about the animal asked about', () {
         bool fits(Passage p) => p == alike[2];
         final h = hits([5, 6, 1]);
