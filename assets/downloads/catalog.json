@@ -1,6 +1,6 @@
 {
   "format": 2,
-  "base": "https://github.com/lychnion/lychnion-data/releases/download/2026.12.7/",
+  "base": "https://github.com/lychnion/lychnion-data/releases/download/2026.12.8/",
   "refresh": "https://github.com/lychnion/lychnion-data/releases/latest/download/catalog.json",
   "records": [
     {
@@ -119,7 +119,7 @@
       "format": 1,
       "id": "jp.bousai.core",
       "kind": "package",
-      "version": "2026.12.7",
+      "version": "2026.12.8",
       "publisher": "lychnion",
       "title": {
         "ja": "防災（基本）",
@@ -146,13 +146,13 @@
       "files": [
         {
           "name": "jp.bousai.core.sqlite",
-          "size": 1937408,
-          "sha256": "3ade9fd2c42426bc687016b0258a2bbac8651877f43115eebe71b9d17438799c"
+          "size": 1986560,
+          "sha256": "474dc070dec1d0f2d8e827c37f076c53d63906fe2eacabe5adfb464c8a2a8aea"
         }
       ],
-      "signed": "2026-12-26T00:35:49+09:00",
+      "signed": "2026-12-26T12:39:22+09:00",
       "key": "vRIbo4Gi",
-      "signature": "78vyxvO6CufW4dGq2AnYNzaZ7ywlAwHWYs0vyUDTyW8fmtkOkX2RsKbVYiM1w0IK1uyJlKMYhH63CRPHH1SAAw"
+      "signature": "7YFW8g0iqTRJ-NRcSVYTylXb3Djd7KaOTZ7qSaeI9CQruZZTtpziRHxVeEqfqCQ6V3PbDUWelRAfmlLgCFFWDg"
     },
     {
       "format": 1,
@@ -531,7 +531,7 @@
     "8e30dff3ac4c8434c49a7036fa15564bdbb6044e42bf04550bf1a096ad7e6a52": "https://huggingface.co/ggml-org/gemma-4-E2B-it-GGUF/resolve/main/gemma-4-E2B-it-Q4_0.gguf",
     "a555b900214b477d8880e7832e0b8925e139b0159640036b09fe472b6f2097f2": "https://huggingface.co/ggml-org/gemma-4-E4B-it-GGUF/resolve/main/gemma-4-E4B-it-Q4_0.gguf",
     "2188ac1deca4b77dffefd603c2776a9d76d9d74ec01841392982ebb840b09135": "https://huggingface.co/ggml-org/embeddinggemma-2-GGUF/resolve/main/embeddinggemma-2-Q8_0.gguf",
-    "3ade9fd2c42426bc687016b0258a2bbac8651877f43115eebe71b9d17438799c": "https://github.com/lychnion/lychnion-data/releases/download/2026.12.7/jp.bousai.core.sqlite",
+    "474dc070dec1d0f2d8e827c37f076c53d63906fe2eacabe5adfb464c8a2a8aea": "https://github.com/lychnion/lychnion-data/releases/download/2026.12.8/jp.bousai.core.sqlite",
     "9735700f8ffebbfba32edca5ea6ff04891718e13a0346eae705565c324e97d25": "https://github.com/lychnion/lychnion-data/releases/download/2026.11.0/jp.map.nishinomiya.pmtiles",
     "574775487580ef51d16cd710e453db1add18789e5ef5938b99e24eb95d80efbf": "https://github.com/lychnion/lychnion-data/releases/download/2026.11.7/jp.map.nishinomiya.sites.sqlite",
     "94a5f22980f5fbba04facec8f6c169a4c8ab70cfc2cc6263a372130de71a725d": "https://github.com/lychnion/lychnion-data/releases/download/2026.11.1/jp.map.nishinomiya.routes.bin",
@@ -555,13 +555,13 @@
     {
       "format": 1,
       "publisher": "lychnion",
-      "signed": "2026-12-26T00:35:52+09:00",
+      "signed": "2026-12-26T12:39:31+09:00",
       "items": {
         "model.gemma-4-e2b-litertlm": "2026.11.0",
         "model.gemma-4-e2b-q4_0": "2026.11.0",
         "model.gemma-4-e4b-q4_0": "2026.11.0",
         "model.embeddinggemma-2-q8_0": "2026.11.0",
-        "jp.bousai.core": "2026.12.7",
+        "jp.bousai.core": "2026.12.8",
         "jp.map.nishinomiya": "2026.11.3",
         "jp.map.nishinomiya.contours": "2026.11.9",
         "jp.outdoor.hiking": "2026.11.10",
@@ -574,7 +574,7 @@
         "jp.map.tokyo-central.contours": "2026.12.0"
       },
       "signer": "vRIbo4GifCc3Rk6OAsrK7yjiQOAJo2287zQsH9FHMLc",
-      "signature": "KLBvyj_nQXkmA-OOTlPq6j_8VkRx0HR1X84R7jhC2UFq_FQ7HFqACVWJmAP9PkhWbJUUmoEl0k4_KBgFfD9TAw"
+      "signature": "VbJupbzvHz6_jC_jXfNnP3_6O-rITF__RUlJYOWgTLclPyypdIsoQXVb6bcP8CLAyyJtRKOXlnYwCPn6JIvUCQ"
     }
   ]
 }

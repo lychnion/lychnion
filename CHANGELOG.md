@@ -66,6 +66,14 @@ here should be relied on alone in an emergency. Source only; build it as
   does not replace a doctor's diagnosis or treatment. In the snow guide,
   the line on signs of an avalanche no longer shows for words such as
   "signal" or "design".
+- **Three safety lines show for more questions** (data 2026.12.8); no text
+  changed. "Call 119 and get an AED" shows for someone who does not respond
+  or breathe for many more reasons, for example nearly drowned or dug out of
+  snow. "Leave the coast" also shows without the word "earthquake", for
+  example for 「津波が来た」, and "search and dig them out" for more ways to
+  say that someone is under snow. Words cannot tell every case apart: a line
+  can still be missing, show when it is not needed, or stand above one that
+  matters more.
 - **A safety line for hypothermia** (data 2026.12.7): what to do for someone
   who is dangerously cold, from the Ministry of Health, Labour and Welfare,
   also without a network. The line on calling 119 and an AED now also shows
