@@ -4,10 +4,8 @@ import 'dart:typed_data';
 /// decodes it (lychnion/lychnion#115).
 ///
 /// Tiles come from PMTiles files that a publisher the user added can
-/// sign. The decoder (`vector_tile`, then `vector_tile_renderer`) trusts
-/// the tile: a few bytes per feature or value become objects of a hundred
-/// bytes or more, a short geometry makes it read past the end, and a tag
-/// that names a missing key throws. [checkMvt] walks the protobuf once,
+/// sign. The decoder (flutter_map_vector_tiles) has no limits: a few bytes
+/// per feature or value become objects of a hundred bytes or more. [checkMvt] walks the protobuf once,
 /// without building objects, and throws a [FormatException] unless the
 /// tile is well formed, within [MvtLimits], and every feature decodes the
 /// way the renderer reads it.
@@ -232,7 +230,7 @@ void _value(_Pb r, MvtStats s) {
 }
 
 // Geometry commands (https://github.com/mapbox/vector-tile-spec/tree/master/2.1#43-geometry-encoding),
-// checked as vector_tile_renderer's geometry_decoding.dart reads them.
+// checked as flutter_map_vector_tiles' mvt_decoder.dart reads them.
 const _moveTo = 1, _lineTo = 2, _closePath = 7;
 
 int _zigZag(int v) => ((v >> 1) ^ -(v & 1)).toSigned(32);
@@ -249,16 +247,18 @@ class _Cursor {
   }
 }
 
-/// One MoveTo with at least one point, and nothing after it. The renderer
-/// reads each point on its own, not relative to the one before (the spec
-/// says deltas), so that is what is checked.
+/// One MoveTo with at least one point, and nothing after it. Each point is
+/// relative to the one before.
 void _points(List<int> g, _Cursor c) {
   if (g.isEmpty) _bad('a point without coordinates');
   final m = g[0];
   if (m & 7 != _moveTo || m >> 3 < 1) _bad('a point without MoveTo');
   if (g.length != 1 + 2 * (m >> 3)) _bad('point coordinates do not match');
+  var x = 0, y = 0;
   for (var j = 1; j < g.length; j += 2) {
-    c.see(_zigZag(g[j]), _zigZag(g[j + 1]));
+    x += _zigZag(g[j]);
+    y += _zigZag(g[j + 1]);
+    c.see(x, y);
   }
 }
 
@@ -295,7 +295,6 @@ int _ring(List<int> g, int i, String what) {
 }
 
 /// One or more rings, each MoveTo(1) x y LineTo(n ≥ 1) 2n ClosePath(1).
-/// The renderer stops at a ring of zero area: the rest is never read.
 void _polygons(List<int> g, _Cursor c) {
   if (g.isEmpty) _bad('a polygon without rings');
   // The cursor is not reset between rings, as in the renderer.
@@ -309,18 +308,11 @@ void _polygons(List<int> g, _Cursor c) {
     cx += _zigZag(g[start + 1]);
     cy += _zigZag(g[start + 2]);
     c.see(cx, cy);
-    final x0 = cx, y0 = cy;
-    var a = 0;
     for (var j = start + 4; j < end; j += 2) {
-      final x = cx + _zigZag(g[j]);
-      final y = cy + _zigZag(g[j + 1]);
-      a += (cx * y) - (x * cy);
-      cx = x;
-      cy = y;
+      cx += _zigZag(g[j]);
+      cy += _zigZag(g[j + 1]);
       c.see(cx, cy);
     }
-    a += (cx * y0) - (x0 * cy);
-    if (a == 0) return;
     i = end + 1;
   }
 }

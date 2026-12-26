@@ -496,7 +496,7 @@ dimension.
 | Dart `dart:io` | `HttpServer`, `HttpClient`, header parsing | upstream |
 | `bonsoir` | mDNS announce and browse | upstream |
 | `app_links`, `url_launcher` | receiving links, opening source links | upstream |
-| `vector_map_tiles`, `vector_map_tiles_pmtiles`, `flutter_map` | rendering downloaded map files | upstream |
+| `flutter_map_vector_tiles`, `flutter_map` | rendering downloaded map files | upstream |
 | `geolocator` | one position fix on request | upstream |
 | Gemma and EmbeddingGemma model files from Hugging Face | the answer and search models | covered here by the signed record hash |
 

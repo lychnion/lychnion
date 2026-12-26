@@ -12,15 +12,15 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:flutter_map_vector_tiles/flutter_map_vector_tiles.dart'
+    hide PmTilesHeader;
+// The decoder the map uses is not exported.
+// ignore: implementation_imports
+import 'package:flutter_map_vector_tiles/src/mvt/mvt_decoder.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lychnion/map/map_state.dart';
 import 'package:lychnion/map/mvt_check.dart';
 import 'package:lychnion/map/safe_pmtiles.dart';
-import 'package:lychnion/map/tile_cache.dart';
-import 'package:vector_map_tiles/vector_map_tiles.dart';
-import 'package:lychnion/map/offline_theme.dart';
-import 'package:vector_tile_renderer/vector_tile_renderer.dart'
-    show Logger, TileFactory, VectorTileReader;
 
 const fixture = 'test/support/contours-tiny.pmtiles';
 const sitesPath = 'assets/maps/jp.map.nishinomiya.sites.sqlite';
@@ -28,22 +28,7 @@ const sitesPath = 'assets/maps/jp.map.nishinomiya.sites.sqlite';
 final throwsFormat = throwsA(isA<FormatException>());
 
 /// Decodes a tile as the map does, geometry included.
-final _factory = TileFactory(
-  offlineLightTheme(lang: 'en', contours: true),
-  const Logger.noop(),
-);
-void decodeAll(Uint8List b) {
-  final t = _factory.createTileData(VectorTileReader().read(b)).toTile();
-  for (final l in t.layers) {
-    for (final f in l.features) {
-      if (f.hasPoints) {
-        f.points;
-      } else if (f.hasPaths) {
-        f.compoundPath.bounds;
-      }
-    }
-  }
-}
+void decodeAll(Uint8List b) => decodeMvt(b);
 
 late Directory tmp;
 var _n = 0;
@@ -633,12 +618,9 @@ void main() {
     test('a tile made here passes and decodes', () {
       final s = checkMvt(goodTile());
       expect(s.features, 3);
-      final t = _factory
-          .createTileData(VectorTileReader().read(goodTile()))
-          .toTile();
+      final t = decodeMvt(goodTile());
       expect(t.layers.single.features, hasLength(3));
-      expect(t.layers.single.features[2].paths, hasLength(1));
-      decodeAll(goodTile());
+      expect(t.layers.single.features[2].parts, hasLength(1));
       expect(checkMvt(Uint8List(0)).layers, 0, reason: 'empty tile');
     });
 
@@ -837,18 +819,40 @@ void main() {
       expect(() => checkMvt(Uint8List.fromList(b)), throwsFormat);
     });
 
-    test('a polygon ring of zero area ends the polygon', () {
-      // The renderer stops there, so what follows is not read.
+    test('what follows a polygon ring of zero area is checked too', () {
+      // The renderer reads on after it.
       final flat = [cmd(1, 1), 0, 0, cmd(2, 1), zz(5), 0, cmd(7, 1)];
-      checkMvt(
-        Uint8List.fromList(
-          tileOf([
-            layer([
-              feature(3, [...flat, 99]),
-            ]),
+      Uint8List tile(List<int> geometry) => Uint8List.fromList(
+        tileOf([
+          layer([feature(3, geometry)]),
+        ]),
+      );
+      checkMvt(tile(flat));
+      checkMvt(tile([...flat, ...squareGeom]));
+      expect(() => checkMvt(tile([...flat, 99])), throwsFormat);
+      expect(
+        () => checkMvt(
+          tile([
+            ...flat, cmd(1, 1), zz(9 * 4097), 0, //
+            cmd(2, 2), zz(100), 0, 0, zz(100), cmd(7, 1),
           ]),
         ),
+        throwsFormat,
       );
+    });
+
+    test('each point is relative to the one before', () {
+      Uint8List points(int step) => Uint8List.fromList(
+        tileOf([
+          layer([
+            feature(1, [cmd(1, 2), zz(step), 0, zz(step), 0]),
+          ]),
+        ]),
+      );
+      checkMvt(points(4 * 4096));
+      final p = decodeMvt(points(4 * 4096)).layers.single.features.single;
+      expect(p.parts.single[2], 8 * 4096);
+      expect(() => checkMvt(points(5 * 4096)), throwsFormat);
     });
 
     test('counts over the caps are refused', () {
@@ -906,18 +910,17 @@ void main() {
         final p = await SafePmTilesProvider.open(write(file));
         expect(p.minimumZoom, 0);
         expect(p.maximumZoom, 14);
-        expect(await p.provide(TileIdentity(0, 0, 0)), goodTile());
-        await expectLater(
-          p.provide(TileIdentity(1, 0, 0)),
-          throwsA(
-            isA<ProviderException>().having((e) => e.statusCode, 'status', 204),
-          ),
+        expect(
+          await p.load(const TileKey(0, 0, 0)),
+          isA<TileResponseData>().having((r) => r.bytes, 'bytes', goodTile()),
         );
-        await expectLater(
-          p.provide(TileIdentity(1, 1, 1)),
-          throwsA(
-            isA<ProviderException>().having((e) => e.statusCode, 'status', 404),
-          ),
+        expect(
+          await p.load(const TileKey(1, 0, 0)),
+          isA<TileResponseNotFound>(),
+        );
+        expect(
+          await p.load(const TileKey(1, 1, 1)),
+          isA<TileResponseNotFound>(),
         );
       },
     );
@@ -929,25 +932,11 @@ void main() {
         ..truncateSync(200)
         ..closeSync();
       expect(f, isNotNull);
-      await expectLater(
-        p.provide(TileIdentity(1, 0, 0)),
-        throwsA(
-          isA<ProviderException>().having((e) => e.statusCode, 'status', 204),
-        ),
-      );
+      expect(await p.load(const TileKey(1, 0, 0)), isA<TileResponseNotFound>());
     });
   });
 
   group('map state', () {
-    setUp(
-      () =>
-          MapTileCache.rootForTest = () async => Directory('${tmp.path}/cache'),
-    );
-    tearDown(() async {
-      await MapTileCache.idle;
-      MapTileCache.rootForTest = null;
-    });
-
     MapState area(String base) => MapState(
       pmtilesPath: base,
       sitesAsset: 'unused',
@@ -1091,12 +1080,10 @@ void main() {
           final n = 1 << z;
           final x = (135.3417 + 180) / 360 * n;
           for (final (tx, ty) in [(x.floor(), (n * 0.4).floor()), (0, 0)]) {
-            try {
-              final t = await p.provide(TileIdentity(z, tx, ty));
-              decodeAll(t);
+            // Anything else is missing or refused: drawn empty.
+            if (await p.load(TileKey(z, tx, ty)) case TileResponseData t) {
+              decodeAll(t.bytes);
               tiles++;
-            } on ProviderException {
-              // Missing or refused: drawn empty.
             }
           }
         }

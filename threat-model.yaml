@@ -1608,7 +1608,7 @@ dependencies:
   covered_here: false
   violation_disposition: 'OUT-OF-MODEL: dependency-contract'
   provenance: *id016
-- name: vector_map_tiles, vector_map_tiles_pmtiles, flutter_map
+- name: flutter_map_vector_tiles, flutter_map
   relied_on_for: rendering downloaded map files
   relied_on_properties: []
   caller_obligations_acknowledged: []

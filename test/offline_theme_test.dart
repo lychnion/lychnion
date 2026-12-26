@@ -1,41 +1,46 @@
+import 'package:flutter_map_vector_tiles/flutter_map_vector_tiles.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lychnion/map/offline_theme.dart';
-import 'package:vector_tile_renderer/vector_tile_renderer.dart';
 
 void main() {
-  final theme = offlineLightTheme(lang: 'en');
+  Theme read(String lang, {bool contours = false}) =>
+      offlineLightTheme(lang: lang, contours: contours);
+  List<String> ids(bool contours) =>
+      read('ja', contours: contours).layers.map((l) => l.id).toList();
 
-  test('splitLabels puts symbol layers on top and the rest in raster', () {
-    final d = splitLabels(theme, lang: 'en');
-    expect(d.labels.layers, isNotEmpty);
-    expect(d.shapes.layers, isNotEmpty);
-    expect(
-      d.labels.layers.map((l) => l.type),
-      everyElement(ThemeLayerType.symbol),
+  test('the renderer understands every layer of the theme', () {
+    final warnings = <String>[];
+    final theme = offlineLightTheme(
+      lang: 'ja',
+      contours: true,
+      logger: Logger.custom(onWarn: warnings.add),
     );
-    expect(
-      d.shapes.layers.map((l) => l.type),
-      isNot(contains(ThemeLayerType.symbol)),
-    );
-    // Nothing lost, nothing drawn twice.
-    expect(
-      d.shapes.layers.length + d.labels.layers.length,
-      theme.layers.length,
-    );
+    expect(warnings, isEmpty);
+    // The theme's 70 layers and 4 for the contours.
+    expect(theme.layers, hasLength(74));
   });
 
-  test('the labels id names the language, the shapes id does not', () {
-    final en = splitLabels(theme, lang: 'en');
-    final ja = splitLabels(offlineLightTheme(lang: 'ja'), lang: 'ja');
-    expect(en.labels.id, isNot(ja.labels.id));
-    expect(en.shapes.id, ja.shapes.id);
-    expect(en.shapes.id, isNot(en.labels.id));
+  test('the theme id names the language and the contours', () {
+    // Finished tiles are kept in memory by theme id: none may be shared.
+    expect({
+      for (final lang in ['en', 'ja'])
+        for (final contours in [false, true]) read(lang, contours: contours).id,
+    }, hasLength(4));
   });
 
-  List<String> ids(bool contours) => offlineLightTheme(
-    lang: 'ja',
-    contours: contours,
-  ).layers.map((l) => l.id).toList();
+  test('labels are in the wanted language, else in the local name', () {
+    String? label(String lang, Map<String, Object?> names) {
+      final layer = read(lang).layers
+          .whereType<SymbolThemeLayer>()
+          .firstWhere((l) => l.id == 'places_locality');
+      return layer.textField.eval(EvalContext(zoom: 12, properties: names));
+    }
+
+    const names = {'name': '西宮市', 'name:en': 'Nishinomiya'};
+    expect(label('en', names), 'Nishinomiya');
+    expect(label('ja', names), '西宮市');
+    expect(label('en', {'name': '西宮市'}), '西宮市');
+  });
 
   test('without contours the theme has no contour layers', () {
     expect(ids(false).where((id) => id.startsWith('contours')), isEmpty);
@@ -49,27 +54,22 @@ void main() {
     for (final id in ['contours_low', 'contours_minor', 'contours_index']) {
       expect(withC.indexOf(id), lessThan(roads), reason: id);
     }
-    final label = withC.indexOf('contours_label');
-    final firstOtherSymbol = offlineLightTheme(lang: 'ja', contours: true)
-        .layers
-        .indexWhere((l) => l.type.name == 'symbol' && l.id != 'contours_label');
-    expect(label, lessThan(firstOtherSymbol));
+    final firstOtherSymbol = read('ja', contours: true).layers.indexWhere(
+      (l) => l is SymbolThemeLayer && l.id != 'contours_label',
+    );
+    expect(withC.indexOf('contours_label'), lessThan(firstOtherSymbol));
   });
 
-  test('with contours, both ids name it and the lines are shapes', () {
-    final plain = splitLabels(theme, lang: 'en');
-    final withC = splitLabels(
-      offlineLightTheme(lang: 'en', contours: true),
-      lang: 'en',
-      contours: true,
+  test('contour lines are drawn at every zoom from 11', () {
+    final layers = read('ja', contours: true).layers.where(
+      (l) => l.id.startsWith('contours') && l is! SymbolThemeLayer,
     );
-    // Raster images are cached by theme id: on and off must not share.
-    expect(withC.shapes.id, isNot(plain.shapes.id));
-    expect(withC.labels.id, isNot(plain.labels.id));
-    expect(
-      withC.shapes.layers.map((l) => l.id),
-      containsAll(['contours_low', 'contours_minor', 'contours_index']),
-    );
-    expect(withC.labels.layers.map((l) => l.id), contains('contours_label'));
+    for (var z = 11; z <= 18; z++) {
+      expect(
+        layers.where((l) => l.coversZoom(z.toDouble())),
+        isNotEmpty,
+        reason: 'zoom $z',
+      );
+    }
   });
 }

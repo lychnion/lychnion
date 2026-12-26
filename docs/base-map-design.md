@@ -34,8 +34,8 @@ one signed item, for example `jp.map.nishinomiya`:
   tiles, and tsunami inundation drawn as coloured raster tiles
   (`inundation.mbtiles`).
 
-The app draws it with flutter_map 7, vector_map_tiles 8 and
-vector_tile_renderer 5 (`lib/map/offline_theme.dart`).
+The app draws it with flutter_map 8 and flutter_map_vector_tiles 2.12
+(`lib/map/offline_theme.dart`).
 
 This works for one area, but people do not think in administrative
 areas:
@@ -142,8 +142,7 @@ What OpenMapTiles commits us to:
 - **Labels** from `name:ja` and `name:latin`, as Geolonia and OSM Japan
   do.
 - **Moving off Protomaps:** `lib/map/offline_theme.dart` has to be
-  rewritten for OpenMapTiles layers, together with the renderer change
-  below.
+  rewritten for OpenMapTiles layers.
 
 Shortbread is the alternative to watch. Choosing it now would rule out
 Geolonia and OSM Japan tiles as alternatives.
@@ -189,11 +188,12 @@ Other forms exist, but a grid fits terrain best:
 
 **Renderer**
 
-The prototype uses vector_map_tiles 8 (with vector_map_tiles_pmtiles),
-which pins flutter_map 7. Its author now calls vector_map_tiles
-"minimally maintained" and works on mapigrade instead. So the renderer
-has to change anyway. Candidates (from their docs, 2026-11-23, not yet
-tested here):
+Since 2026-12-26 the app uses flutter_map_vector_tiles. It used
+vector_map_tiles 8 (with vector_map_tiles_pmtiles) before, which pinned
+flutter_map 7 and is now discontinued. The app keeps its own PMTiles
+reader and tile checks (`lib/map/safe_pmtiles.dart`,
+`lib/map/mvt_check.dart`). Not tested on a phone yet. The candidates
+(from their docs, 2026-11-23):
 
 | Plugin | How it draws | Platforms | Terrain | Notes |
 | --- | --- | --- | --- | --- |
@@ -217,7 +217,7 @@ map phase and update the table above:
 | [flutter_map](https://github.com/fleaflet/flutter_map) | Active, about 3,000 stars | [Allowed with conditions](https://github.com/fleaflet/flutter_map/blob/master/CONTRIBUTING.md#ai): say that AI was used, a person checks and answers for every claim and line, follow the fix agreed in the issue. Maintainers review by hand, so keep pull requests small. |
 | [flutter_map_vector_tiles](https://github.com/JonasGrunau/flutter-map-vector-tiles) | Active, one maintainer, few stars yet | No contribution policy on AI; its README says it is built with Claude Code, and the repository is set up for coding agents (`AGENTS.md`, `CLAUDE.md`). Ask in an issue before a larger change. |
 | [mapigrade](https://github.com/greensopinion/mapigrade) | Active, pre-1.0 | No written policy. |
-| [vector_map_tiles](https://github.com/greensopinion/flutter-vector-map-tiles) | Minimally maintained | No written policy. |
+| [vector_map_tiles](https://github.com/greensopinion/flutter-vector-map-tiles) | Discontinued (2026-12-26) | No written policy. |
 
 If we contribute: open an issue first, keep each pull request to one
 change, test it on our devices, say that AI helped, and have a person
@@ -328,8 +328,8 @@ PostGIS ────────▶ Martin (tiles on request) ──────
 Each phase works on its own.
 
 1. **Japan online:** OpenMapTiles base map on a CDN, the bundled
-   overview, one or two styles, the move to flutter_map 8 and
-   flutter_map_vector_tiles.
+   overview, one or two styles. (The move to flutter_map 8 and
+   flutter_map_vector_tiles is done.)
 2. **Offline areas:** box selection, cell download, shared cells with
    reference counts, signed manifest, area list with size and date.
 3. **Updates:** background updates of changed cells.
@@ -356,8 +356,8 @@ Risks:
 
 Open questions:
 
-- [ ] Renderer: test flutter_map_vector_tiles on the Pixel 5a with an
-  OpenMapTiles style, Japanese labels and Terrarium hillshade.
+- [ ] Renderer: test flutter_map_vector_tiles on an older Android phone,
+  also with an OpenMapTiles style, Japanese labels and Terrarium hillshade.
 - [ ] Contours: keep pre-built contour tiles, or draw them from the DEM
   on the device? Of the plugins, only the vector_map_tiles 10 beta does
   the latter; flutter_map_vector_tiles documents hillshade only.

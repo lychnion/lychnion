@@ -4,7 +4,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
-import 'package:vector_map_tiles/vector_map_tiles.dart';
+import 'package:flutter_map_vector_tiles/flutter_map_vector_tiles.dart';
 
 import 'mvt_check.dart';
 
@@ -581,13 +581,28 @@ class _Varints {
 /// opened with [SafePmTiles]. A tile that is missing, broken or fails
 /// [checkMvt] is drawn as empty.
 class SafePmTilesProvider extends VectorTileProvider {
-  SafePmTilesProvider._(this.archive);
+  SafePmTilesProvider._(this.archive, this.cacheKey);
 
   final SafePmTiles archive;
 
   /// Opens and checks [path]; throws as [SafePmTiles.open] does.
-  static Future<SafePmTilesProvider> open(String path) async =>
-      SafePmTilesProvider._(await SafePmTiles.open(path));
+  static Future<SafePmTilesProvider> open(String path) async {
+    final stat = await File(path).stat();
+    return SafePmTilesProvider._(
+      await SafePmTiles.open(path),
+      '$path-${stat.size}-${stat.modified.millisecondsSinceEpoch}',
+    );
+  }
+
+  /// Names the file's contents (path, size, date): the map keeps decoded
+  /// tiles in memory under this key, also after its layer is gone, so a
+  /// replaced file needs another one.
+  @override
+  final String cacheKey;
+
+  /// The tiles are in a local file already.
+  @override
+  bool get cacheBytesToDisk => false;
 
   @override
   int get maximumZoom => archive.header.maxZoom;
@@ -599,34 +614,21 @@ class SafePmTilesProvider extends VectorTileProvider {
   int _broken = 0;
 
   @override
-  Future<Uint8List> provide(TileIdentity tile) async {
-    Uint8List? b;
+  Future<TileResponse> load(
+    TileKey tile, {
+    CancellationToken? cancellation,
+  }) async {
     try {
-      b = await archive.tile(tile.z, tile.x, tile.y);
-      if (b != null) checkMvt(b);
+      final b = await archive.tile(tile.z, tile.x, tile.y);
+      if (b == null) return const TileResponseNotFound();
+      checkMvt(b);
+      return TileResponseData(b);
     } on FormatException catch (e) {
       if (_broken++ < 5) debugPrint('map tile: $e');
-      // 204: the map draws an empty tile and does not retry.
-      throw ProviderException(
-        message: 'broken tile $tile',
-        retryable: Retryable.none,
-        statusCode: 204,
-      );
     } on FileSystemException catch (e) {
       if (_broken++ < 5) debugPrint('map tile: $e');
-      throw ProviderException(
-        message: 'unreadable tile $tile',
-        retryable: Retryable.none,
-        statusCode: 204,
-      );
     }
-    if (b == null) {
-      throw ProviderException(
-        message: 'no tile $tile',
-        retryable: Retryable.none,
-        statusCode: 404,
-      );
-    }
-    return b;
+    // Not TileResponseError: the map would try the tile again and again.
+    return const TileResponseNotFound();
   }
 }

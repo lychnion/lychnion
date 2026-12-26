@@ -48,9 +48,11 @@ manifest with its bbox and prefecture codes.
   (per-script `case`) are not drawn by vector_tile_renderer 5, so
   `lib/map/offline_theme.dart` replaces them with a plain name lookup
   (Japanese or English), removes the online sprites, and drops minor-road
-  labels (mostly road numbers). Labels need the vector render mode.
-- **Old library versions.** The PMTiles plugin pins flutter_map 7 and
-  vector_map_tiles 8; the newer betas conflict. Fine for the PoC, to revisit.
+  labels (mostly road numbers).
+- ~~Old library versions~~ Fixed (2026-12-26): flutter_map 8 with
+  flutter_map_vector_tiles; the theme layers are now in
+  `lib/map/protomaps_light.dart`. Frame rates measured before that are for
+  the old renderer.
 - ~~Distance is straight-line.~~ Fixed: walking routes, see below.
 - ~~Not linked with the assistant~~ Done, see below.
 - Data freshness: GSI updates often (Hyogo 2026-10-22, Osaka 2026-10-21 at
