@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/foundation.dart' show ValueNotifier, visibleForTesting;
 
 import '../llm/local_llm.dart';
@@ -365,9 +367,9 @@ class GroundedAnswerer {
         : cold || hot
         ? safe
         : null;
-    Future<List<Hit>> find(String query) async => hybrid != null
+    var found = hybrid != null
         ? await hybrid!.search(
-            query,
+            search,
             limit: topK,
             original: q,
             lang: lang,
@@ -376,22 +378,28 @@ class GroundedAnswerer {
             other: other,
           )
         : retriever.search(
-            query,
+            search,
             limit: topK,
             leading: leading,
             keep: early,
             other: other,
           );
-    var found = await find(search);
     // Only with the line, not for every question on cold: "how do I clear the
     // roof of snow?" lost its answer to the pages on hypothermia.
     if (cold && alerts.any((l) => warmingLines.contains(l.id))) {
-      final gas = found.where((h) => gasPage(h.passage)).firstOrNull;
-      found = await find('$search $warmingSearch');
-      // "She's not waking up, we slept in the car": the cold may not be all.
-      if (gas != null && !found.any((h) => gasPage(h.passage))) {
-        found = [...found.take(topK - 1), gas];
-      }
+      final query = '$search $warmingSearch';
+      bool onCold(Passage p) => keep(p) && coldPage(p);
+      final more = hybrid != null
+          ? await hybrid!.search(query, limit: topK, lang: lang, keep: onCold)
+          : retriever.search(query, limit: topK, keep: onCold);
+      final named = namedIllnessPage(asked);
+      found = withColdPages(
+        found,
+        more,
+        topK,
+        first: (p) =>
+            urgentPage(p) || named(p) || leading.contains(p.id) && !coldPage(p),
+      );
     }
     // A line's page alone is no answer about the animal: a snake bite in a
     // thunderstorm must not be answered from the lightning page.
@@ -410,7 +418,11 @@ class GroundedAnswerer {
       return;
     }
     if (checkRelevance) {
-      answer.judgedRelevant = await _answersQuestion(search, answer.hits);
+      answer.judgedRelevant = await _answersQuestion(
+        search,
+        answer.hits,
+        cold: cold,
+      );
       if (answer.relatedOnly) {
         // Related but not an answer: show the passages, do not generate.
         answer.text = say.noSource;
@@ -427,6 +439,28 @@ class GroundedAnswerer {
       fits: fits,
       cold: cold,
     );
+  }
+
+  /// The [limit] passages for a person to warm: of those [found] for the
+  /// question and those on hypothermia ([more]), both best first.
+  ///
+  /// Those [first] (of the safety lines, on what cannot wait, on an illness
+  /// the question names) lead and leave one place, then up to half the places
+  /// for [more], then the others that were found: the cold may not be the
+  /// main danger (altitude sickness, someone who does not breathe).
+  @visibleForTesting
+  static List<Hit> withColdPages(
+    List<Hit> found,
+    List<Hit> more,
+    int limit, {
+    required bool Function(Passage) first,
+  }) {
+    final lead = found.where((h) => first(h.passage)).take(max(1, limit - 1));
+    final ids = <int>{};
+    return [
+      for (final h in [...lead, ...more.take(limit ~/ 2), ...found, ...more])
+        if (ids.add(h.passage.id)) h,
+    ].take(limit).toList();
   }
 
   /// [hits] without the one the answer needs least, for a prompt that is
@@ -551,7 +585,11 @@ class GroundedAnswerer {
 
   /// Short yes/no call. Always in Japanese: the passages are Japanese and
   /// English questions are already translated for the search.
-  Future<bool> _answersQuestion(String question, List<Hit> hits) async {
+  Future<bool> _answersQuestion(
+    String question,
+    List<Hit> hits, {
+    bool cold = false,
+  }) async {
     await llm.newChat(
       systemInstruction:
           'あなたは、資料が質問に答えているかを判定します。'
@@ -559,7 +597,9 @@ class GroundedAnswerer {
       maxOutputTokens: 8,
     );
     final b =
-        StringBuffer(_prompt(question, hits, 'ja', userRegion: userRegion))
+        StringBuffer(
+            _prompt(question, hits, 'ja', userRegion: userRegion, cold: cold),
+          )
           ..writeln()
           ..writeln(
             'この資料を使って、この質問に答えられますか？'
@@ -637,7 +677,7 @@ class GroundedAnswerer {
         '${label == null ? '' : ' [$label]'}',
       );
       final text = p.textIn(lang);
-      b.writeln(cold ? forColdPerson(text) : text);
+      b.writeln(cold ? textForColdPerson(p, text) : text);
       b.writeln();
     }
     if (foreign) {

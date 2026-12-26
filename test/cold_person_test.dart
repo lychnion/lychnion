@@ -607,6 +607,7 @@ void main() {
       '涼しい場所へ避難させます。',
       'Move the person to a cool, shaded area.',
       'Move them to a shaded place.',
+      'Move the person to a\ncool, shaded area.',
       'Cool the body quickly.',
       "Cool the person's body.",
     ]) {
@@ -618,6 +619,12 @@ void main() {
       'やけどは水で冷やします。',
       '食料は涼しい場所に保管します。',
       'Pale, cool skin.',
+      '体を冷やしてはいけません。',
+      '体を冷やしすぎないようにします。',
+      'ぬれた衣服は体を冷やすので、乾いた服に着替えさせます。',
+      '風は体を冷やします。',
+      'Wet clothing and wind cool the body.',
+      'Do not cool the person. Wrap them in blankets.',
       'Do not let the person cool down.',
       'Move the person to a warm, dry place.',
     ]) {
@@ -626,62 +633,88 @@ void main() {
   });
 
   test('advice to exercise, eat or drink is left out, and nothing else', () {
+    Passage page(String heading) =>
+        Passage(1, Source('s', 't', '', '', '', ''), heading, '');
+    String read(String text, [String heading = '低体温症']) =>
+        textForColdPerson(page(heading), text);
+
     expect(
-      forColdPerson(
-        '・乾かします。\n・食べ物と温かい飲み物を与えます。\n・軽度の低体温症の人には、体を動かしてもらいます。\n・包みます。',
-      ),
+      read('・乾かします。\n・食べ物と温かい飲み物を与えます。\n・軽度の低体温症の人には、体を動かしてもらいます。\n・包みます。'),
       '・乾かします。\n・包みます。',
     );
     expect(
-      forColdPerson('乾いた服に替えます。体を動かして血行をよくします。医療機関へ搬送します。'),
+      read('乾いた服に替えます。体を動かして血行をよくします。医療機関へ搬送します。'),
       '乾いた服に替えます。医療機関へ搬送します。',
     );
     expect(
-      forColdPerson(
-        '• Dry them.\n• Provide food and warm liquids.\n• Exercise mildly hypothermic patients.\n'
-        '• Wrap them.',
+      read(
+        '• Dry them.\n• Provide food and warm\nliquids.\n'
+        '• Exercise mildly hypothermic patients.\n• Wrap them.',
       ),
       '• Dry them.\n• Wrap them.',
     );
     for (final text in [
-      'ヘビにかまれたら、体を動かすと毒が広がります。',
+      '温かいスープを飲ませます。',
+      '歩かせて体を温めます。',
+      'Give hot tea.',
+      'Keep them moving.',
+    ]) {
+      expect(read('包みます。\n$text'), '包みます。', reason: text);
+      // Drinking is the treatment for dehydration.
+      expect(read(text, '脱水症'), text);
+    }
+    for (final text in [
       '足の指を小刻みに動かします。',
       '動かしたり搬送を始めたりする前に、人工呼吸を行います。',
       'If you must wear wet boots, exercise the feet by wiggling the toes.',
-      'Do not start with hard exercise.',
-      // Not to give, or only to someone who can swallow.
-      '水をさらに与えると、低ナトリウム血症が悪化します。',
-      'Providing additional water will make it worse.',
-      '呼びかけへの反応が悪い場合には無理に水を飲ませてはいけません。',
+      // Warnings, or only for someone who can swallow.
+      '体を動かしてはいけません。',
+      '運動させてはいけません。',
+      '意識がない人に水や食べ物を与えることは避けます。',
       '意識があり、飲み込める場合は、飲み物を少しずつ飲ませます。',
-      'Do not give the person water.',
+      'Never exercise them: the heart can stop.',
+      'Avoid giving food or drink to an unconscious person.',
       'Give warm drinks if the person is awake and can swallow.',
-      // For oneself, or kept ready.
-      '暖かい飲み物を補給するなど防寒対策をとりましょう。',
-      '1人1日3リットルの水を備蓄しましょう。',
+      // Not food or drink for a person.
+      'Provide warmth and get them out of the water.',
+      'Give them a blanket and boil water for hot water bottles.',
+      '湯たんぽのお湯をこまめに替え、毛布を与えます。',
+      '傷口から水をよく拭き取らせます。',
     ]) {
-      expect(forColdPerson(text), text);
+      expect(read(text), text);
     }
-    // In the bundled guides, of the pages a cold person can get: on mountain
-    // sickness (41, 42), hypothermia, frostbite and dehydration (87).
+    // Never an empty source.
+    expect(read('食べ物を与えます。'), '食べ物を与えます。');
+
+    // In the bundled guides: hypothermia (70) and frostbite (81).
     final changed = <String>{};
     for (final id in bundledPackages) {
       final guide = KnowledgePackage.open('assets/packages/$id.sqlite');
-      for (final p in guide.passages.where((p) => !coolingPage(p))) {
+      for (final p in guide.passages.where(coldPage)) {
         for (final lang in ['ja', 'en']) {
-          final text = p.textIn(lang), left = forColdPerson(text);
-          if (left != text.trimRight()) {
+          String flat(String t) => t.replaceAll(RegExp(r'\s+'), ' ').trim();
+          final text = p.textIn(lang);
+          if (flat(textForColdPerson(p, text)) != flat(text)) {
             changed.add('$id ${p.id} $lang');
-            expect(left, isNotEmpty);
           }
         }
       }
     }
     expect(changed, {
-      'intl.firstaid.basics 41 ja',
-      for (final p in [42, 70, 81, 87])
+      for (final p in [70, 81])
         for (final lang in ['ja', 'en']) 'intl.firstaid.basics $p $lang',
     });
+  });
+
+  test('a very long line does not take long', () {
+    final cold = Passage(1, Source('s', '低体温症', '', '', '', ''), 'h', '');
+    for (final part in ['水を', '飲み物', 'give ', 'cool the ', '体を', 'a\n']) {
+      final text = part * (50000 ~/ part.length);
+      final watch = Stopwatch()..start();
+      textForColdPerson(cold, text);
+      coolingPage(Passage(1, Source('s', 't', '', '', '', ''), 'h', text));
+      expect(watch.elapsedMilliseconds, lessThan(2000), reason: part);
+    }
   });
 
   test('a page counts by its title and original heading too', () {
@@ -1291,9 +1324,69 @@ void main() {
           '彼女が起きません。車の中で寝ていたのですが、外はマイナス10度で、薄いコートしか着ていませんでした。',
         );
         expect(wrapUp(a), isTrue);
-        expect(a.hits.where((h) => gasPage(h.passage)), isNotEmpty);
+        expect(a.hits.where((h) => urgentPage(h.passage)), isNotEmpty);
         expect(onCold(a), isNotEmpty);
         expect(a.hits.length, lessThanOrEqualTo(4));
+      });
+
+      test('keeps the pages on other dangers', () async {
+        Future<List<String>> headings(String q, [String? ja]) async {
+          final (a, _) = await ask(q, ja);
+          expect(wrapUp(a), isTrue, reason: q);
+          expect(onCold(a), isNotEmpty, reason: q);
+          return [for (final h in a.hits) h.passage.heading];
+        }
+
+        expect((await headings('川から引き上げた人が呼吸をしていない')).join(), contains('胸骨圧迫'));
+        expect(
+          (await headings('雪山で友達が倒れて息をしていない。どうすればいい？')).join(),
+          contains('119番通報'),
+        );
+        expect(
+          (await headings('雪山で高山病になった人の意識がもうろうとしている')).join(),
+          contains('高地'),
+        );
+        final altitude = namedIllnessPage(['He has altitude sickness']);
+        final (a, prompt) = await ask('雪山で高山病になった人の意識がもうろうとしている');
+        expect(altitude(a.hits.first.passage), isTrue);
+        expect(prompt, contains('低い場所へ移動させ'));
+        expect(
+          a.hits.where((h) => namedIllnessPage(['寒い'])(h.passage)),
+          isEmpty,
+        );
+        expect((await headings('津波で濡れて、娘が震えている')).join(), contains('津波'));
+      });
+
+      test('puts what cannot wait first, and leaves a place', () {
+        Hit hit(int id, String heading) => Hit(
+          Passage(id, Source('s', 't', '', '', '', ''), heading, 'x'),
+          1.0 / id,
+        );
+        final cold = [for (var i = 11; i < 15; i++) hit(i, '低体温症')];
+        List<int> ids(
+          List<Hit> found, {
+          int limit = 4,
+          List<int> leading = const [],
+        }) => [
+          for (final h in GroundedAnswerer.withColdPages(
+            found,
+            cold,
+            limit,
+            first: (p) => urgentPage(p) || leading.contains(p.id),
+          ))
+            h.passage.id,
+        ];
+        final others = [for (var i = 1; i < 5; i++) hit(i, '脱水症')];
+        expect(ids(others), [11, 12, 1, 2]);
+        expect(ids(others, leading: [3]), [3, 11, 12, 1]);
+        expect(ids([]), [11, 12, 13, 14]);
+        expect(ids([others.first, cold.first]), [11, 12, 1, 13]);
+        final gas = [for (var i = 1; i < 5; i++) hit(i, '一酸化炭素中毒')];
+        expect(ids(gas), [1, 2, 3, 11]);
+        expect(ids([...others, hit(9, 'AEDの使い方')]), [9, 11, 12, 1]);
+        expect(ids(others, limit: 2), [11, 1]);
+        expect(ids(gas, limit: 1), [1]);
+        expect(ids(others, limit: 1), [1]);
       });
 
       test('searches as before without the line', () async {

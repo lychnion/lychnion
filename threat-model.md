@@ -613,10 +613,10 @@ plus phones that also use the internet when they can.
   left out of the answer, when the question has words for a cold person or place
   (such as snow or hypothermia) and does not name heat illness (the pages also
   when a line that tells to warm the person shows, unless the question speaks of
-  summer or the sun), because cooling harms a person with hypothermia; the AI then
-  also reads the other passages without their sentences that say to exercise or to
-  give food or drink, which harm someone who is limp or unconscious (the source
-  the user opens is whole); the other way round, a line that tells to keep a
+  summer or the sun), because cooling harms a person with hypothermia; the AI
+  then also reads pages on hypothermia and frostbite without their sentences that
+  say to exercise or to give food or drink, in common wordings, which harm someone
+  who is limp or unconscious (the source the user opens is whole); the other way round, a line that tells to keep a
   person warm is hidden when a line that tells to cool them shows, or when
   the question names heat illness, very hot weather, a fever, sweat or cooling;
   pages on hypothermia or frostbite and passages that say to warm a person

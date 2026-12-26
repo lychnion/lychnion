@@ -86,13 +86,15 @@ here should be relied on alone in an emergency. Source only; build it as
   (`guarded_alerts`), which older versions of the app do not read.
 - **Better answers about a person who is cold**
   ([#205](https://github.com/lychnion/lychnion/issues/205)). When the line on
-  hypothermia shows, the app also searches for the pages on hypothermia, which
-  the user's own words often did not find. The AI no longer gets passages that
-  say to cool a person or move them into the shade, whatever the page is
-  about, nor sentences that say to exercise or to give food or drink: it
-  repeated them for people who were limp or did not wake up. So it also does
-  not suggest a warm drink to someone who is awake; the source below the
-  answer still says so.
+  hypothermia shows, the AI also gets up to two pages on hypothermia, which
+  the user's own words often did not find; pages on carbon monoxide, on
+  someone who does not breathe and those of the other lines keep their
+  places. The AI no longer gets passages that say to cool a person or move
+  them into the shade, whatever the page is about, nor most sentences on the
+  pages about hypothermia and frostbite that say to exercise or to give food
+  or drink: it repeated them for people who were limp or did not wake up. So
+  it also rarely suggests a warm drink to someone who is awake; the source
+  below the answer still says so.
 - **Tsunami and avalanche come before "wrap up".** When the line on
   hypothermia shows and the question names a tsunami, the line on leaving the
   coast shows too, above it. For someone buried by an avalanche the line on
