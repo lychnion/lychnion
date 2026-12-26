@@ -1464,7 +1464,8 @@ void main() {
         );
         final altitude = namedIllnessPage(['He has altitude sickness']);
         final (a, prompt) = await ask('雪山で高山病になった人の意識がもうろうとしている');
-        expect(altitude(a.hits.first.passage), isTrue);
+        // After the two pages on someone who does not respond.
+        expect(altitude(a.hits[2].passage), isTrue);
         expect(prompt, contains('低い場所へ移動させ'));
         expect(
           a.hits.where((h) => namedIllnessPage(['寒い'])(h.passage)),
@@ -1584,7 +1585,8 @@ void main() {
           final (a, prompt) = await ask(q, ja);
           expect(wrapUp(a), isTrue, reason: q);
           expect(onCold(a), isNotEmpty, reason: q);
-          expect(a.hits.length, lessThanOrEqualTo(6), reason: q);
+          // Two more where the line on calling 119 shows (「動けない」).
+          expect(a.hits.length, lessThanOrEqualTo(8), reason: q);
           if (ja == null) expect(prompt, contains(has), reason: q);
           // As found without the added ones.
           final asked = [q, ?ja];

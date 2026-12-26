@@ -452,7 +452,7 @@ class GroundedAnswerer {
     }
     // How to help someone who does not respond. Their own words (drowned,
     // collapsed, blue lips) find other pages, or none.
-    final cpr = cprPages(package, asked, alerts);
+    final cpr = cprPages(package, alerts);
     final cprIds = {for (final p in cpr) p.id};
     if (cpr.isNotEmpty) {
       final own = {for (final h in found) h.passage.id: h};
@@ -461,11 +461,10 @@ class GroundedAnswerer {
         for (final h in found)
           if (!cprIds.contains(h.passage.id)) h,
       ];
-      vital = {...vital, for (final p in cpr.take(2)) p.id};
+      vital = {...vital, ...cprIds};
+      // Someone cold who does not respond needs both: one page on warming
+      // stays longer than those on neither.
       needed = {
-        for (final p in cpr.skip(2)) p.id,
-        // Someone cold who does not respond needs both: one page on warming
-        // stays longer than those on neither.
         if (addColdPages(asked, alerts))
           for (final h in found.where((h) => coldPage(h.passage)).take(1))
             h.passage.id,

@@ -28,8 +28,8 @@ final _out = RegExp(
 );
 
 /// Sounds as if someone is awake now. It may be about someone else ("I am on
-/// the phone", "the kids are crying"), so it only makes the question
-/// [CprNeed.unclear].
+/// the phone", "the kids are crying"), so it only leads to
+/// an answer for both cases.
 final _awake = RegExp(
   '意識(が|は|も)?(ある|あり(?!ません)|有|はっきり|しっかり|もど(った|って|り)|戻(った|って|り)|清明)|'
   '目(が|を|も)?(覚め|さめ|覚まし|さまし|開け|あけ|あい|開い)(た|て(?!な|い?な|くれな))|'
@@ -81,21 +81,6 @@ final _thing = RegExp(
   '(が|は|も)?(急に|突然|全部)?倒れ|倒れた(サーバー?|木(?![一-龥])|棚|自転車|テント)|夢(?!中)',
 );
 
-/// Someone who cannot move away, or fears to faint.
-final _cannotMove = RegExp(
-  '動け(ない|ません|なく|ん)|気を失いそう|'
-  r"\b(can't|cant|cannot|can not|unable to) (move|walk|get up)\b|"
-  r'\b(will|might|may|gonna|going to|about to) (go unconscious|pass out|faint|'
-  r'black out)\b',
-  caseSensitive: false,
-);
-
-/// Confused, but there is an answer: other pages matter more (altitude).
-final _confused = RegExp(
-  r'もうろう|朦朧|\b(confused|drowsy|delirious)\b',
-  caseSensitive: false,
-);
-
 /// A machine that does not move, which [_out] would take for a person.
 final _machine = RegExp(
   '(発電機|エンジン|車|スマホ|テレビ|パソコン|機械|ストーブ|エアコン)(が|は|も)?(急に|全然|まったく)?'
@@ -105,10 +90,7 @@ final _machine = RegExp(
   caseSensitive: false,
 );
 
-final _onlyNotMoving = RegExp(r'動か|\bmov(e|ing)\b', caseSensitive: false);
-
-/// An animal that does not breathe or move. The pages are for people. Not a
-/// horse or cow: people get hurt by those.
+/// Not a horse or cow: people get hurt by those.
 final _pet = RegExp(
   '(犬|猫|ねこ|ネコ|いぬ|ハムスター|うさぎ|ウサギ|インコ|小鳥)(が|は|も)?(急に|突然)?'
   '(息|呼吸|動か|ぐったり|倒れ|反応|起き|溺|おぼれ|意識)|'
@@ -136,57 +118,21 @@ final _pronoun = RegExp(
   caseSensitive: false,
 );
 
-final _unborn = RegExp(
-  r'お腹の(赤ちゃん|子)|胎動|\b(unborn|in my (belly|womb))\b',
-  caseSensitive: false,
-);
-
-/// Whether the AI should read how to check the breathing and do chest
-/// compressions ([cprNeed]).
-enum CprNeed {
-  yes,
-  no,
-
-  /// The words do not say for sure that the person does not respond now.
-  unclear,
-}
-
-/// Whether someone needs the pages on CPR. [questionTexts] is the question as
-/// typed and, if there is one, its translation, [alerts] are the lines that
-/// show.
+/// Whether a question ([questionTexts]: as typed and, if there is one, its
+/// translation) says that someone does not respond now, and nothing in it
+/// sounds awake.
 ///
-/// Only with the line on 119 and an AED, which itself always stays.
-///
-/// Words that sound awake never take the pages away. Three versions of a rule
-/// that did lost real emergencies: 「電話してる」 (I am on the phone) has
-/// 「話してる」 (is talking) in it, "the kids are crying" is not about dad. Nor
-/// can the model tell: asked whether the person is awake, Gemma 4 E2B took 13
-/// of 35 emergencies for awake. So a question is unclear unless it says that
-/// someone does not respond now, and nothing in it sounds awake.
-///
-/// No pages only when no person who may not respond is meant: a dog, a
-/// machine, a fallen tree, an unborn baby, "I can't move my leg", or someone
-/// who is confused but has not fallen.
-CprNeed cprNeed(List<String> questionTexts, List<Alert> alerts) {
-  if (!alerts.any((l) => l.id == noResponseLine)) return CprNeed.no;
+/// This only decides whether the answer should speak of both cases. It must
+/// never decide which pages the AI reads: five versions of a rule that did
+/// lost real emergencies, or gave a child the page for adults. 「電話してる」
+/// (I am on the phone) has 「話してる」 (is talking) in it, "the kids are
+/// crying" is not about dad, 「大丈夫」 has 「夫」 (husband) in it.
+bool surelyNotResponding(List<String> questionTexts) {
   final texts = _plain(questionTexts);
   bool any(RegExp r) => texts.any(r.hasMatch);
-  final out = any(_out), down = any(_down), person = any(_person);
-  final onlyStill = !_outBesides(texts, _onlyNotMoving);
-  if (any(_unborn) && onlyStill && !down) return CprNeed.no;
-  if (any(_confused) && !out && !down) return CprNeed.no;
-  if (!person && !any(_pronoun)) {
-    if (any(_pet)) return CprNeed.no;
-    if (any(_machine) && onlyStill && !down) return CprNeed.no;
-    if (any(_thing) && !out) return CprNeed.no;
-    if (any(_cannotMove) && !out && !down) return CprNeed.no;
-  }
-  final sure =
-      texts.any((t) => _out.allMatches(t).any((m) => !_past(t, m))) &&
+  return texts.any((t) => _out.allMatches(t).any((m) => !_past(t, m))) &&
       !texts.any(_soundsAwake) &&
-      (person || !any(_pet)) &&
-      (!any(_choking) || down || _outBesides(texts, _onlyNoBreath));
-  return sure ? CprNeed.yes : CprNeed.unclear;
+      (!any(_choking) || any(_down) || _outBesides(texts, _onlyNoBreath));
 }
 
 /// A question is short; the length only keeps a pasted text from taking long.
@@ -262,116 +208,40 @@ bool _past(String text, RegExpMatch out) {
       _earlier.hasMatch('$before ${after.split(_clauseEnd).first}');
 }
 
-/// A child: the page for children says how deep for a small chest.
-///
-/// Not "my son's teacher", 「息子の野球の試合で」, "oh boy".
-const _childWords =
-    '赤ちゃん|赤ん坊|あかちゃん|赤子|ベビー|乳児|幼児|小児|新生児|男児|女児|坊や|子ども(?!会)|子供(?!会)|こども(?!会)|'
-    'お子さん|ちび|チビ|息子|娘|次男|長男|三男|次女|長女|三女|末っ子|孫|姪|甥|小学生|園児|児童|未就学児|'
-    '(?<![一-龥])子(?![一-龥ど])';
-const _childWordsEn =
-    r"(bab(y|ies)|infant|newborn|toddler|preschooler|kindergart[a-z]+|child|kid|kiddo|son|daughter|"
-    r'grandson|granddaughter|grandchild|niece|nephew|(?<!oh )boy|girl|little one)';
-final _child = RegExp(
-  '($_childWords)(?!の(?!息|呼吸|意識|反応|様子|脈|心臓|口))|'
-  '(?<![0-9０-９一二三四五六七八九十])(1[0-2]|[0-9]|１[０-２]|[０-９]|十[一二]?|[一二三四五六七八九]) ?(歳|才|さい)(?!前)|'
-  '生後|[0-9０-９一二三四五六七八九十]{1,3} ?(か月|ヶ月|カ月|ヵ月)の|'
-  '\\b$_childWordsEn(ren|s)?\\b(?!\'s)|'
-  r"\baged? (1[0-2]|[0-9])\b|"
-  r"\b(he|she|who)('s| is|s) (only |just )?(1[0-2]|[0-9]|two|three|four|five|six|seven)(?=$|[.,!?]| and\b| years?\b)|"
-  r'\b([0-9]{1,2}|one|two|three|four|five|six|seven|eight|nine|ten)[ -]?(month|week|day)s?[ -]old\b|'
-  r'(?<![0-9])\b(1[0-2]|[0-9]|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)'
-  r'[ -]?(y(ea)?rs?[ -]?old|y ?/? ?o)\b',
-  caseSensitive: false,
-);
-
-const _adultWords =
-    '父|母(?!乳)|夫|妻|主人|旦那|祖父|祖母|じいちゃん|じいさん|ばあちゃん|ばあさん|おじさん|おばさん|'
-    'おっさん|おっちゃん|上司|課長|部長|社長|会長|先生|同僚|コーチ|運転手|男性|女性|老人|お年寄り|高齢者|大人|パパ|ママ';
-const _adultWordsEn =
-    r'(dad|daddy|father|mom|mum|mother|husband|wife|grandma|grandpa|granddad|grandad|grandmother|'
-    r'grandfather|nan|uncle|aunt|boss|man|woman|landlord|colleague|coworker|coach|teacher|driver)';
-const _adultAge =
-    '(1[89]|[2-9][0-9]|１[８９]|[２-９][０-９]|[二三四五六七八九]十[一-九]?) ?(歳|才)';
-const _adultAgeEn = r'(1[89]|[2-9][0-9])[ -]?(y(ea)?rs?[ -]?old|y ?/? ?o)';
-
-/// Any grown-up, also one who only stands there.
-final _adult = RegExp(
-  '$_adultWords|$_adultAge|\\b($_adultWordsEn|$_adultAgeEn)\\b',
-  caseSensitive: false,
-);
-
-/// A grown-up who is said not to respond, right before [_out]: 「父が息」,
-/// "my 80 year old dad is not".
-final _adultSubject = RegExp(
-  '($_adultWords)(さん)?(が|は|も|の)?[ 、　]?(急に|突然|もう|今|全然)?'
-  '((倒れて|溺れて|おぼれて)[ 、　]?(呼んでも|声をかけても|揺すっても|ゆすっても)?)?\$|'
-  r"(^|[.,!?;:\n]|\b(and|but|says|help))\s*((my|our|the|an?|this|some)\s+)?"
-  '($_adultAgeEn\\s+|(old|elderly|older)\\s+)*$_adultWordsEn'
-  r"\s+((is|has|was|just|suddenly|now|completely|totally|collapsed|fell|and)\s+)*$",
-  caseSensitive: false,
-);
-
-/// Whether the person who does not respond is a child (true) or a grown-up
-/// (false), so that the AI may read how to do the compressions. Null unless
-/// that is clear: 5 cm deep is wrong for a baby. The page on the breathing
-/// says to start compressions in any case.
-bool? _isChild(String text) {
-  final out = _out.allMatches(text).where((m) => !_past(text, m));
-  if (out.any((m) => _adultSubject.hasMatch(text.substring(0, m.start)))) {
-    return false;
-  }
-  return _child.hasMatch(text) && !_adult.hasMatch(text) ? true : null;
-}
-
 final _breathing = RegExp('呼吸の確認');
-final _adultPage = RegExp('胸骨圧迫.*やり方');
-final _childPage = RegExp('(子ども|小児).*胸骨圧迫');
 
-/// The pages for someone who does not respond, from the source that the 119
-/// line in [alerts] comes from: to call 119, to check the breathing, and,
-/// when [cprNeed] is sure and it is clear whether an adult or a child is
-/// meant, how to do chest compressions.
+/// The pages the AI reads whenever the line on 119 and an AED shows, from the
+/// source that line in [alerts] comes from: to call 119, and to check the
+/// breathing, which says when to start chest compressions.
 ///
-/// With another safety line an adult gets only the first two, the second of
-/// which says to start compressions: digging out, fresh air or keeping warm
-/// must not be lost in an answer of three sentences.
-List<Passage> cprPages(
-  KnowledgePackage package,
-  List<String> questionTexts,
-  List<Alert> alerts,
-) {
-  final need = cprNeed(questionTexts, alerts);
-  if (need == CprNeed.no) return const [];
+/// No page on how to do them: 5 cm deep is wrong for a baby, and a question
+/// does not always say who it is about.
+List<Passage> cprPages(KnowledgePackage package, List<Alert> alerts) {
   final line = alerts.where((l) => l.id == noResponseLine).firstOrNull;
   final own = line == null ? null : package.passageOf(line);
   if (own == null) return const [];
-  final source = package.passages.where((p) => identical(p.source, own.source));
-  Passage? page(RegExp heading) =>
-      source.where((p) => heading.hasMatch(p.heading)).firstOrNull;
-  // The question and its translation must not disagree.
-  final kinds = _plain(questionTexts).map(_isChild).nonNulls.toSet();
-  final child = kinds.length == 1 ? kinds.single : null;
   return [
     own,
-    ?page(_breathing),
-    if (need == CprNeed.yes && child == true) ?page(_childPage),
-    if (need == CprNeed.yes && child == false && alerts.length == 1)
-      ?page(_adultPage),
+    ...package.passages
+        .where(
+          (p) =>
+              identical(p.source, own.source) && _breathing.hasMatch(p.heading),
+        )
+        .take(1),
   ];
 }
 
-/// Whether the answer should speak of both cases, awake or not
-/// ([CprNeed.unclear]). Not for a general question (「AEDの使い方」), nor with
-/// another safety line: two sentences on this would leave none for digging
-/// out, fresh air or warmth.
-bool speakOfBothCases(List<String> questionTexts, List<Alert> alerts) =>
-    alerts.length == 1 &&
-    cprNeed(questionTexts, alerts) == CprNeed.unclear &&
-    _plain(questionTexts).any(
-      (t) =>
-          _out.hasMatch(t) ||
-          _down.hasMatch(t) ||
-          _awake.hasMatch(t) ||
-          _choking.hasMatch(t),
-    );
+/// Whether the answer should speak of both cases, awake or not: when a
+/// question is about someone and not [surelyNotResponding]. Not for a general
+/// question (「AEDの使い方」), an animal or a fallen tree, nor with another
+/// safety line: two sentences on this would leave none for digging out, fresh
+/// air or warmth.
+bool speakOfBothCases(List<String> questionTexts, List<Alert> alerts) {
+  if (alerts.length != 1 || alerts.single.id != noResponseLine) return false;
+  final texts = _plain(questionTexts);
+  bool any(RegExp r) => texts.any(r.hasMatch);
+  final someone = any(_person) || any(_pronoun);
+  return !surelyNotResponding(questionTexts) &&
+      (someone || !any(_pet) && !any(_machine) && !any(_thing)) &&
+      (any(_out) || any(_down) || any(_awake) || any(_choking));
+}
