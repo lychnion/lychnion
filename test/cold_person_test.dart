@@ -886,6 +886,8 @@ void main() {
       // Named only in the translation.
       ('The big wave is coming, he is cold', '津波が来ます。彼は寒いです', [tsunami, warm]),
       ('津波のあと、反応がない、体が冷たい', null, [tsunami, help.id, warm]),
+      // The new rule is only for the line that tells to warm.
+      ('津波のあと家に戻っていい？', null, <String>[]),
       // Since 2026.12.8 the guide shows them for more words.
       ('津波警報が出た。どうすればいい？', null, [tsunami]),
       ('津波が来た', null, [tsunami]),
