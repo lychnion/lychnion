@@ -71,9 +71,16 @@ final _maybeCold = RegExp(
 final _hotAround = RegExp(
   '炎天下|猛暑|真夏|夏の|夏に|暑さ(で|対策|と|や|、|に|への)|暑い日|暑い中|日なた|日向|直射日光|'
   r'\b(hot (day|weather|sun|summer)|(in|from|by|of) (the|this) (heat|sun)|'
-  r'heat ?wave|summer)\b',
+  r'heat ?wave|summer)\b|'
+  '$_boiling',
   caseSensitive: false,
 );
+
+/// "It's boiling out here", not "the kettle is boiling" nor "it's boiling hot
+/// tea". Not "was" or "today": the person may be cold by now.
+const _boiling =
+    r"\bit('?s| is) (so |really |absolutely )?boiling (hot )?"
+    r'(out|outside|in here)\b(?! (on|of|over)\b)';
 
 /// The question names heat illness itself: the cooling line stays and the
 /// warming line goes, whatever else is said ("heat stroke or
@@ -408,6 +415,12 @@ bool aboutHotPerson(List<String> questionTexts, List<Alert> lines) =>
 /// Known: someone who is cold on a hot day counts as hot: soaked by rain,
 /// after a long swim, in the night after, in a cold store or in a room heated
 /// to 35 °C.
+///
+/// Also with heat in another place (「下界は猛暑だったのに」, someone soaked on
+/// Mt. Fuji). Accepted: a rule for heat "only below the mountain" took the line
+/// on heat stroke from many people who may have it, as it cannot know every way
+/// to say that it is hot up here too, or that they came from below
+/// (lychnion/lychnion#213, questions in test/support/heat_cold_questions.dart).
 bool saysHot(List<String> questionTexts) {
   final texts = [
     for (final t in _plain(questionTexts))
@@ -429,7 +442,8 @@ final _hotDay = RegExp(
   '炎天下|猛暑|暑さ(で|対策|と|や(?!寒)|、|に|への)|暑い日|暑い中|'
   r'\b(hot (day|weather|sun)|heat ?wave|'
   r'(in|from) (the|this) heat(?! (of|from|lamp|pack|pad|vent|blanket)\b)|'
-  r'burning up(?! (the|our|all|wood|logs|furniture|fuel)\b))\b',
+  r'burning up(?! (the|our|all|wood|logs|furniture|fuel)\b))\b|'
+  '$_boiling',
   caseSensitive: false,
 );
 
