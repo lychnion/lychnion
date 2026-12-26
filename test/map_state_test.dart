@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lychnion/map/map_state.dart';
-import 'package:lychnion/map/tile_cache.dart';
+import 'package:lychnion/map/safe_pmtiles.dart';
 
 // test/support/contours-tiny.pmtiles: a few tiles of contour lines around
 // Nishinomiya city hall (z4–11), cut from the lychnion-data build.
@@ -18,16 +18,12 @@ void main() {
 
   setUp(() {
     tmp = Directory.systemTemp.createTempSync('map_state_test');
-    // The tile cache cleanup goes to this test's folder.
-    MapTileCache.rootForTest = () async => Directory('${tmp.path}/cache');
     base = '${tmp.path}/area.pmtiles';
     contours = '${tmp.path}/area.contours.pmtiles';
     File(fixture).copySync(base);
   });
 
-  tearDown(() async {
-    await MapTileCache.idle;
-    MapTileCache.rootForTest = null;
+  tearDown(() {
     tmp.deleteSync(recursive: true);
   });
 
@@ -105,29 +101,29 @@ void main() {
     await s.load();
     expectMapLoaded(s);
     expect(s.contourTiles, isNull);
-    expect(s.contoursId, isNull);
   });
 
-  test(
-    'a state dropped while opening the contours leaves the caches alone',
-    () async {
-      File(fixture).copySync(contours);
-      // The cache of the map a newer state shows.
-      final newer = await MapTileCache.folder('newer-map', 'shapes');
-      await File('${newer.path}/0_0_0.png').create(recursive: true);
-      final s = area();
-      final loading = s.load();
-      // Dropped once the base map is open, while the contours file opens.
-      while (s.tiles == null && s.error == null) {
-        await Future<void>.delayed(Duration.zero);
-      }
-      expect(s.error, isNull);
-      s.dispose();
-      await loading;
-      await MapTileCache.idle;
-      expect(s.tilesId, isNull);
-      expect(s.contourTiles, isNull);
-      expect(newer.existsSync(), isTrue);
-    },
-  );
+  test('a state dropped while opening the contours never gets them', () async {
+    File(fixture).copySync(contours);
+    final s = area();
+    final loading = s.load();
+    // Dropped once the base map is open, while the contours file opens.
+    while (s.tiles == null && s.error == null) {
+      await Future<void>.delayed(Duration.zero);
+    }
+    expect(s.error, isNull);
+    s.dispose();
+    await loading;
+    expect(s.contourTiles, isNull);
+  });
+
+  test('a replaced map file gets another cache key', () async {
+    final before = await SafePmTilesProvider.open(base);
+    expect((await SafePmTilesProvider.open(base)).cacheKey, before.cacheKey);
+    File(base).setLastModifiedSync(DateTime(2026));
+    expect(
+      (await SafePmTilesProvider.open(base)).cacheKey,
+      isNot(before.cacheKey),
+    );
+  });
 }

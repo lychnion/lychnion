@@ -1,23 +1,24 @@
+import 'dart:math';
 import 'dart:typed_data';
 
 /// Checking a map tile (Mapbox Vector Tile, protobuf) before the map
 /// decodes it (lychnion/lychnion#115).
 ///
 /// Tiles come from PMTiles files that a publisher the user added can
-/// sign. The decoder (`vector_tile`, then `vector_tile_renderer`) trusts
-/// the tile: a few bytes per feature or value become objects of a hundred
-/// bytes or more, a short geometry makes it read past the end, and a tag
-/// that names a missing key throws. [checkMvt] walks the protobuf once,
+/// sign. The decoder (flutter_map_vector_tiles) has no limits: a few bytes
+/// per feature or value become objects of a hundred bytes or more. [checkMvt] walks the protobuf once,
 /// without building objects, and throws a [FormatException] unless the
 /// tile is well formed, within [MvtLimits], and every feature decodes the
 /// way the renderer reads it.
 abstract final class MvtLimits {
   // Measured on the real files of release 2026.12.0 (central Tokyo, the
-  // densest area, 257 tiles, and its contours, 215 tiles): see
+  // densest area, 257 tiles, and its contours, 215 tiles) and on
+  // Nishinomiya (917 tiles, and its contours, 847 tiles): see
   // test/pmtiles_hardening_test.dart. The count caps are 4 to 6 times
   // those numbers, so that a screen of crafted tiles (about 20, several
   // decoded at once) stays within a phone's memory: at the caps one tile
-  // takes about 50 MB to decode.
+  // takes about 50 MB to decode. [maxPoints] and [maxLength] limit what
+  // drawing it costs.
 
   /// Layers in one tile (real: at most 8).
   static const maxLayers = 64;
@@ -25,7 +26,7 @@ abstract final class MvtLimits {
   /// Features in one tile, all layers together (real: at most 10,762).
   static const maxFeatures = 50000;
 
-  /// Geometry integers in one tile (real: at most 243,616).
+  /// Geometry integers in one tile (real: at most 254,756).
   static const maxGeometryInts = 1 << 20;
 
   /// Tag integers (key and value indexes) in one tile (real: at most
@@ -48,6 +49,35 @@ abstract final class MvtLimits {
   /// Coordinates may lie outside the tile (a buffer), at most this many
   /// extents from it (real: at most 0.5).
   static const maxOutside = 8;
+
+  /// Points in one tile (real: at most 6,559). Each can become a label,
+  /// placed on the UI thread.
+  static const maxPoints = 30000;
+
+  /// Length of all lines and polygon outlines in one tile, in extents
+  /// (real: at most 386). A dashed line is cut into its dashes on the UI
+  /// thread, by its length on the screen: without this cap, 5,000 long
+  /// segments (20 kB) took 7 s and 2 GB to draw. Tiles that are shown
+  /// enlarged may hold less, see [lengthAt]. This limits the work on the UI
+  /// thread; turning the lines into an image can still take seconds.
+  static const maxLength = 800.0;
+
+  /// The closest zoom of the map.
+  static const mapMaxZoom = 18;
+
+  /// The most length for a tile at zoom [z] of a file that ends at
+  /// [fileMaxZoom]. The map enlarges the tiles of the file's last zoom up
+  /// to [mapMaxZoom]: a file that ends at 13 or later gets [maxLength]
+  /// there, one that ends earlier half as much per zoom. So maps that end
+  /// at 12 or below are not supported: real tiles there can be refused.
+  ///
+  /// Not covered: right after a jump to a closer zoom the map draws a tile
+  /// it already has, enlarged, until the right one is read. Real tiles hold
+  /// as much line at zoom 10 as at 15, so a cap cannot tell them apart; a
+  /// crafted file can make the map stall for that moment.
+  static double lengthAt(int z, int fileMaxZoom) => z < fileMaxZoom
+      ? maxLength
+      : min(maxLength, maxLength * pow(2.0, z - 13));
 }
 
 /// What a checked tile holds; the tests use it to measure real tiles.
@@ -63,11 +93,18 @@ class MvtStats {
 
   /// How far the farthest coordinate is outside the tile, in extents.
   double outside = 0;
+
+  /// Points of all point features together.
+  int points = 0;
+
+  /// Length of all lines and polygon rings together, in extents.
+  double length = 0;
 }
 
 /// Checks the tile [b] as described in [MvtLimits]; throws a
 /// [FormatException] if it is not a tile the map can draw safely.
-MvtStats checkMvt(Uint8List b) {
+/// [maxLength]: see [MvtLimits.lengthAt].
+MvtStats checkMvt(Uint8List b, {double maxLength = MvtLimits.maxLength}) {
   final s = MvtStats();
   final r = _Pb(b, 0, b.length);
   while (!r.atEnd) {
@@ -75,6 +112,7 @@ MvtStats checkMvt(Uint8List b) {
     if (field != 3 || wire != 2) _bad('unexpected field $field in the tile');
     if (++s.layers > MvtLimits.maxLayers) _bad('too many layers');
     _layer(r.sub(), s);
+    if (s.length > maxLength) _bad('lines too long');
   }
   return s;
 }
@@ -89,7 +127,7 @@ void _layer(_Pb r, MvtStats s) {
   var maxKey = -1, maxValue = -1;
   // The coordinates farthest from the tile, checked against the extent at
   // the end.
-  var lo = 0, hi = 0;
+  final c = _Cursor();
   while (!r.atEnd) {
     final (field, wire) = r.key();
     switch ((field, wire)) {
@@ -104,11 +142,9 @@ void _layer(_Pb r, MvtStats s) {
         _string(r, s);
       case (2, 2):
         if (++s.features > MvtLimits.maxFeatures) _bad('too many features');
-        final (k, v, l, h) = _feature(r.sub(), s);
+        final (k, v) = _feature(r.sub(), s, c);
         if (k > maxKey) maxKey = k;
         if (v > maxValue) maxValue = v;
-        if (l < lo) lo = l;
-        if (h > hi) hi = h;
       case (3, 2):
         keys++;
         if (++s.keysAndValues > MvtLimits.maxKeysAndValues) {
@@ -131,9 +167,10 @@ void _layer(_Pb r, MvtStats s) {
   if (extent < 1 || extent > MvtLimits.maxExtent) _bad('extent $extent');
   if (extent > s.maxExtent) s.maxExtent = extent;
   if (maxKey >= keys || maxValue >= values) _bad('a tag names a missing key');
-  final outside = (-lo > hi - extent ? -lo : hi - extent) / extent;
+  final outside = max(-c.lo, c.hi - extent) / extent;
   if (outside > MvtLimits.maxOutside) _bad('coordinates far outside the tile');
   if (outside > s.outside) s.outside = outside;
+  s.length += c.length / extent;
 }
 
 void _string(_Pb r, MvtStats s) {
@@ -166,9 +203,9 @@ void _value(_Pb r, MvtStats s) {
   if (!has) _bad('an empty value');
 }
 
-/// Checks a feature; returns its largest key and value indexes (-1: none)
-/// and its smallest and largest coordinates.
-(int, int, int, int) _feature(_Pb r, MvtStats s) {
+/// Checks a feature, its coordinates with [c]; returns its largest key and
+/// value indexes (-1: none).
+(int, int) _feature(_Pb r, MvtStats s, _Cursor c) {
   var hasId = false, type = 0;
   _Pb? tags, geometry;
   var hasType = false;
@@ -218,28 +255,36 @@ void _value(_Pb r, MvtStats s) {
     }
   }
   s.geometryInts += g.length;
-  final c = _Cursor();
   switch (type) {
     case 1:
       _points(g, c);
+      s.points += g.length ~/ 2;
+      if (s.points > MvtLimits.maxPoints) _bad('too many points');
     case 2:
       _lines(g, c);
     case 3:
       _polygons(g, c);
     // 0: unknown, not drawn.
   }
-  return (maxKey, maxValue, c.lo, c.hi);
+  return (maxKey, maxValue);
 }
 
 // Geometry commands (https://github.com/mapbox/vector-tile-spec/tree/master/2.1#43-geometry-encoding),
-// checked as vector_tile_renderer's geometry_decoding.dart reads them.
+// checked as flutter_map_vector_tiles' mvt_decoder.dart reads them.
 const _moveTo = 1, _lineTo = 2, _closePath = 7;
 
 int _zigZag(int v) => ((v >> 1) ^ -(v & 1)).toSigned(32);
 
-/// The smallest and largest coordinate seen.
+/// The smallest and largest coordinate seen, and the length drawn.
 class _Cursor {
   int lo = 0, hi = 0;
+  double length = 0;
+
+  /// A straight line over [dx] and [dy].
+  void line(int dx, int dy) {
+    final x = dx.toDouble(), y = dy.toDouble();
+    length += sqrt(x * x + y * y);
+  }
 
   void see(int x, int y) {
     if (x < lo) lo = x;
@@ -249,16 +294,18 @@ class _Cursor {
   }
 }
 
-/// One MoveTo with at least one point, and nothing after it. The renderer
-/// reads each point on its own, not relative to the one before (the spec
-/// says deltas), so that is what is checked.
+/// One MoveTo with at least one point, and nothing after it. Each point is
+/// relative to the one before.
 void _points(List<int> g, _Cursor c) {
   if (g.isEmpty) _bad('a point without coordinates');
   final m = g[0];
   if (m & 7 != _moveTo || m >> 3 < 1) _bad('a point without MoveTo');
   if (g.length != 1 + 2 * (m >> 3)) _bad('point coordinates do not match');
+  var x = 0, y = 0;
   for (var j = 1; j < g.length; j += 2) {
-    c.see(_zigZag(g[j]), _zigZag(g[j + 1]));
+    x += _zigZag(g[j]);
+    y += _zigZag(g[j + 1]);
+    c.see(x, y);
   }
 }
 
@@ -272,8 +319,10 @@ void _lines(List<int> g, _Cursor c) {
     for (var j = i + 1; j < end; j += 2) {
       // Skip the LineTo command between the first point and the rest.
       if (j == i + 3) j++;
-      cx += _zigZag(g[j]);
-      cy += _zigZag(g[j + 1]);
+      final dx = _zigZag(g[j]), dy = _zigZag(g[j + 1]);
+      if (j > i + 1) c.line(dx, dy);
+      cx += dx;
+      cy += dy;
       c.see(cx, cy);
     }
     i = end;
@@ -295,7 +344,6 @@ int _ring(List<int> g, int i, String what) {
 }
 
 /// One or more rings, each MoveTo(1) x y LineTo(n ≥ 1) 2n ClosePath(1).
-/// The renderer stops at a ring of zero area: the rest is never read.
 void _polygons(List<int> g, _Cursor c) {
   if (g.isEmpty) _bad('a polygon without rings');
   // The cursor is not reset between rings, as in the renderer.
@@ -310,17 +358,14 @@ void _polygons(List<int> g, _Cursor c) {
     cy += _zigZag(g[start + 2]);
     c.see(cx, cy);
     final x0 = cx, y0 = cy;
-    var a = 0;
     for (var j = start + 4; j < end; j += 2) {
-      final x = cx + _zigZag(g[j]);
-      final y = cy + _zigZag(g[j + 1]);
-      a += (cx * y) - (x * cy);
-      cx = x;
-      cy = y;
+      final dx = _zigZag(g[j]), dy = _zigZag(g[j + 1]);
+      c.line(dx, dy);
+      cx += dx;
+      cy += dy;
       c.see(cx, cy);
     }
-    a += (cx * y0) - (x0 * cy);
-    if (a == 0) return;
+    c.line(x0 - cx, y0 - cy);
     i = end + 1;
   }
 }

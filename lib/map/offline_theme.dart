@@ -1,17 +1,22 @@
-// The v4 theme layers are not exported; Protomaps publishes them as CC0.
-// ignore: implementation_imports
-import 'package:vector_map_tiles_pmtiles/src/themes/v4/_package.dart' as v4;
-import 'package:vector_map_tiles_pmtiles/vector_map_tiles_pmtiles.dart';
-import 'package:vector_tile_renderer/vector_tile_renderer.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_map_vector_tiles/flutter_map_vector_tiles.dart';
 
-/// Protomaps light theme made to work offline with this renderer.
+import 'protomaps_light.dart';
+
+/// The Protomaps light theme made to work offline ([protomapsLight]).
 ///
-/// - Labels: the original per-script `case` expressions are not drawn by
-///   vector_tile_renderer 5, so each label becomes a plain name lookup in the
-///   wanted language, falling back to the local name.
+/// - Labels: a plain name lookup in the wanted language, falling back to
+///   the local name, in the system font.
 /// - No icons: the theme loads sprites from the internet.
-/// - No minor-road labels: in Japan these are mostly road numbers.
-Theme offlineLightTheme({required String lang, bool contours = false}) {
+/// - No minor-road labels: in Japan these are mostly municipal road numbers
+///   (西1276 …), too noisy.
+///
+/// [logger] gets style problems; by default only with `MAP_THEME_LOG`.
+Theme offlineLightTheme({
+  required String lang,
+  bool contours = false,
+  Logger logger = const Logger.custom(onWarn: _log),
+}) {
   final nameField = [
     'coalesce',
     ['get', 'name:$lang'],
@@ -19,19 +24,14 @@ Theme offlineLightTheme({required String lang, bool contours = false}) {
   ];
   final layers = <Map<String, Object>>[];
   var linesAdded = false, labelsAdded = false;
-  for (final layer in v4.themeLight) {
-    // Minor roads mostly carry municipal road numbers (西1276 …): too noisy.
-    if (layer['id'] == 'roads_labels_minor') continue;
+  for (final layer in protomapsLight) {
     final copy = Map<String, Object>.from(layer);
     final layout = layer['layout'];
-    if (layout is Map) {
-      final l = Map<String, Object>.from(layout.cast<String, Object>());
-      if (l.containsKey('text-field')) {
-        l['text-field'] = nameField;
-        l['text-font'] = ['Noto Sans Regular'];
-      }
-      l.remove('icon-image');
-      copy['layout'] = l;
+    if (layout is Map && layout.containsKey('text-field')) {
+      copy['layout'] = <String, Object>{
+        ...layout.cast<String, Object>(),
+        'text-field': nameField,
+      };
     }
     // GSI contours (source "contours", layer Cntr): lines under the roads,
     // height labels under the other labels.
@@ -51,30 +51,20 @@ Theme offlineLightTheme({required String lang, bool contours = false}) {
     'roads_tunnels_other_casing is gone from the Protomaps theme: '
     'choose another layer to put the contour lines under',
   );
-  const debug = bool.fromEnvironment('MAP_THEME_LOG');
-  return ProtomapsThemes(
-    logger: debug ? const Logger.console() : null,
-    sources: {
-      // Same as the ProtomapsThemes default, which this map replaces.
-      'protomaps': {
-        'type': 'vector',
-        'attribution': '<a href="https://github.com/protomaps/basemaps">Protomaps</a> © <a href="https://openstreetmap.org">OpenStreetMap</a>',
-        'url': 'https://example.com/tiles.json',
-      },
-      if (contours)
-        'contours': {'type': 'vector', 'url': 'https://example.com/c.json'},
-    },
-  ).build(layers);
+  return ThemeReader(logger: logger).read({
+    'version': 8,
+    'layers': layers,
+  }, id: 'lychnion-$lang${contours ? '-contours' : ''}');
 }
 
-/// Raster tile images are cached by theme id: change this number when the
-/// look of the shapes changes, so no image drawn with the old look shows.
-const _shapesStyle = 1;
+void _log(String message) {
+  if (const bool.fromEnvironment('MAP_THEME_LOG')) debugPrint(message);
+}
 
 // Contour lines from the GSI optimal vector tiles (layer Cntr, height in
 // vt_alti). The tiles hold 100 m lines up to z13 and 10 m lines from z14.
 // Drawn: all lines at z11-13, 50 m index lines from z14, all lines from z15.
-// maxzoom is inclusive in vector_tile_renderer.
+// maxzoom is exclusive, as in the MapLibre style spec.
 final _index = [
   'match',
   ['get', 'vt_alti'],
@@ -101,7 +91,7 @@ Map<String, Object> _contourLine(
 };
 final _contourLines = <Map<String, Object>>[
   // z11-13: the tiles only hold 100 m lines.
-  _contourLine('contours_low', 11, 13, null, '#a0724a', 0.8),
+  _contourLine('contours_low', 11, 14, null, '#a0724a', 0.8),
   _contourLine('contours_minor', 15, 24, ['!', _index], '#c8a07a', 0.6),
   _contourLine('contours_index', 14, 24, _index, '#a0724a', 1.0),
 ];
@@ -118,7 +108,6 @@ final _contourLabels = <String, Object>{
       'to-string',
       ['get', 'vt_alti'],
     ],
-    'text-font': ['Noto Sans Regular'],
     'text-size': 10,
   },
   'paint': {
@@ -127,34 +116,3 @@ final _contourLabels = <String, Object>{
     'text-halo-width': 1.5,
   },
 };
-
-/// The map in two parts: `shapes` for a raster-mode layer, `labels` for a
-/// vector-mode layer on top. See [splitLabels].
-typedef MapDrawing = ({Theme shapes, Theme labels});
-
-/// Splits [theme] into its labels (symbol layers) and everything else.
-///
-/// Why: in vector mode every frame re-draws every path of every tile
-/// (Impeller keeps no raster cache): about 12 fps when dragging at z15 on a
-/// Pixel 5a. Raster mode draws each tile once into an image (60 fps); the
-/// labels stay vectors on top, placed across tile edges (55-58 fps).
-///
-/// vector_map_tiles only starts over when the theme id changes, and keys
-/// its raster images by theme id: so the ids name whether [contours] are
-/// drawn, and the labels id the language [lang]. The shapes have no text.
-MapDrawing splitLabels(
-  Theme theme, {
-  required String lang,
-  bool contours = false,
-}) => (
-  shapes: theme.copyWith(
-    id: 'lychnion-shapes-$_shapesStyle${contours ? '-contours' : ''}',
-    types: ThemeLayerType.values
-        .where((t) => t != ThemeLayerType.symbol)
-        .toSet(),
-  ),
-  labels: theme.copyWith(
-    id: 'lychnion-labels-$lang${contours ? '-contours' : ''}',
-    types: {ThemeLayerType.symbol},
-  ),
-);

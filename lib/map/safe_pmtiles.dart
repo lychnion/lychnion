@@ -4,17 +4,16 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
-import 'package:vector_map_tiles/vector_map_tiles.dart';
+import 'package:flutter_map_vector_tiles/flutter_map_vector_tiles.dart';
 
 import 'mvt_check.dart';
 
 /// Reading the map and contour files (PMTiles v3) of a package
 /// (lychnion/lychnion#115).
 ///
-/// A publisher the user added can sign a crafted file. The `pmtiles`
-/// package trusts it: it gunzips directories, metadata and tiles without
-/// a limit, follows any offset, and its checks are `assert`s, which
-/// release builds drop. [SafePmTiles] reads the format itself
+/// A publisher the user added can sign a crafted file. PMTiles readers
+/// made for trusted files gunzip directories, metadata and tiles without
+/// a limit and follow any offset. [SafePmTiles] reads the format itself
 /// (https://github.com/protomaps/PMTiles/blob/main/spec/v3/spec.md) and
 /// throws a [FormatException] for anything outside [PmTilesLimits].
 abstract final class PmTilesLimits {
@@ -579,15 +578,31 @@ class _Varints {
 
 /// The map's tile provider for a PMTiles file (base map or contours),
 /// opened with [SafePmTiles]. A tile that is missing, broken or fails
-/// [checkMvt] is drawn as empty.
+/// [checkMvt] is drawn as empty; one that cannot be read now is tried
+/// again a few times.
 class SafePmTilesProvider extends VectorTileProvider {
-  SafePmTilesProvider._(this.archive);
+  SafePmTilesProvider._(this.archive, this.cacheKey);
 
   final SafePmTiles archive;
 
   /// Opens and checks [path]; throws as [SafePmTiles.open] does.
-  static Future<SafePmTilesProvider> open(String path) async =>
-      SafePmTilesProvider._(await SafePmTiles.open(path));
+  static Future<SafePmTilesProvider> open(String path) async {
+    final stat = await File(path).stat();
+    return SafePmTilesProvider._(
+      await SafePmTiles.open(path),
+      '$path-${stat.size}-${stat.modified.millisecondsSinceEpoch}',
+    );
+  }
+
+  /// Names the file's contents (path, size, date): the map keeps decoded
+  /// tiles in memory under this key, also after its layer is gone, so a
+  /// replaced file needs another one.
+  @override
+  final String cacheKey;
+
+  /// The tiles are in a local file already.
+  @override
+  bool get cacheBytesToDisk => false;
 
   @override
   int get maximumZoom => archive.header.maxZoom;
@@ -599,34 +614,21 @@ class SafePmTilesProvider extends VectorTileProvider {
   int _broken = 0;
 
   @override
-  Future<Uint8List> provide(TileIdentity tile) async {
-    Uint8List? b;
+  Future<TileResponse> load(
+    TileKey tile, {
+    CancellationToken? cancellation,
+  }) async {
     try {
-      b = await archive.tile(tile.z, tile.x, tile.y);
-      if (b != null) checkMvt(b);
+      final b = await archive.tile(tile.z, tile.x, tile.y);
+      if (b == null) return const TileResponseNotFound();
+      checkMvt(b, maxLength: MvtLimits.lengthAt(tile.z, maximumZoom));
+      return TileResponseData(b);
     } on FormatException catch (e) {
       if (_broken++ < 5) debugPrint('map tile: $e');
-      // 204: the map draws an empty tile and does not retry.
-      throw ProviderException(
-        message: 'broken tile $tile',
-        retryable: Retryable.none,
-        statusCode: 204,
-      );
+      return const TileResponseNotFound();
     } on FileSystemException catch (e) {
       if (_broken++ < 5) debugPrint('map tile: $e');
-      throw ProviderException(
-        message: 'unreadable tile $tile',
-        retryable: Retryable.none,
-        statusCode: 204,
-      );
+      return TileResponseError(e);
     }
-    if (b == null) {
-      throw ProviderException(
-        message: 'no tile $tile',
-        retryable: Retryable.none,
-        statusCode: 404,
-      );
-    }
-    return b;
   }
 }

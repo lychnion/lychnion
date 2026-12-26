@@ -8,9 +8,10 @@
   via the header in `l10n.yaml`; keep it when regenerating.
 - The answer card renders in the answer's language, not the UI language:
   widget tests with a Japanese answer must look for Japanese text.
-- Upgrading the map stack past vector_map_tiles_pmtiles 1.5.0 is blocked:
-  1.5.2 needs pmtiles ^1.3, which needs `archive` 3, while llamadart needs
-  `archive` 4. Check that before proposing a map library upgrade.
+- `flutter_map_vector_tiles` reloads all tiles when it gets a new `Theme` or
+  `TileProviders` object: keep them between builds (`map_screen.dart`).
+  `lib/map/mvt_check.dart` follows how its decoder reads geometry; compare
+  them when upgrading it.
 - `flutter_edge_ai_llama` sets the llamadart minor version (0.4.0: 0.30.x),
   and `llamadart_llama_cpp_flutter` must match it. Upgrade
   `flutter_edge_ai`, `_llama` and `_litertlm` together: each allows only a

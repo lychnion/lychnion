@@ -12,37 +12,65 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:flutter_map_vector_tiles/flutter_map_vector_tiles.dart'
+    hide PmTilesHeader;
+// What the map does with a tile is not exported.
+// ignore_for_file: implementation_imports
+import 'package:flutter_map_vector_tiles/src/mvt/mvt_decoder.dart';
+import 'package:flutter_map_vector_tiles/src/pipeline/tile_processor.dart';
+import 'package:flutter_map_vector_tiles/src/render/display_tile_data.dart';
+import 'package:flutter_map_vector_tiles/src/render/symbol_layouter.dart';
+import 'package:flutter_map_vector_tiles/src/render/tile_rasterizer.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lychnion/map/map_state.dart';
 import 'package:lychnion/map/mvt_check.dart';
-import 'package:lychnion/map/safe_pmtiles.dart';
-import 'package:lychnion/map/tile_cache.dart';
-import 'package:vector_map_tiles/vector_map_tiles.dart';
 import 'package:lychnion/map/offline_theme.dart';
-import 'package:vector_tile_renderer/vector_tile_renderer.dart'
-    show Logger, TileFactory, VectorTileReader;
+import 'package:lychnion/map/safe_pmtiles.dart';
 
 const fixture = 'test/support/contours-tiny.pmtiles';
 const sitesPath = 'assets/maps/jp.map.nishinomiya.sites.sqlite';
 
 final throwsFormat = throwsA(isA<FormatException>());
 
-/// Decodes a tile as the map does, geometry included.
-final _factory = TileFactory(
-  offlineLightTheme(lang: 'en', contours: true),
-  const Logger.noop(),
-);
-void decodeAll(Uint8List b) {
-  final t = _factory.createTileData(VectorTileReader().read(b)).toTile();
-  for (final l in t.layers) {
-    for (final f in l.features) {
-      if (f.hasPoints) {
-        f.points;
-      } else if (f.hasPaths) {
-        f.compoundPath.bounds;
-      }
-    }
-  }
+/// Without the background, which would be drawn for an empty tile too.
+final _theme = () {
+  final t = offlineLightTheme(lang: 'en', contours: true);
+  return Theme(
+    id: t.id,
+    layers: [
+      for (final l in t.layers)
+        if (l.sourceLayer != null) l,
+    ],
+  );
+}();
+
+/// Decodes a tile of zoom [dataZoom] (else [zoom]) and draws its first
+/// display tile at [zoom] as the map does, labels included, with the
+/// layers of both map sources. Returns whether a shape was drawn.
+bool drawAll(Uint8List b, {double zoom = 14, int? dataZoom}) {
+  final z = dataZoom ?? zoom.toInt();
+  final tile = prepareTileSync(
+    PrepareInput(
+      z: z,
+      x: 0,
+      y: 0,
+      bytes: b,
+      layerProperties: {for (final l in _theme.layers) ?l.sourceLayer: null},
+    ),
+  );
+  final data = DisplayTileData(
+    displayKey: TileKey(zoom.toInt(), 0, 0),
+    sources: {'protomaps': tile, 'contours': tile},
+  );
+  final picture = TileRasterizer.record(
+    theme: _theme,
+    data: data,
+    styleZoom: zoom,
+    devicePixelRatio: 3,
+  );
+  picture?.dispose();
+  SymbolLayouter.layout(theme: _theme, data: data, styleZoom: zoom);
+  return picture != null;
 }
 
 late Directory tmp;
@@ -125,7 +153,7 @@ List<int> layer(
   ...lenField(1, name.codeUnits),
   for (final f in features) ...lenField(2, f),
   for (final k in keys ?? ['kind'.codeUnits]) ...lenField(3, k),
-  for (final v in values ?? [lenField(1, 'major'.codeUnits)]) ...lenField(4, v),
+  for (final v in values ?? [lenField(1, 'rail'.codeUnits)]) ...lenField(4, v),
   ...varField(5, extent),
 ];
 
@@ -633,12 +661,9 @@ void main() {
     test('a tile made here passes and decodes', () {
       final s = checkMvt(goodTile());
       expect(s.features, 3);
-      final t = _factory
-          .createTileData(VectorTileReader().read(goodTile()))
-          .toTile();
+      final t = decodeMvt(goodTile());
       expect(t.layers.single.features, hasLength(3));
-      expect(t.layers.single.features[2].paths, hasLength(1));
-      decodeAll(goodTile());
+      expect(t.layers.single.features[2].parts, hasLength(1));
       expect(checkMvt(Uint8List(0)).layers, 0, reason: 'empty tile');
     });
 
@@ -799,7 +824,7 @@ void main() {
         ]),
       );
       checkMvt(b);
-      decodeAll(b);
+      drawAll(b);
     });
 
     test('coordinates up to 8 extents outside the tile are allowed', () {
@@ -837,18 +862,100 @@ void main() {
       expect(() => checkMvt(Uint8List.fromList(b)), throwsFormat);
     });
 
-    test('a polygon ring of zero area ends the polygon', () {
-      // The renderer stops there, so what follows is not read.
+    test('what follows a polygon ring of zero area is checked too', () {
+      // The renderer reads on after it.
       final flat = [cmd(1, 1), 0, 0, cmd(2, 1), zz(5), 0, cmd(7, 1)];
-      checkMvt(
-        Uint8List.fromList(
-          tileOf([
-            layer([
-              feature(3, [...flat, 99]),
-            ]),
+      Uint8List tile(List<int> geometry) => Uint8List.fromList(
+        tileOf([
+          layer([feature(3, geometry)]),
+        ]),
+      );
+      checkMvt(tile(flat));
+      checkMvt(tile([...flat, ...squareGeom]));
+      expect(() => checkMvt(tile([...flat, 99])), throwsFormat);
+      expect(
+        () => checkMvt(
+          tile([
+            ...flat, cmd(1, 1), zz(9 * 4097), 0, //
+            cmd(2, 2), zz(100), 0, 0, zz(100), cmd(7, 1),
           ]),
         ),
+        throwsFormat,
       );
+    });
+
+    test('each point is relative to the one before', () {
+      Uint8List points(int step) => Uint8List.fromList(
+        tileOf([
+          layer([
+            feature(1, [cmd(1, 2), zz(step), 0, zz(step), 0]),
+          ]),
+        ]),
+      );
+      checkMvt(points(4 * 4096));
+      final p = decodeMvt(points(4 * 4096)).layers.single.features.single;
+      expect(p.parts.single[2], 8 * 4096);
+      expect(() => checkMvt(points(5 * 4096)), throwsFormat);
+    });
+
+    test('lines that would take long to draw are refused', () {
+      // Segments of 8 extents across the tile and back.
+      Uint8List zigzag(int type, int segments) => Uint8List.fromList(
+        tileOf([
+          layer([
+            feature(type, [
+              cmd(1, 1), 0, 0, cmd(2, segments), //
+              for (var i = 0; i < segments; i++) ...[
+                zz(i.isEven ? 8 * 4096 : -8 * 4096),
+                0,
+              ],
+              if (type == 3) cmd(7, 1),
+            ]),
+          ]),
+        ]),
+      );
+      for (final type in [2, 3]) {
+        expect(checkMvt(zigzag(type, 98)).length, closeTo(784, 1));
+        expect(() => checkMvt(zigzag(type, 102)), throwsFormat);
+      }
+      expect(drawAll(zigzag(2, 98)), isTrue);
+      expect(drawAll(Uint8List.fromList(tileOf([layer([])]))), isFalse);
+    });
+
+    test('a tile that is shown enlarged may hold less line', () async {
+      expect(MvtLimits.lengthAt(15, 15), MvtLimits.maxLength);
+      expect(MvtLimits.lengthAt(10, 15), MvtLimits.maxLength);
+      expect(MvtLimits.lengthAt(18, 18), MvtLimits.maxLength);
+      expect(MvtLimits.lengthAt(13, 13), MvtLimits.maxLength);
+      expect(MvtLimits.lengthAt(12, 12), MvtLimits.maxLength / 2);
+      expect(MvtLimits.lengthAt(0, 0), lessThan(0.1));
+      // 14 extents, back and forth at one place.
+      final tile = tileOf([
+        layer([
+          feature(2, [
+            cmd(1, 1), 0, 0, cmd(2, 14 * 4096), //
+            for (var i = 0; i < 14 * 4096; i++) ...[zz(i.isEven ? 1 : -1), 0],
+          ]),
+        ]),
+      ]);
+      Future<TileResponse> load(int maxZoom) async =>
+          (await SafePmTilesProvider.open(
+            write(pmtiles(maxZoom: maxZoom, tiles: {0: tile})),
+          )).load(const TileKey(0, 0, 0));
+      expect(await load(15), isA<TileResponseData>());
+      expect(await load(0), isA<TileResponseNotFound>());
+    });
+
+    test('more points than labels fit are refused', () {
+      Uint8List points(int n) => Uint8List.fromList(
+        tileOf([
+          layer([
+            feature(1, [cmd(1, n), ...List.filled(2 * n, 0)]),
+          ]),
+        ]),
+      );
+      expect(checkMvt(points(MvtLimits.maxPoints)).points, 30000);
+      expect(() => checkMvt(points(MvtLimits.maxPoints + 1)), throwsFormat);
     });
 
     test('counts over the caps are refused', () {
@@ -906,21 +1013,32 @@ void main() {
         final p = await SafePmTilesProvider.open(write(file));
         expect(p.minimumZoom, 0);
         expect(p.maximumZoom, 14);
-        expect(await p.provide(TileIdentity(0, 0, 0)), goodTile());
-        await expectLater(
-          p.provide(TileIdentity(1, 0, 0)),
-          throwsA(
-            isA<ProviderException>().having((e) => e.statusCode, 'status', 204),
-          ),
+        expect(
+          await p.load(const TileKey(0, 0, 0)),
+          isA<TileResponseData>().having((r) => r.bytes, 'bytes', goodTile()),
         );
-        await expectLater(
-          p.provide(TileIdentity(1, 1, 1)),
-          throwsA(
-            isA<ProviderException>().having((e) => e.statusCode, 'status', 404),
-          ),
+        expect(
+          await p.load(const TileKey(1, 0, 0)),
+          isA<TileResponseNotFound>(),
+        );
+        expect(
+          await p.load(const TileKey(1, 1, 1)),
+          isA<TileResponseNotFound>(),
         );
       },
     );
+
+    test('a tile that cannot be read now is tried again later', () async {
+      final path = write(pmtiles());
+      final p = await SafePmTilesProvider.open(path);
+      File(path).renameSync('$path.away');
+      expect(await p.load(const TileKey(1, 0, 0)), isA<TileResponseError>());
+      File('$path.away').renameSync(path);
+      expect(
+        await p.load(const TileKey(1, 0, 0)),
+        isNot(isA<TileResponseError>()),
+      );
+    });
 
     test('a file cut after opening gives empty tiles', () async {
       final path = write(pmtiles());
@@ -929,25 +1047,11 @@ void main() {
         ..truncateSync(200)
         ..closeSync();
       expect(f, isNotNull);
-      await expectLater(
-        p.provide(TileIdentity(1, 0, 0)),
-        throwsA(
-          isA<ProviderException>().having((e) => e.statusCode, 'status', 204),
-        ),
-      );
+      expect(await p.load(const TileKey(1, 0, 0)), isA<TileResponseNotFound>());
     });
   });
 
   group('map state', () {
-    setUp(
-      () =>
-          MapTileCache.rootForTest = () async => Directory('${tmp.path}/cache'),
-    );
-    tearDown(() async {
-      await MapTileCache.idle;
-      MapTileCache.rootForTest = null;
-    });
-
     MapState area(String base) => MapState(
       pmtilesPath: base,
       sitesAsset: 'unused',
@@ -995,10 +1099,12 @@ void main() {
         slowest = max(slowest, sw.elapsedMicroseconds);
         if (t.length > (largest?.length ?? 0)) largest = t;
         // Every tile that passes must decode without errors.
-        decodeAll(t);
+        drawAll(t);
         tiles.layers = max(tiles.layers, s.layers);
         tiles.features = max(tiles.features, s.features);
         tiles.geometryInts = max(tiles.geometryInts, s.geometryInts);
+        tiles.points = max(tiles.points, s.points);
+        tiles.length = max(tiles.length, s.length);
         tiles.tagInts = max(tiles.tagInts, s.tagInts);
         tiles.keysAndValues = max(tiles.keysAndValues, s.keysAndValues);
         tiles.maxStringBytes = max(tiles.maxStringBytes, s.maxStringBytes);
@@ -1022,7 +1128,9 @@ void main() {
         '${p.header.minZoom}–${p.header.maxZoom}\n'
         '  $m\n'
         '  per tile at most: ${tiles.layers} layers, ${tiles.features} '
-        'features, ${tiles.geometryInts} geometry ints, ${tiles.tagInts} tag '
+        'features, ${tiles.points} points, '
+        '${tiles.length.round()} extents of line, '
+        '${tiles.geometryInts} geometry ints, ${tiles.tagInts} tag '
         'ints, ${tiles.keysAndValues} keys and values, strings of '
         '${tiles.maxStringBytes} bytes (${tiles.stringBytes} in a tile), '
         'extent ${tiles.maxExtent}, coordinates up to ${tiles.outside} '
@@ -1091,12 +1199,10 @@ void main() {
           final n = 1 << z;
           final x = (135.3417 + 180) / 360 * n;
           for (final (tx, ty) in [(x.floor(), (n * 0.4).floor()), (0, 0)]) {
-            try {
-              final t = await p.provide(TileIdentity(z, tx, ty));
-              decodeAll(t);
+            // Anything else is missing or refused: drawn empty.
+            if (await p.load(TileKey(z, tx, ty)) case TileResponseData t) {
+              drawAll(t.bytes);
               tiles++;
-            } on ProviderException {
-              // Missing or refused: drawn empty.
             }
           }
         }
@@ -1123,7 +1229,7 @@ void main() {
         }
         passed++;
         // A tile that passes must decode, geometry included.
-        decodeAll(b);
+        drawAll(b);
       }
       // ignore: avoid_print
       print('fuzz map tile: $passed of ${_rounds * 20} changed tiles passed');

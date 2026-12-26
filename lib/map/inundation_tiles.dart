@@ -44,7 +44,7 @@ class InundationTiles extends TileProvider {
   @override
   ImageProvider getImage(TileCoordinates coordinates, TileLayer options) {
     final c = coordinates;
-    if (c.z < 0 || c.z > 30) return MemoryImage(_empty);
+    if (_closed || c.z < 0 || c.z > 30) return MemoryImage(_empty);
     try {
       final rows = _db.select(
         // One row, and never a blob larger than a tile may be: a crafted
@@ -81,10 +81,15 @@ class InundationTiles extends TileProvider {
     return w > 0 && h > 0 && w <= maxTileSide && h <= maxTileSide;
   }
 
-  @override
-  void dispose() {
+  bool _closed = false;
+
+  /// Closes the file; the owner (MapState) calls this. Not `dispose`:
+  /// flutter_map calls that each time the layer leaves the map, also when
+  /// the user only looks at another hazard and comes back.
+  void close() {
+    if (_closed) return;
+    _closed = true;
     _db.close();
-    super.dispose();
   }
 
   /// A transparent 1 × 1 PNG.

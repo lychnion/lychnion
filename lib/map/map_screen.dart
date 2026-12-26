@@ -2,8 +2,8 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter_map_vector_tiles/flutter_map_vector_tiles.dart' as vt;
 import 'package:latlong2/latlong.dart';
-import 'package:vector_map_tiles/vector_map_tiles.dart';
 
 import '../facts/fact.dart';
 import '../facts/fact_form.dart';
@@ -16,7 +16,8 @@ import 'map_area.dart';
 import 'map_labels.dart';
 import 'map_state.dart';
 import 'route_graph.dart';
-import 'tile_cache.dart';
+import 'safe_pmtiles.dart';
+import 'mvt_check.dart';
 import 'offline_theme.dart';
 import '../ui/breathing_light.dart';
 
@@ -80,11 +81,11 @@ class MapScreen extends StatefulWidget {
   State<MapScreen> createState() => _MapScreenState();
 }
 
-class _MapScreenState extends State<MapScreen> {
-  /// The map theme split for drawing, built once per language and
-  /// contours on/off.
-  MapDrawing? _drawing;
-  (String, bool)? _drawingKey;
+class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
+  /// The map theme and tile files, built once per language and contours
+  /// on/off.
+  ({vt.Theme theme, vt.TileProviders tiles})? _drawing;
+  (String, SafePmTilesProvider, SafePmTilesProvider?)? _drawingKey;
   final _map = MapController();
   bool _mapReady = false;
 
@@ -103,14 +104,23 @@ class _MapScreenState extends State<MapScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     s.addListener(_changed);
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     s.removeListener(_changed);
+    // Another area gets a new screen: without this, the tiles of this one
+    // stay in memory until the app ends.
+    vt.VectorTileLayer.clearMemoryCache();
     super.dispose();
   }
+
+  /// Leaves what is on screen; the rest is read from the file again.
+  @override
+  void didHaveMemoryPressure() => vt.VectorTileLayer.clearMemoryCache();
 
   void _changed() {
     final f = s.focus;
@@ -355,23 +365,20 @@ class _MapScreenState extends State<MapScreen> {
     // Contour lines: only where the area has them and the user wants them.
     final contours = s.contourTiles != null && widget.showContours;
     final lang = context.lang;
-    if (_drawing == null || _drawingKey != (lang, contours)) {
-      _drawing = splitLabels(
-        offlineLightTheme(lang: lang, contours: contours),
-        lang: lang,
-        contours: contours,
+    // Kept between builds: the layer reloads its tiles for a new object.
+    final contourTiles = contours ? s.contourTiles : null;
+    final key = (lang, tiles, contourTiles);
+    if (_drawing == null || _drawingKey != key) {
+      _drawing = (
+        theme: offlineLightTheme(lang: lang, contours: contours),
+        tiles: vt.TileProviders({
+          'protomaps': tiles,
+          'contours': ?contourTiles,
+        }),
       );
-      _drawingKey = (lang, contours);
+      _drawingKey = key;
     }
     final drawing = _drawing!;
-    final tilesId = s.tilesId ?? '';
-    // With contours, each layer caches in a folder per contours file too, so
-    // a new contours file never shows old raster images.
-    final cacheContours = contours ? s.contoursId ?? '' : null;
-    final providers = TileProviders({
-      'protomaps': tiles,
-      if (contours) 'contours': s.contourTiles!,
-    });
     final nearest = s.nearest(hazard);
     final shown = [
       for (final site in sites.sites)
@@ -492,7 +499,10 @@ class _MapScreenState extends State<MapScreen> {
                   initialCenter: s.focus ?? from,
                   initialZoom: 15,
                   minZoom: 10,
-                  maxZoom: 18,
+                  maxZoom: MvtLimits.mapMaxZoom.toDouble(),
+                  // The theme's own background, while tiles load.
+                  backgroundColor: const Color(0xFFCCCCCC),
+                  backgroundGridOptions: null,
                   onMapReady: () {
                     _mapReady = true;
                     _moveTo(s.focus ?? from, 15);
@@ -501,43 +511,25 @@ class _MapScreenState extends State<MapScreen> {
                   onLongPress: _editor == null ? null : (_, p) => _addPoint(p),
                 ),
                 children: [
-                  // Shapes as raster tiles, labels as vectors: see
-                  // splitLabels.
-                  // Each layer caches on disk in its own folder per map
-                  // file (MapTileCache); a new map file starts both over.
-                  // The keys start the layers over when the language,
-                  // contours on/off or the files change (vector_map_tiles
-                  // only rebuilds on a theme id change).
-                  VectorTileLayer(
-                    key: ValueKey(('shapes', tilesId, contours, s.contoursId)),
-                    theme: drawing.shapes,
-                    tileProviders: providers,
-                    layerMode: VectorTileLayerMode.raster,
-                    fileCacheTtl: Duration.zero,
-                    cacheFolder: () => MapTileCache.folder(
-                      tilesId,
-                      MapTileCache.layerName('shapes', cacheContours),
-                    ),
-                    maximumZoom: 18,
-                  ),
-                  VectorTileLayer(
-                    key: ValueKey(('labels', tilesId, contours, s.contoursId)),
-                    theme: drawing.labels,
-                    tileProviders: providers,
-                    layerMode: VectorTileLayerMode.vector,
-                    fileCacheTtl: Duration.zero,
-                    cacheFolder: () => MapTileCache.folder(
-                      tilesId,
-                      MapTileCache.layerName('labels', cacheContours),
-                    ),
-                    maximumZoom: 18,
+                  // Shapes are drawn once per tile into an image, labels on
+                  // top in every frame.
+                  vt.VectorTileLayer(
+                    // Another map file starts over.
+                    key: ValueKey(tiles.cacheKey),
+                    theme: drawing.theme,
+                    tileProviders: drawing.tiles,
+                    // Styles at the map's own zoom: more roads, names and
+                    // contour lines than MapLibre shows at the same scale.
+                    tileOffset: vt.TileOffset.none,
+                    // The tiles are local files.
+                    diskCacheMaximumSizeInBytes: 0,
                   ),
                   if (hazard == Hazard.tsunami && s.inundationTiles != null)
                     TileLayer(
                       tileProvider: s.inundationTiles!,
                       minNativeZoom: InundationTiles.minZoom,
                       maxNativeZoom: InundationTiles.maxZoom,
-                      maxZoom: 18,
+                      maxZoom: MvtLimits.mapMaxZoom.toDouble(),
                     ),
                   if (route != null)
                     PolylineLayer(

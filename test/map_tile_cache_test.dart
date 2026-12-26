@@ -7,107 +7,36 @@ import 'package:lychnion/map/map_state.dart';
 import 'package:lychnion/map/tile_cache.dart';
 
 void main() {
-  late Directory root;
+  test(
+    'the map images of earlier versions are deleted, nothing else',
+    () async {
+      final root = await Directory.systemTemp.createTemp('tile_cache_test');
+      addTearDown(() => root.delete(recursive: true));
+      Future<Directory> folder(String path) async {
+        await File('${root.path}/$path/m/0_0_0.png').create(recursive: true);
+        return Directory('${root.path}/$path');
+      }
 
-  setUp(() async {
-    root = await Directory.systemTemp.createTemp('tile_cache_test');
-    MapTileCache.rootForTest = () async => root;
-  });
+      final old = [
+        await folder('cache/map-tiles'),
+        await folder('temp/lychnion-map-tiles'),
+      ];
+      final shared = await folder('temp/.vector_map');
+      final others = [await folder('cache/other'), await folder('temp/other')];
+      Future<void> delete({required bool tempIsOurs}) => OldTileCaches.deleteIn(
+        cache: Directory('${root.path}/cache'),
+        temp: Directory('${root.path}/temp'),
+        tempIsOurs: tempIsOurs,
+      );
 
-  tearDown(() async {
-    await MapTileCache.idle;
-    MapTileCache.rootForTest = null;
-    await root.delete(recursive: true);
-  });
-
-  Future<void> makeFolder(String tilesId) async {
-    final d = await MapTileCache.folder(tilesId, 'shapes');
-    await File('${d.path}/0_0_0.pbf').create(recursive: true);
-  }
-
-  Future<Set<String>> folders() async => {
-    for (final e in root.listSync()) e.path.split(RegExp(r'[/\\]')).last,
-  };
-
-  test('keepOnly drops the layer folders of old contours files', () async {
-    Future<Set<String>> layers() async => {
-      for (final e in Directory(
-        '${root.path}/${MapTileCache.folderName('map')}',
-      ).listSync())
-        e.path.split(RegExp(r'[/\\]')).last,
-    };
-    final now = MapTileCache.layerName('shapes', 'c.pmtiles-2-2');
-    final old = MapTileCache.layerName('shapes', 'c.pmtiles-1-1');
-    for (final layer in ['shapes', 'labels', now, old]) {
-      final d = await MapTileCache.folder('map', layer);
-      await File('${d.path}/0_0_0.png').create(recursive: true);
-    }
-    await MapTileCache.keepOnly('map', contoursId: 'c.pmtiles-2-2');
-    await MapTileCache.idle;
-    expect(await layers(), {'shapes', 'labels', now});
-    // Without contours (file gone): only the plain folders stay.
-    await MapTileCache.keepOnly('map');
-    await MapTileCache.idle;
-    expect(await layers(), {'shapes', 'labels'});
-  });
-
-  test('overlapping keepOnly calls keep the newest contours file', () async {
-    Future<Set<String>> layers() async => {
-      for (final e in Directory(
-        '${root.path}/${MapTileCache.folderName('map')}',
-      ).listSync())
-        e.path.split(RegExp(r'[/\\]')).last,
-    };
-    final c1 = MapTileCache.layerName('shapes', 'c.pmtiles-1-1');
-    final c2 = MapTileCache.layerName('shapes', 'c.pmtiles-2-2');
-    for (final layer in ['shapes', 'labels', c1, c2]) {
-      final d = await MapTileCache.folder('map', layer);
-      await File('${d.path}/0_0_0.png').create(recursive: true);
-    }
-    // Not awaited: the first cleanup runs after the second call.
-    unawaited(MapTileCache.keepOnly('map', contoursId: 'c.pmtiles-1-1'));
-    unawaited(MapTileCache.keepOnly('map', contoursId: 'c.pmtiles-2-2'));
-    await MapTileCache.idle;
-    expect(await layers(), {'shapes', 'labels', c2});
-  });
-
-  test('folder names are safe file names', () {
-    expect(
-      MapTileCache.folderName('jp.map.a.pmtiles-10-20'),
-      'm-jp.map.a.pmtiles-10-20',
-    );
-    expect(MapTileCache.folderName('../x y:1'), 'm-..-x-y-1');
-    expect(MapTileCache.folderName('..'), 'm-..');
-    final long = '${'x' * 300}.pmtiles-1-2';
-    final a = MapTileCache.folderName(long);
-    expect(a.length, lessThanOrEqualTo(82));
-    expect(a, matches(RegExp(r'^m-[a-zA-Z0-9.-]+$')));
-    // Same start, other size: another folder.
-    expect(MapTileCache.folderName('${'x' * 300}.pmtiles-9-2'), isNot(a));
-  });
-
-  test('keepOnly keeps only the current map file', () async {
-    await makeFolder('old');
-    await makeFolder('keep');
-    await File('${root.path}/stray.png').create();
-    await MapTileCache.keepOnly('keep');
-    await MapTileCache.idle;
-    expect(await folders(), {MapTileCache.folderName('keep')});
-    expect(
-      File('${(await MapTileCache.folder('keep', 'shapes')).path}/0_0_0.pbf')
-          .existsSync(),
-      isTrue,
-    );
-  });
-
-  test('the last keepOnly wins', () async {
-    await makeFolder('a');
-    await makeFolder('b');
-    final first = MapTileCache.keepOnly('a');
-    final second = MapTileCache.keepOnly('b');
-    await Future.wait([first, second]);
-    expect(await folders(), {MapTileCache.folderName('b')});
-  });
+      await delete(tempIsOurs: false);
+      expect(old.where((d) => d.existsSync()), isEmpty);
+      expect(shared.existsSync(), isTrue);
+      await delete(tempIsOurs: true); // the others are gone already
+      expect(shared.existsSync(), isFalse);
+      expect(others.where((d) => !d.existsSync()), isEmpty);
+    },
+  );
 
   group('MapState', () {
     const fixture = 'test/support/contours-tiny.pmtiles';
@@ -120,40 +49,26 @@ void main() {
       mockLocation: '34.7376,135.3417',
     );
 
-    test('a load sets tilesId and deletes other maps\' caches', () async {
-      await makeFolder('other');
+    test('a load opens the map file and finds the position', () async {
       final s = state();
       addTearDown(s.dispose);
       await s.load();
-      await MapTileCache.idle;
       expect(s.error, isNull);
       expect(s.tiles, isNotNull);
-      expect(s.tilesId, startsWith('contours-tiny.pmtiles-'));
-      expect(
-        await folders(),
-        isNot(contains(MapTileCache.folderName('other'))),
-      );
       expect(s.here, isNotNull);
     });
 
-    test(
-      'a load that ends after dispose leaves state and caches alone',
-      () async {
-        await makeFolder('other');
-        final s = state();
-        var notified = 0;
-        s.addListener(() => notified++);
-        final loading = s.load();
-        s.dispose(); // while the map file is still being opened
-        await loading;
-        await MapTileCache.idle;
-        expect(notified, 0);
-        expect(s.tiles, isNull);
-        expect(s.tilesId, isNull);
-        expect(s.here, isNull);
-        expect(await folders(), contains(MapTileCache.folderName('other')));
-      },
-    );
+    test('a load that ends after dispose leaves the state alone', () async {
+      final s = state();
+      var notified = 0;
+      s.addListener(() => notified++);
+      final loading = s.load();
+      s.dispose(); // while the map file is still being opened
+      await loading;
+      expect(notified, 0);
+      expect(s.tiles, isNull);
+      expect(s.here, isNull);
+    });
 
     test('a failed load after dispose stays quiet', () async {
       final s = MapState(pmtilesPath: '/nonexistent.pmtiles', sitesAsset: '');
