@@ -621,15 +621,18 @@ plus phones that also use the internet when they can.
   two pages on hypothermia on top of the passages found when a line that tells
   to warm the person shows, unless the question mentions heat and has no word
   for cold; when the line on calling 119 and an AED shows, it gets up to three
-  pages on CPR on top of the passages found (for an adult only two with another
-  safety line, and for anyone when the words leave open whether the person
-  responds), and is told that compressions are only for someone who does not
-  respond, and when that is open and no other line shows, to write about both
-  cases; none when the question clearly says, in words the app knows, that the
-  person is awake now, or names only an animal, a machine, a thing that fell or
-  someone who cannot move, is confused or has something in the throat, and does
-  not say that a person stopped responding
-  (`lib/knowledge/not_responding.dart`); the other way round,
+  pages on CPR on top of the passages found: to call 119 and to check the
+  breathing always, how to do chest compressions only when the question says
+  that someone does not respond now and clearly names an adult or a child (for
+  an adult not with another safety line); it is told that compressions are only
+  for someone who does not respond, and, when no other line shows and the words
+  leave open whether the person responds now or sound as if they are awake, to
+  write about both cases; words that sound awake never take the pages away; none
+  only when, in words the app knows, the question is not about a person who may
+  not respond (only an animal, a machine, a thing that fell, a dream, someone
+  who cannot move or fears to faint, an unborn baby, or someone who is confused
+  but has not fallen) (`lib/knowledge/not_responding.dart`); the other way
+  round,
   a line that tells
   to keep a person warm is
   hidden when a line that tells to cool them shows, or when the question names

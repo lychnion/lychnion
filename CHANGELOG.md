@@ -108,19 +108,19 @@ here should be relied on alone in an emergency. Source only; build it as
 - **The AI reads how to do CPR when someone does not respond.** For "my kid
   drowned in the pool, not breathing" the line on calling 119 and an AED
   showed, but the AI below it said "No answer in the sources". When that line
-  shows, the AI now also gets the pages on calling 119, checking the breathing
-  and chest compressions, for a child the page for children. They come on
-  top of the pages found; with another safety line an adult gets one page
-  fewer, to leave room for digging out, fresh air or warmth. Not when the
-  question clearly says that the person is awake now, nor when it names only
-  an animal, a machine, something that fell or someone who cannot move. When
-  the words leave open whether someone responds ("he collapsed", "choking and
-  not breathing"), the AI gets only the pages on checking the response and the
-  breathing, and is asked to write about both cases (not with another safety
-  line): what to do if they do not respond now, and no compressions if they
-  are awake. The app knows only certain words for all this, so many people who
-  are awake again still get these pages. The guides have no page on choking
-  yet.
+  shows, the AI now also gets the pages on calling 119 and checking the
+  breathing, which say when to start chest compressions. How to do them it
+  gets only when the question clearly names an adult or a child, each their
+  own page, since 5 cm deep is wrong for a baby, and for an adult not with
+  another safety line, to leave room for digging out, fresh air or warmth.
+  Words that sound awake never take the pages away, since they are often about
+  someone else ("the kids are crying"). When the question leaves open whether
+  the person responds now, or sounds as if they are awake, the AI is asked to
+  write about both cases (not with another safety line): what to do if they do
+  not respond, and no compressions if they are awake. No pages only when the
+  question is not about a person who may not respond, for example only about
+  an animal, a machine or something that fell. The app knows only certain
+  words for all this. The guides have no page on choking yet.
 - **Tsunami and avalanche come before "wrap up".** When the line on
   hypothermia shows and the question names a tsunami, the line on leaving the
   coast shows too, above it. For someone buried by an avalanche the line on
