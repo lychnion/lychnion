@@ -5,8 +5,8 @@ import 'safety_line_ids.dart';
 ///
 /// Not 息ができない or "can't breathe", which people who are awake say too.
 final _out = RegExp(
-  '意識(が|は|も)?(ない|無い|なし|無し|なく|無く|ありません|戻らな|不明|失|を失|うしな)|いしき(が)?な|'
-  '気(を)?失|気絶|失神|無反応|ぴくりとも|ピクリとも|びくとも|動いて(い)?(ない|ません)|反応(が|は|も)?(ない|無い|なし|無し|なく|しな|しません|ありません|せん|うす|薄)|(答え|こたえ)(ない|ません)|'
+  '意識(が|は|も)?(ない|無い|なし|無し|なく|無く|ありません|戻らな|不明|失|を失(?!いかけ|いそう)|うしな)|いしき(が)?な|'
+  '気(を)?失(?!い(かけ|そう))|(気絶|失神)(?!し(そう|かけ)|から)|無反応|ぴくりとも|ピクリとも|びくとも|動いて(い)?(ない|ません)|反応(が|は|も)?(ない|無い|なし|無し|なく|しな|しません|ありません|せん|うす|薄)|(答え|こたえ)(ない|ません)|'
   '(返事|応答|返答)(が|は|も|を)?(ない|無い|なし|なく|しな|しません|せん|ありません)|'
   '(起き|おき)(ない|な(?=かった)|ません|ん(?!だ|で)|ひん|へん)|目(を|も)?(開け|あけ|覚まさ)(ない|ません|ん(?!だ|で))|'
   '目(が|も)?(覚め|さめ)(ない|ません)|動か(ない|なく|ん(?!だ|で)|ひん)|ぐったり|'
@@ -53,8 +53,8 @@ final _awake = RegExp(
 );
 
 /// Signs that someone is awake that may also be said of a person who is not
-/// ("sitting in the car"), or who was seen earlier. They count only when
-/// nothing says that the person does not respond now.
+/// ("sitting in the car"), or who was seen earlier. They make it unclear, and
+/// only when nothing says that the person does not respond now.
 final _maybeAwake = RegExp(
   '笑って(い)?(る|ます)|笑った|座って|食べ(て|た|られ)|飲んで(い)?る|言って(い)?(る|ます)|言う|言った|目が合|回復|平気|大丈夫(です|だ|って|そう)|'
   '払いのけ|いじって|恥ずかし|起きて|うめ|(息|呼吸)(は|が|も)?(でき(る|ます)|して(い)?(る|ます)(?!の|か|[?？])|戻)|'
@@ -89,7 +89,7 @@ final _notLyingThere = RegExp(
 /// A machine that does not move, which [_out] would take for a person.
 final _machine = RegExp(
   '(発電機|エンジン|車|スマホ|テレビ|パソコン|機械|ストーブ|エアコン)(が|は|も)?(急に|全然|まったく)?'
-  '(動か|止ま)|お腹の(赤ちゃん|子)|'
+  '(動か|止ま)|'
   r'(?<!\bin (the|a|my|his|her|our) )\b(generator|engine|car|phone|tv|computer|heater|machine) '
   r"((is|has|just|suddenly) )?(not|isn't|isnt|won't|wont|stopped|doesn't)\b",
   caseSensitive: false,
@@ -107,27 +107,46 @@ final _pet = RegExp(
   caseSensitive: false,
 );
 
-/// A person is meant, also when the question names an animal: "the horse
-/// collapsed on him and he is not breathing".
+/// A person is meant, also when the question names an animal or a machine:
+/// "the horse collapsed on him and he is not breathing".
 final _person = RegExp(
-  '父|母|夫|妻|兄|姉|弟|妹|息子|娘|子供|子ども|祖|友|さん|人|下敷き|'
-  r'\b(on|kicked|threw|trampled|crushed) (him|her|me|us|my|our)\b|'
+  '父|母|夫|妻|兄|姉|弟|妹|息子|娘|子供|子ども|祖|友|さん|ちゃん|じい(?!て|た)|ばあ|おじ|おば|彼|の子|人|下敷き|'
+  r'\b(on|on top of|kicked|threw|trampled|crushed) (him|her|me|us|my|our)\b|'
+  r'\b(grand\w+|uncle|aunt|neighbou?r|someone|somebody|'
+  r'person|people|passenger|driver)\b|'
   r'\b(husband|wife|dad|father|mom|mum|mother|son|daughter|brother|sister|'
   r'friend|man|woman|boy|girl|kid|child|baby|guy|rider|farmer)\b',
   caseSensitive: false,
 );
 
-/// Without [_out], [_choking] needs more than "not breathing": people say
-/// that of someone who still stands there and needs blows on the back.
+/// May be a person or the animal: "hamster is not moving, is he dead".
+final _pronoun = RegExp(
+  r'\b(he|she|him|her|his|hes|shes)\b',
+  caseSensitive: false,
+);
+
+final _unborn = RegExp(
+  r'お腹の(赤ちゃん|子)|胎動|\b(unborn|in my (belly|womb))\b',
+  caseSensitive: false,
+);
+
+/// Confused, but there is an answer: other pages matter more (altitude).
+final _confused = RegExp(
+  r'もうろう|朦朧|\b(confused|drowsy|delirious)\b',
+  caseSensitive: false,
+);
+
+/// With [_choking], "not breathing" alone is not sure: people say that of
+/// someone who still stands there and needs blows on the back.
 final _onlyNoBreath = RegExp(
   '息|呼吸|'
   r"\b((not|isn't|isnt|ain't|aint|stopped|doesn't|doesnt|no) breath\w*)\b",
   caseSensitive: false,
 );
 
-/// Someone who choked and fell down is no longer awake.
+/// Someone fell down.
 final _down = RegExp(
-  r'倒れ|\b(collapsed|(on|to) the (floor|ground)|fell (down|over))\b',
+  r'倒れ|\b(collaps\w*|slumped|keeled|(on|to) the (floor|ground)|fell (down|over))\b',
   caseSensitive: false,
 );
 
@@ -147,10 +166,13 @@ enum CprNeed {
 ///
 /// Only with the line on 119 and an AED. It also shows for some people who
 /// are awake, and the AI then told a man with rice cake in his throat to get
-/// compressions. So not when the question says that they are awake now, or,
-/// for choking, a person who cannot move or a thing that fell, unless it also
-/// says that someone does not respond. The line itself stays, and it says to
-/// call 119.
+/// compressions. The line itself always stays, and it says to call 119.
+///
+/// To leave the pages out by mistake is worse than to show them, so only two
+/// things do that: a clear sign that the person is awake now, and a question
+/// that names no person who might not respond (an animal, a machine, a fallen
+/// thing, "I can't move my leg"). Anything weaker ("was eating", a throat, a
+/// dog beside grandpa) makes it unclear at most.
 ///
 /// Unclear when nothing says that someone does not respond *now*: "he
 /// collapsed", or "he's waving at us, was lifeless when they got him". People
@@ -158,25 +180,34 @@ enum CprNeed {
 /// whether the person is awake, Gemma 4 E2B took 13 of 35 emergencies for
 /// awake. The AI then gets the pages on checking the response and the
 /// breathing, not the one on how to do compressions, and is asked to write
-/// about both cases (`AnswerTexts.cprUnclearNote`).
+/// about both cases ([speakOfBothCases]).
 CprNeed cprNeed(List<String> questionTexts, List<Alert> alerts) {
   if (!alerts.any((l) => l.id == noResponseLine)) return CprNeed.no;
   final texts = [for (final t in questionTexts) t.replaceAll('’', "'")];
   final state = texts.map(_stateIn).nonNulls.firstOrNull;
-  if (state == _State.awake ||
-      texts.any(_pet.hasMatch) && !texts.any(_person.hasMatch)) {
+  if (state == _State.awake) return CprNeed.no;
+  final out = texts.any(_out.hasMatch);
+  final person = texts.any(_person.hasMatch);
+  final choking = texts.any(_choking.hasMatch);
+  final machine = texts.any(_machine.hasMatch);
+  if (texts.any(_unborn.hasMatch) && !_outBesides(texts, _onlyNotMoving) ||
+      !out && texts.any(_confused.hasMatch) && !texts.any(_down.hasMatch)) {
     return CprNeed.no;
   }
-  final needed = texts.any(_choking.hasMatch)
-      ? texts.any(_down.hasMatch) || _outBesides(texts, _onlyNoBreath)
-      : texts.any(_machine.hasMatch)
-      ? _outBesides(texts, _onlyNotMoving)
-      : !texts.any(_notLyingThere.hasMatch) || texts.any(_out.hasMatch);
-  if (!needed) return CprNeed.no;
-  return state != _State.both &&
-          texts.any((t) => _out.allMatches(t).any((m) => !_past(t, m)))
-      ? CprNeed.yes
-      : CprNeed.unclear;
+  if (!person && !texts.any(_pronoun.hasMatch)) {
+    if (texts.any(_pet.hasMatch)) return CprNeed.no;
+    if (machine && !_outBesides(texts, _onlyNotMoving)) return CprNeed.no;
+    if (!out && texts.any(_notLyingThere.hasMatch)) return CprNeed.no;
+  }
+  if (choking && !out && !texts.any(_down.hasMatch)) return CprNeed.no;
+  final sure =
+      state == _State.out &&
+      (person || !texts.any(_pet.hasMatch)) &&
+      (!choking ||
+          texts.any(_down.hasMatch) ||
+          _outBesides(texts, _onlyNoBreath)) &&
+      texts.any((t) => _out.allMatches(t).any((m) => !_past(t, m)));
+  return sure ? CprNeed.yes : CprNeed.unclear;
 }
 
 bool _outBesides(List<String> texts, RegExp weak) =>
@@ -235,6 +266,9 @@ enum _State {
   awake,
   out,
 
+  /// Only [_maybeAwake].
+  maybe,
+
   /// Says that they do not respond, and after that something that sounds
   /// awake. Often that is about someone else ("not breathing, please tell me
   /// she is okay"), so it must not count as awake.
@@ -247,6 +281,8 @@ enum _State {
 /// awake: "awake now, but he was unconscious 5 minutes ago". When it says
 /// that they do not respond now, a sign before that is over ("he was awake,
 /// now he doesn't respond") and one after it leaves it open ([_State.both]).
+/// A sign before a fall or faint is over too, unless that was earlier: "she
+/// woke up fine, then collapsed", but "talking now, he collapsed an hour ago".
 _State? _stateIn(String text) {
   final out = _out.allMatches(text).toList();
   final awake = _awake
@@ -257,16 +293,31 @@ _State? _stateIn(String text) {
   final now = out.where((m) => !_past(text, m)).lastOrNull?.start;
   if (awake != null) {
     if (now != null) return awake > now ? _State.both : _State.out;
-    return _thenDown.hasMatch(text.substring(awake)) ? null : _State.awake;
+    final later = [
+      ...out,
+      ..._down.allMatches(text),
+    ].where((m) => m.start > awake && !_before(text, m));
+    return later.isEmpty ? _State.awake : _State.maybe;
   }
-  if (now == null && _maybeAwake.hasMatch(text)) return _State.awake;
+  if (now == null && _maybeAwake.hasMatch(text)) return _State.maybe;
   return out.isEmpty ? null : _State.out;
 }
 
-/// "Was talking, then suddenly collapsed".
-final _thenDown = RegExp(
-  r'\b(then|suddenly)\b.{0,20}\b(collapsed|fell|dropped|went down)\b|'
-  '(のに|急に|突然|あと|後).{0,12}(倒れ|くずれ|崩れ)',
+/// Whether the text says that [event] was earlier: "was unconscious", "an hour
+/// ago", 「さっき倒れた」. Not "passed out" alone.
+bool _before(String text, RegExpMatch event) {
+  final before = text.substring(0, event.start).split(_clauseEnd).last;
+  final after = text.substring(event.end).split(_clauseEnd).first;
+  if (_suddenly.hasMatch(before)) return false;
+  return _pastBefore.hasMatch(before) ||
+      _wasBefore.hasMatch('$before ${event[0]}$after');
+}
+
+final _suddenly = RegExp(r'急に|突然|直後|\bsuddenly\b', caseSensitive: false);
+final _wasBefore = RegExp(
+  r"さっき|先ほど|最初|昨日|昨夜|今朝|前(に|は)|\b(earlier|ago|before|at first|"
+  r"yesterday|this morning|after being|when (we|i|they)|was|were|wasn't|wasnt|"
+  r"couldn't|couldnt|had)\b",
   caseSensitive: false,
 );
 
@@ -308,23 +359,35 @@ final _bystander = RegExp(
 
 /// People in the question, to choose between the pages on chest compressions.
 final _people = RegExp(
-  '(?<child>赤ちゃん|赤ん坊|あかちゃん|乳児|幼児|小児|新生児|子ども|子供|こども|息子|娘|孫|姪|甥|小学生|園児|児童|'
-  '(?<![0-9０-９一二三四五六七八九十])(1[0-5]|[0-9]|１[０-５]|[０-９]|十[一二三四五]?|[一二三四五六七八九]) ?(歳|才)(?!前)|'
-  '[0-9０-９一二三四五六七八九十]+ ?(か月|ヶ月|カ月|ヵ月)(?!前)|'
-  r'\b(bab(y|ies)|infants?|newborn|toddlers?|child(ren)?|kids?|son|daughter|'
-  r'grandson|granddaughter|grandchild|niece|nephew|boy|girl|'
-  r'[0-9]+[ -]?(month|week|day)s?[ -]?old|'
-  r'(?<![0-9])(1[0-5]|[0-9])[ -]?(y(ea)?rs?[ -]?old|y ?/? ?o))\b)|'
+  '(?<child>赤ちゃん|赤ん坊|あかちゃん|ベビー|乳児|幼児|小児|新生児|生後|子ども(?!会)|子供(?!会)|こども(?!会)|'
+  '息子|娘|孫|姪|甥|小学生|園児|児童|幼稚園|保育園|未就学|の子(?![一-龥])|'
+  '(?<![0-9０-９一二三四五六七八九十])(1[0-5]|[0-9]|１[０-５]|[０-９]|十[一二三四五]?|[一二三四五六七八九]) ?(歳|才|さい)(?!前)|'
+  '[0-9０-９一二三四五六七八九十]{1,3} ?(か月|ヶ月|カ月|ヵ月)(?!前)|'
+  r"\b(bab(y|ies)|infants?|newborn|toddlers?|preschooler|child(ren)?|kids?|son(?!'s)|"
+  r"daughter(?!'s)|grandson|granddaughter|grandchild|niece|nephew|(?<!oh )boy|girl|"
+  r'little (one|brother|sister)|aged? (1[0-5]|[0-9])|'
+  r"(he|she|who)('s| is|s) (only |just )?(1[0-5]|[0-9])(?! ?(min|h|day|feet|m\b|times|%|[0-9]))|"
+  r'([0-9]{1,3}|one|two|three|four|five|six|seven|eight|nine|ten)[ -]?(month|week|day)s?[ -]?old|'
+  r'((?<![0-9])(1[0-5]|[0-9])|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)'
+  r'[ -]?(y(ea)?rs?[ -]?old|y ?/? ?o))\b)|'
   '(?<adult>父|母(?!乳)|夫|妻|主人|旦那|嫁|祖父|祖母|じい|ばあ|おじ|おば|おっさん|おっちゃん|'
-  '兄|姉|上司|課長|社長|先生|同僚|男性|女性|老人|高齢|大人|'
+  '兄|姉|上司|課長|社長|会長|先生|同僚|男性|女性|老人|高齢|大人|'
   r'\b(dad|father|mom|mum|mother|husband|wife|grand(ma|pa|dad|mother|father)|'
-  r'uncle|aunt|boss|man|woman|guy|adult|landlord|colleague|neighbou?r)\b)',
+  r'uncle|aunt|boss|man|woman|guy|adult|landlord|colleague|neighbou?r|teacher)\b)',
   caseSensitive: false,
 );
 
+/// The age of a grown-up, but not of the person who asks.
 final _adultAge = RegExp(
+  r"(?<!(私|俺|僕|自分)は?)(?<!\b(i'm|im|i am) )("
   '(1[6-9]|[2-9][0-9]|１[６-９]|[２-９][０-９]|[二三四五六七八九]十[一-九]?) ?(歳|才)|'
-  r'\b(1[6-9]|[2-9][0-9])[ -]?(y(ea)?rs?[ -]?old|y ?/? ?o)\b',
+  r'\b(1[6-9]|[2-9][0-9])[ -]?(y(ea)?rs?[ -]?old|y ?/? ?o)\b)',
+  caseSensitive: false,
+);
+
+/// A son of 45 is an adult, a baby never.
+final _maybeGrown = RegExp(
+  '^(息子|娘|孫|姪|甥|son|daughter|grandson|granddaughter|grandchild|niece|nephew|boy|girl)',
   caseSensitive: false,
 );
 
@@ -332,15 +395,17 @@ final _adultAge = RegExp(
 /// before the text says so, or the next one. "My husband is not breathing,
 /// the kids are here" is about an adult. Null when it names nobody.
 bool? _isChild(String text) {
-  if (_adultAge.hasMatch(text)) return false;
+  final grown = _adultAge.hasMatch(text);
   final people = _people.allMatches(text).toList();
-  if (people.isEmpty) return null;
+  if (people.isEmpty) return grown ? false : null;
   final out = _out.allMatches(text).toList();
   final sign = out.where((m) => !_past(text, m)).firstOrNull ?? out.firstOrNull;
   final before = sign == null
       ? null
       : people.where((m) => m.start < sign.start).lastOrNull;
-  return (before ?? people.first).namedGroup('child') != null;
+  final person = before ?? people.first;
+  return person.namedGroup('child') != null &&
+      !(grown && _maybeGrown.hasMatch(person[0]!));
 }
 
 final _breathing = RegExp('呼吸の確認');
@@ -369,7 +434,12 @@ List<Passage> cprPages(
   final source = package.passages.where((p) => identical(p.source, own.source));
   Passage? page(RegExp heading) =>
       source.where((p) => heading.hasMatch(p.heading)).firstOrNull;
-  final child = questionTexts.map(_isChild).nonNulls.firstOrNull ?? false;
+  final child =
+      [for (final t in questionTexts) t.replaceAll('’', "'")]
+          .map(_isChild)
+          .nonNulls
+          .firstOrNull ??
+      false;
   return [
     own,
     ?page(_breathing),
@@ -386,7 +456,11 @@ bool speakOfBothCases(List<String> questionTexts, List<Alert> alerts) =>
     alerts.length == 1 &&
     cprNeed(questionTexts, alerts) == CprNeed.unclear &&
     questionTexts.any(
-      (t) => _out.hasMatch(t) || _down.hasMatch(t) || _drowned.hasMatch(t),
+      (t) =>
+          _out.hasMatch(t) ||
+          _down.hasMatch(t) ||
+          _drowned.hasMatch(t) ||
+          _maybeAwake.hasMatch(t),
     );
 
 final _drowned = RegExp('溺れ|おぼれ|drown', caseSensitive: false);

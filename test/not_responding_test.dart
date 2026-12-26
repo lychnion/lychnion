@@ -4,6 +4,7 @@ import 'package:lychnion/knowledge/cold_person.dart';
 import 'package:lychnion/knowledge/grounded_answer.dart';
 import 'package:lychnion/knowledge/knowledge_package.dart';
 import 'package:lychnion/knowledge/not_responding.dart';
+import 'package:lychnion/knowledge/retriever.dart';
 
 import 'support/fake_llm.dart';
 
@@ -49,9 +50,6 @@ void main() {
   test('what is said of the past does not count for someone awake', () {
     for (final q in [
       'awake now but was unconscious 5 min ago',
-      "shes smiling at me now but she wasn't breathing when we found her",
-      'もう目が合うし笑ってる でもさっきまで息してなかった',
-      'baby stopped breathing for like 10 secs, breathing fine now',
       'shes sitting up and talking, she had gone unconscious',
     ]) {
       expect(cprNeed([q], line), CprNeed.no, reason: q);
@@ -112,6 +110,46 @@ void main() {
     expect(cprNeed(['dad fainted, now dad is talking'], line), CprNeed.no);
   });
 
+  test('weak words never leave the pages out', () {
+    for (final q in [
+      '座っていた父が急に意識を失った',
+      '食事を食べていた祖父が気絶した',
+      'お餅を食べていた祖父が意識を失った',
+      '大丈夫だって言った直後に意識を失った',
+      'さっき起きてきた父が急に意識を失った',
+      '座ってた母が突然倒れた',
+      'He was eating and went unconscious',
+      'we were laughing and he went limp',
+      'After drinking a lot last night my friend is unresponsive',
+      'He was sitting in his chair, unresponsive when I got home this morning',
+      "my friend was drinking and passed out, we can't get him up",
+      'my dad collapsed while eating dinner',
+      'she woke up fine this morning and collapsed at noon',
+      'she keeled over while playing cards',
+      "He's lying on the floor, eyes open, not saying anything",
+      'his eyes rolled back and he says nothing',
+      'He collapsed. He is breathing now and then, gasping',
+      "The dog collapsed next to grandpa who isn't breathing",
+      '牛が倒れてる横でじいちゃんが息をしていない',
+      "The horse collapsed on top of him, he's not breathing",
+      'He had a sore throat yesterday, now he is not breathing',
+      'He was coughing up blood and is not breathing',
+      '喉が渇いたと言っていた父が息をしていない',
+      '川から引き上げた人が息をしていない。喉に水があるかも',
+      '車が急に止まって父が動かない',
+      "My uncle is in a car, engine stopped, he's not moving",
+    ]) {
+      expect(adds([q]), isTrue, reason: q);
+    }
+    expect(
+      adds(['父が急に倒れた', 'My father suddenly collapsed while eating']),
+      isTrue,
+    );
+    for (final q in ['意識を失いかけた', '気絶しそう', '気絶から覚めた']) {
+      expect(cprNeed([q], line), isNot(CprNeed.yes), reason: q);
+    }
+  });
+
   test('compressions for a child only when the child does not respond', () {
     String third(String q) => cprPages(all, [q], line)[2].heading;
     for (final q in [
@@ -122,12 +160,29 @@ void main() {
       'my husband is not breathing, the kids are here',
       'our kids found my dad, he is not breathing',
       '男性が息をしていない',
+      '子供会で会長さんが息をしていない',
+      "my son's teacher is not breathing",
+      'oh boy he is not breathing',
       'he is not breathing',
     ]) {
       expect(third(q), startsWith('胸骨圧迫'), reason: q);
     }
     for (final q in [
       '娘が息をしていない',
+      'うちの子が息をしていない',
+      '生後2日の子が息をしていない',
+      '幼稚園の子が息をしていない',
+      '弟（5さい）が息をしていない',
+      '4ヶ月の娘が息をしていない 私は32歳',
+      '私は35歳。子供が息をしていない',
+      "I'm 30 years old and my baby is not breathing",
+      'my baby is not breathing, I am 25 years old',
+      'my little one is not breathing',
+      "she's 2 and not breathing",
+      'my sister who is 5 is not breathing',
+      "he’s only 3, he's not breathing",
+      'my little brother, age 4, is not breathing',
+      'a six year old is not breathing',
       '3歳の子が息をしていない',
       '６か月の赤ちゃんが息をしていない',
       '母です。赤ちゃんが息をしていない',
@@ -161,6 +216,10 @@ void main() {
   test('unclear when nothing says how the person is now', () {
     for (final q in [
       'he collapsed on the station stairs',
+      // Weak signs of being awake.
+      "shes smiling at me now but she wasn't breathing when we found her",
+      'もう目が合うし笑ってる でもさっきまで息してなかった',
+      'baby stopped breathing for like 10 secs, breathing fine now',
       'hes waving at us, was lifeless when they got him',
       "found him behind the shed, he wasn't breathing, what do i do",
       'AEDの使い方',
@@ -171,19 +230,22 @@ void main() {
   });
 
   test('for choking only when they do not respond', () {
+    for (final q in ['父が餅を喉に詰まらせて苦しそう', '父が窒息している', '餅が詰まって息ができない']) {
+      expect(adds([q]), isFalse, reason: q);
+    }
     for (final q in [
-      '父が餅を喉に詰まらせて苦しそう',
-      '父が窒息している',
-      '餅が詰まって息ができない',
       '餅が詰まって息してない',
       "my dad is choking on mochi, he's not breathing",
+      'not breathing but still standing, hands on his throat, sushi',
+      'hamster is cold and not moving is he dead or hibernating',
     ]) {
-      expect(adds([q]), isFalse, reason: q);
+      expect(cprNeed([q], line), CprNeed.unclear, reason: q);
     }
     for (final q in [
       '餅を詰まらせた祖母が意識なくなった どうしよう',
       'he was choking on steak and now he is unconscious',
       'baby choked on a toy and went limp',
+      '団子詰まらせて倒れた 息なし',
     ]) {
       expect(adds([q]), isTrue, reason: q);
     }
@@ -196,6 +258,8 @@ void main() {
       'おぼれた夢を見た',
       '発電機が止まった 動かん',
       "my dog isn't breathing",
+      '妊娠中 お腹の赤ちゃんが動かない気がする',
+      '雪山で高山病になった人の意識がもうろうとしている',
     ]) {
       expect(adds([q]), isFalse, reason: q);
     }
@@ -306,6 +370,21 @@ void main() {
         startsWith('人が倒れていたら'),
         startsWith('呼吸の確認'),
       ]);
+    });
+
+    test('the page on compressions goes after those on neither', () async {
+      final keep = GroundedAnswerer.fewer(
+        [for (final p in all.passages.take(4)) Hit(p, 1)],
+        needed: {all.passages.first.id},
+        vital: {all.passages[1].id},
+      )!;
+      expect(keep.map((h) => h.passage.id), contains(all.passages.first.id));
+      final less = GroundedAnswerer.fewer(
+        keep.take(2).toList(),
+        needed: {all.passages.first.id},
+        vital: {all.passages[1].id},
+      )!;
+      expect(less.single.passage.id, all.passages[1].id);
     });
 
     test('a page on warming stays when the prompt is too long', () async {

@@ -462,19 +462,14 @@ class GroundedAnswerer {
           if (!cprIds.contains(h.passage.id)) h,
       ];
       vital = {...vital, for (final p in cpr.take(2)) p.id};
-      added = {
-        ...added,
-        for (final p in cpr.skip(2))
-          if (!own.containsKey(p.id)) p.id,
-      };
-      // Someone cold who does not respond needs both: one page on warming
-      // stays longer than those on neither.
-      if (addColdPages(asked, alerts)) {
-        needed = {
+      needed = {
+        for (final p in cpr.skip(2)) p.id,
+        // Someone cold who does not respond needs both: one page on warming
+        // stays longer than those on neither.
+        if (addColdPages(asked, alerts))
           for (final h in found.where((h) => coldPage(h.passage)).take(1))
             h.passage.id,
-        };
-      }
+      };
     }
     // A line's page alone is no answer about the animal: a snake bite in a
     // thunderstorm must not be answered from the lightning page. For someone

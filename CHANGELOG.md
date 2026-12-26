@@ -112,14 +112,15 @@ here should be relied on alone in an emergency. Source only; build it as
   and chest compressions, for a child the page for children. They come on
   top of the pages found; with another safety line an adult gets one page
   fewer, to leave room for digging out, fresh air or warmth. Not when the
-  question says that the person is awake now, is about an animal, a machine,
-  something that fell or someone who cannot move, nor for choking as long as
-  they respond. When the words leave that open ("he collapsed"), the AI gets
-  only the pages on checking the response and the breathing, and is asked to
-  write about both cases (not with another safety line): what to do if they do
-  not respond now, and no compressions if they are awake. The app knows only
-  certain words for all this, so some people who are awake again still get
-  these pages. The guides have no page on choking yet.
+  question clearly says that the person is awake now, nor when it names only
+  an animal, a machine, something that fell or someone who cannot move. When
+  the words leave open whether someone responds ("he collapsed", "choking and
+  not breathing"), the AI gets only the pages on checking the response and the
+  breathing, and is asked to write about both cases (not with another safety
+  line): what to do if they do not respond now, and no compressions if they
+  are awake. The app knows only certain words for all this, so many people who
+  are awake again still get these pages. The guides have no page on choking
+  yet.
 - **Tsunami and avalanche come before "wrap up".** When the line on
   hypothermia shows and the question names a tsunami, the line on leaving the
   coast shows too, above it. For someone buried by an avalanche the line on
