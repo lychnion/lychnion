@@ -58,16 +58,18 @@ abstract final class MvtLimits {
   /// (real: at most 386). A dashed line is cut into its dashes on the UI
   /// thread, by its length on the screen: without this cap, 5,000 long
   /// segments (20 kB) took 7 s and 2 GB to draw. Tiles that are shown
-  /// enlarged may hold less, see [lengthAt].
-  static const maxLength = 1500.0;
+  /// enlarged may hold less, see [lengthAt]. This limits the work on the UI
+  /// thread; turning the lines into an image can still take seconds.
+  static const maxLength = 800.0;
 
   /// The closest zoom of the map.
   static const mapMaxZoom = 18;
 
   /// The most length for a tile at zoom [z] of a file that ends at
   /// [fileMaxZoom]. The map enlarges the tiles of the file's last zoom up
-  /// to [mapMaxZoom]: a file that ends at 14 or later gets [maxLength]
-  /// there, one that ends earlier half as much per zoom.
+  /// to [mapMaxZoom]: a file that ends at 13 or later gets [maxLength]
+  /// there, one that ends earlier half as much per zoom. So maps that end
+  /// at 12 or below are not supported: real tiles there can be refused.
   ///
   /// Not covered: right after a jump to a closer zoom the map draws a tile
   /// it already has, enlarged, until the right one is read. Real tiles hold
@@ -75,7 +77,7 @@ abstract final class MvtLimits {
   /// crafted file can make the map stall for that moment.
   static double lengthAt(int z, int fileMaxZoom) => z < fileMaxZoom
       ? maxLength
-      : min(maxLength, maxLength * pow(2.0, z - 14));
+      : min(maxLength, maxLength * pow(2.0, z - 13));
 }
 
 /// What a checked tile holds; the tests use it to measure real tiles.

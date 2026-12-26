@@ -32,7 +32,17 @@ const sitesPath = 'assets/maps/jp.map.nishinomiya.sites.sqlite';
 
 final throwsFormat = throwsA(isA<FormatException>());
 
-final _theme = offlineLightTheme(lang: 'en', contours: true);
+/// Without the background, which would be drawn for an empty tile too.
+final _theme = () {
+  final t = offlineLightTheme(lang: 'en', contours: true);
+  return Theme(
+    id: t.id,
+    layers: [
+      for (final l in t.layers)
+        if (l.sourceLayer != null) l,
+    ],
+  );
+}();
 
 /// Decodes a tile of zoom [dataZoom] (else [zoom]) and draws its first
 /// display tile at [zoom] as the map does, labels included, with the
@@ -905,20 +915,21 @@ void main() {
         ]),
       );
       for (final type in [2, 3]) {
-        expect(checkMvt(zigzag(type, 180)).length, closeTo(1440, 1));
-        expect(() => checkMvt(zigzag(type, 190)), throwsFormat);
+        expect(checkMvt(zigzag(type, 98)).length, closeTo(784, 1));
+        expect(() => checkMvt(zigzag(type, 102)), throwsFormat);
       }
-      expect(drawAll(zigzag(2, 180)), isTrue);
+      expect(drawAll(zigzag(2, 98)), isTrue);
+      expect(drawAll(Uint8List.fromList(tileOf([layer([])]))), isFalse);
     });
 
     test('a tile that is shown enlarged may hold less line', () async {
       expect(MvtLimits.lengthAt(15, 15), MvtLimits.maxLength);
       expect(MvtLimits.lengthAt(10, 15), MvtLimits.maxLength);
       expect(MvtLimits.lengthAt(18, 18), MvtLimits.maxLength);
-      expect(MvtLimits.lengthAt(14, 14), MvtLimits.maxLength);
-      expect(MvtLimits.lengthAt(13, 13), MvtLimits.maxLength / 2);
+      expect(MvtLimits.lengthAt(13, 13), MvtLimits.maxLength);
+      expect(MvtLimits.lengthAt(12, 12), MvtLimits.maxLength / 2);
       expect(MvtLimits.lengthAt(0, 0), lessThan(0.1));
-      // 14 extents, all inside the part that is on the screen.
+      // 14 extents, back and forth at one place.
       final tile = tileOf([
         layer([
           feature(2, [
