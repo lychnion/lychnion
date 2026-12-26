@@ -105,22 +105,19 @@ here should be relied on alone in an emergency. Source only; build it as
   the answer still does. No pages are added when the question
   mentions heat and has no word for cold, since that line also shows for some
   people with heat stroke.
-- **The AI reads how to do CPR when someone does not respond.** For "my kid
-  drowned in the pool, not breathing" the line on calling 119 and an AED
-  showed, but the AI below it said "No answer in the sources". When that line
-  shows, the AI now also gets the pages on calling 119 and checking the
-  breathing, which say when to start chest compressions. How to do them it
-  gets only when the question clearly names an adult or a child, each their
-  own page, since 5 cm deep is wrong for a baby, and for an adult not with
-  another safety line, to leave room for digging out, fresh air or warmth.
-  Words that sound awake never take the pages away, since they are often about
-  someone else ("the kids are crying"). When the question leaves open whether
-  the person responds now, or sounds as if they are awake, the AI is asked to
-  write about both cases (not with another safety line): what to do if they do
-  not respond, and no compressions if they are awake. No pages only when the
-  question is not about a person who may not respond, for example only about
-  an animal, a machine or something that fell. The app knows only certain
-  words for all this. The guides have no page on choking yet.
+- **The AI reads the first steps of CPR when someone may not respond.** For
+  "my kid drowned in the pool, not breathing" the line on calling 119 and an
+  AED showed, but the AI below it said "No answer in the sources". Whenever
+  that line shows, the AI now also gets the pages on calling 119 and on
+  checking the breathing, which says when to start chest compressions. They
+  come on top of the pages found, also for someone who is awake again, a dog
+  or a fallen tree, since no list of words can tell those apart for sure. When
+  the question does not say for sure that someone does not respond now, the AI
+  is asked to write about both cases (not with another safety line): what to
+  do if they do not respond, and no compressions if they are awake. It gets no
+  page on how to do compressions on top, since the depth differs for adults
+  and children and the question does not always say who it is about. The
+  guides have no page on choking yet.
 - **Tsunami and avalanche come before "wrap up".** When the line on
   hypothermia shows and the question names a tsunami, the line on leaving the
   coast shows too, above it. For someone buried by an avalanche the line on
