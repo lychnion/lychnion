@@ -1,0 +1,230 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:lychnion/knowledge/bundled_packages.dart';
+import 'package:lychnion/knowledge/cold_person.dart';
+import 'package:lychnion/knowledge/grounded_answer.dart';
+import 'package:lychnion/knowledge/knowledge_package.dart';
+import 'package:lychnion/knowledge/not_responding.dart';
+
+import 'support/fake_llm.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  final all = KnowledgePackage.merge([
+    for (final id in bundledPackages)
+      KnowledgePackage.open('assets/packages/$id.sqlite'),
+  ]);
+  final line = all.alerts.where((l) => l.id == noResponseLine).toList();
+  bool adds(List<String> q) => cprNeed(q, line) != CprNeed.no;
+
+  test('for someone who does not respond', () {
+    for (final q in [
+      'my kid drowned in the pool, not breathing',
+      '子供がプールでおぼれて息をしていない',
+      '父が急に倒れて息してない どうしたらいい',
+      '呼んでも返事ない',
+      'he was awake a minute ago, now he doesn’t respond',
+      'さっきまで話してたのに、意識がない',
+      'she was talking and then she stopped breathing',
+      'おぼれた',
+    ]) {
+      expect(adds([q]), isTrue, reason: q);
+      expect(cprNeed([q], const []), CprNeed.no, reason: 'no line: $q');
+    }
+  });
+
+  test('not for someone who is awake now', () {
+    for (final q in [
+      'さっき妻が気を失ったけど、今は目が覚めて普通に話してる。病院行くべき？',
+      'my wife fainted but she is awake and talking',
+      'He was unconscious, came to after a minute',
+      '溺れたけど意識ははっきりしてる',
+      '車が雪に埋まって動けない',
+      '登山中に足をくじいて動けない',
+      "I can't move my leg",
+    ]) {
+      expect(adds([q]), isFalse, reason: q);
+    }
+  });
+
+  test('what is said of the past does not count for someone awake', () {
+    for (final q in [
+      'awake now but was unconscious 5 min ago',
+      "shes smiling at me now but she wasn't breathing when we found her",
+      'もう目が合うし笑ってる でもさっきまで息してなかった',
+      'baby stopped breathing for like 10 secs, breathing fine now',
+      'shes sitting up and talking, she had gone unconscious',
+    ]) {
+      expect(cprNeed([q], line), CprNeed.no, reason: q);
+    }
+    for (final q in [
+      "told me she's fine and just tired. now I can't wake her",
+      'さっき倒れて反応がない',
+      '子供が今は反応しません',
+      "he won't wake up this morning",
+      'he tipped sideways, wont come round',
+      'さっき薬を飲んだのに いまゆすってもおきない',
+    ]) {
+      expect(cprNeed([q], line), CprNeed.yes, reason: q);
+    }
+  });
+
+  test('unclear when nothing says how the person is now', () {
+    for (final q in [
+      'he collapsed on the station stairs',
+      'hes waving at us, was lifeless when they got him',
+      "found him behind the shed, he wasn't breathing, what do i do",
+      'AEDの使い方',
+    ]) {
+      expect(cprNeed([q], line), CprNeed.unclear, reason: q);
+      expect(cprPages(all, [q], line), hasLength(2), reason: q);
+    }
+  });
+
+  test('for choking only when they do not respond', () {
+    for (final q in [
+      '父が餅を喉に詰まらせて苦しそう',
+      '父が窒息している',
+      '餅が詰まって息ができない',
+      '餅が詰まって息してない',
+      "my dad is choking on mochi, he's not breathing",
+    ]) {
+      expect(adds([q]), isFalse, reason: q);
+    }
+    for (final q in [
+      '餅を詰まらせた祖母が意識なくなった どうしよう',
+      'he was choking on steak and now he is unconscious',
+      'baby choked on a toy and went limp',
+    ]) {
+      expect(adds([q]), isTrue, reason: q);
+    }
+  });
+
+  test('not for things', () {
+    for (final q in [
+      'テレビが急に倒れた',
+      '木が突然倒れた 道がふさがってる',
+      'おぼれた夢を見た',
+      '発電機が止まった 動かん',
+      "my dog isn't breathing",
+    ]) {
+      expect(adds([q]), isFalse, reason: q);
+    }
+  });
+
+  test('the typed question counts before its translation', () {
+    expect(adds(['he is not responding', '彼は話しています']), isTrue);
+    expect(adds(['she is awake now', '彼女は意識がない']), isFalse);
+    expect(adds(['wie geht es', '息をしていない']), isTrue);
+  });
+
+  group('pages', () {
+    List<String> headings(String q, [List<Alert>? lines]) => [
+      for (final p in cprPages(all, [q], lines ?? line)) p.heading,
+    ];
+
+    test('check, breathing and compressions, for a child its own', () {
+      expect(headings('父が息してない'), [
+        startsWith('人が倒れていたら'),
+        startsWith('呼吸の確認'),
+        startsWith('胸骨圧迫（心臓マッサージ）のやり方 成人'),
+      ]);
+      for (final q in ['赤ちゃんが息してない', '3歳の子が反応ない', 'my toddler is limp']) {
+        expect(headings(q).last, startsWith('子ども（小児）'), reason: q);
+      }
+    });
+
+    test('one fewer with another safety line, but not for a child', () {
+      final two = [
+        ...line,
+        ...all.alerts.where((l) => avalancheLines.contains(l.id)),
+      ];
+      expect(two, hasLength(2));
+      expect(headings('友達を掘り出した 息してない', two), hasLength(2));
+      expect(headings('息子を掘り出した 息してない', two), hasLength(3));
+    });
+
+    test('none without the line', () {
+      expect(headings('息してない', const []), isEmpty);
+    });
+  });
+
+  group('answer', () {
+    Future<GroundedAnswer> ask(String q) async {
+      final a = GroundedAnswer(q);
+      await GroundedAnswerer(FakeLlm(['OK [1]']), all).answer(a, () {});
+      return a;
+    }
+
+    test('reads the pages first and keeps those the question found', () async {
+      final a = await ask('子供がプールでおぼれて息をしていない');
+      expect(a.alerts.map((l) => l.id), [noResponseLine]);
+      expect(a.hits.take(3).map((h) => h.passage.heading), [
+        startsWith('人が倒れていたら'),
+        startsWith('呼吸の確認'),
+        startsWith('子ども（小児）'),
+      ]);
+      final ids = [for (final h in a.hits) h.passage.id];
+      expect(ids.toSet(), hasLength(ids.length), reason: 'no page twice');
+    });
+
+    test('tells the AI whom compressions are for', () async {
+      for (final (q, ja, note) in [
+        ('父が息をしていない', null, '反応がない人だけ'),
+        ('my dad is not breathing', '父が息をしていない', 'does not respond'),
+        ('父が溺れたけど意識ははっきりしてる', null, null),
+      ]) {
+        final llm = FakeLlm([?ja, 'OK [1]']);
+        await GroundedAnswerer(llm, all).answer(GroundedAnswer(q), () {});
+        for (final n in ['反応がない人だけ', 'does not respond, never']) {
+          expect(
+            (llm.prompt ?? '').contains(n),
+            note != null && n.startsWith(note),
+            reason: '$q: $n',
+          );
+        }
+      }
+    });
+
+    test('speaks of both cases when it is unclear', () async {
+      Future<String> prompt(String q, [String? ja]) async {
+        final llm = FakeLlm([?ja, 'OK [1]']);
+        await GroundedAnswerer(llm, all).answer(GroundedAnswer(q), () {});
+        return llm.prompt!;
+      }
+
+      expect(await prompt('課長が床に倒れてて 声かけても反応なかった'), contains('2文目は'));
+      expect(await prompt('父が息をしていない'), isNot(contains('2文目は')));
+      expect(
+        await prompt(
+          'found him behind the shed, he was not breathing',
+          '小屋の裏で見つけたとき、呼吸がありませんでした',
+        ),
+        contains('If they are awake now,'),
+      );
+    });
+
+    test('a prompt that is too long keeps the first two pages', () async {
+      const q = '子供がプールでおぼれて息をしていない';
+      final whole = FakeLlm();
+      await GroundedAnswerer(whole, all).answer(GroundedAnswer(q), () {});
+      final a = GroundedAnswer(q);
+      final llm = FakeLlm(['OK [1]'], whole.prompt!.length - 1);
+      await GroundedAnswerer(llm, all).answer(a, () {});
+      expect(a.text, 'OK [1]');
+      expect(llm.prompts.length, greaterThan(1));
+      expect(a.hits.take(2).map((h) => h.passage.heading), [
+        startsWith('人が倒れていたら'),
+        startsWith('呼吸の確認'),
+      ]);
+    });
+
+    test('not for someone who is awake', () async {
+      final a = await ask('父が溺れたけど意識ははっきりしてる');
+      expect(a.alerts.map((l) => l.id), contains(noResponseLine));
+      expect(
+        a.hits.where((h) => h.passage.heading.startsWith('胸骨圧迫')),
+        isEmpty,
+      );
+    });
+  });
+}

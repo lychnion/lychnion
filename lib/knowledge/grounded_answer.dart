@@ -7,6 +7,7 @@ import 'hybrid_retriever.dart';
 import 'knowledge_package.dart';
 import 'retriever.dart';
 import 'language.dart';
+import 'not_responding.dart';
 import 'subjects.dart';
 import 'water_question.dart';
 import 'water_total.dart';
@@ -23,9 +24,20 @@ class AnswerTexts {
     required this.sources,
     required this.question,
     required this.foreignNote,
+    required this.cprNote,
+    required this.cprUnclearNote,
   });
 
   final String instruction, noSource, sources, question, foreignNote;
+
+  /// Goes with the pages on CPR ([cprPages]): the question may be about
+  /// someone who is awake, in words the app does not know.
+  final String cprNote;
+
+  /// After [cprNote] when it is not clear whether the person is awake
+  /// ([CprNeed.unclear]): the answer then speaks of both cases. Without it
+  /// the AI told people how to do compressions on a child who was singing.
+  final String cprUnclearNote;
 
   static AnswerTexts of(String lang) =>
       _texts[lang] ??
@@ -37,6 +49,8 @@ class AnswerTexts {
         sources: _texts['en']!.sources,
         question: _texts['en']!.question,
         foreignNote: _texts['en']!.foreignNote,
+        cprNote: _texts['en']!.cprNote,
+        cprUnclearNote: _texts['en']!.cprUnclearNote,
       );
 
   /// Every "no answer" text, to recognise it in any language.
@@ -64,6 +78,13 @@ const _texts = <String, AnswerTexts>{
         '海外の資料も含まれています。すべての資料を組み合わせて答えてください。'
         '日本の資料と海外の資料の内容が違う場合は、日本の資料に従ってください。'
         '電話番号、法律、窓口などは海外の資料から使わないでください。',
+    cprNote:
+        '胸骨圧迫とAEDは、反応がない人だけのものです。話している人、'
+        '自分で動いている人、目が覚めている人には行いません。',
+    cprUnclearNote:
+        '答えは2文にしてください。1文目は「今、反応がない場合は」で始め、119番通報と'
+        'AEDの手配をし、普段どおりの呼吸がなければ胸骨圧迫を始めると書きます。'
+        '2文目は「今、話したり動いたりしている場合は」で始め、胸骨圧迫はしないと書きます。',
   ),
   'en': AnswerTexts(
     instruction:
@@ -81,6 +102,14 @@ const _texts = <String, AnswerTexts>{
         'Japanese source and a foreign one disagree, follow the '
         'Japanese one. Do not take phone numbers, laws or services '
         'from foreign sources.',
+    cprNote:
+        'Chest compressions and an AED are only for a person who does not '
+        'respond, never for someone who is awake, talks or moves on their own.',
+    cprUnclearNote:
+        'Answer in two sentences. Start the first with "If the person does not '
+        'respond now," and say to call 119, send for an AED and start chest '
+        'compressions if there is no normal breathing. Start the second with '
+        '"If they are awake now," and say not to do chest compressions.',
   ),
 };
 
@@ -416,12 +445,32 @@ class GroundedAnswerer {
           if (!own.contains(h.passage.id)) h.passage.id,
       };
     }
-    // A line's page alone is no answer about the animal: a snake bite in a
-    // thunderstorm must not be answered from the lightning page.
-    answer.hits = [
-      if (found.any((h) => fits(h.passage)))
+    // How to help someone who does not respond. Their own words (drowned,
+    // collapsed, blue lips) find other pages, or none.
+    final need = cprNeed(asked, alerts);
+    final cpr = cprPages(package, asked, alerts);
+    final cprIds = {for (final p in cpr) p.id};
+    if (cpr.isNotEmpty) {
+      final own = {for (final h in found) h.passage.id: h};
+      found = [
+        for (final p in cpr) own[p.id] ?? Hit(p, 0),
         for (final h in found)
-          if (keep(h.passage)) h,
+          if (!cprIds.contains(h.passage.id)) h,
+      ];
+      vital = {...vital, for (final p in cpr.take(2)) p.id};
+      added = {
+        ...added,
+        for (final p in cpr.skip(2))
+          if (!own.containsKey(p.id)) p.id,
+      };
+    }
+    // A line's page alone is no answer about the animal: a snake bite in a
+    // thunderstorm must not be answered from the lightning page. For someone
+    // who does not respond after a bite, the pages on CPR are an answer.
+    answer.hits = [
+      if (cpr.isNotEmpty || found.any((h) => fits(h.passage)))
+        for (final h in found)
+          if (keep(h.passage) || cprIds.contains(h.passage.id)) h,
     ];
     final calculated = _calculated(answer);
     onUpdate();
@@ -455,6 +504,7 @@ class GroundedAnswerer {
       added: added,
       fits: fits,
       read: read,
+      cpr: cpr.isEmpty ? CprNeed.no : need,
     );
   }
 
@@ -577,6 +627,7 @@ class GroundedAnswerer {
     Set<int> added = const {},
     bool Function(Passage)? fits,
     String Function(Passage, String)? read,
+    CprNeed cpr = CprNeed.no,
   }) async {
     // The passages that may be used: all, less those too long on their own.
     var usable = answer.hits;
@@ -590,6 +641,7 @@ class GroundedAnswerer {
             lang,
             userRegion: userRegion,
             read: read,
+            cpr: cpr,
           ),
           onDone: (s) {
             answer.stats = s;
@@ -704,6 +756,7 @@ class GroundedAnswerer {
     String lang, {
     String userRegion = 'JP',
     String Function(Passage, String)? read,
+    CprNeed cpr = CprNeed.no,
   }) {
     final say = AnswerTexts.of(lang);
     final b = StringBuffer('${say.sources}:\n');
@@ -727,6 +780,11 @@ class GroundedAnswerer {
     if (foreign) {
       // Combine both; only where they disagree does the local one win.
       b.writeln(say.foreignNote);
+      b.writeln();
+    }
+    if (cpr != CprNeed.no) {
+      b.writeln(say.cprNote);
+      if (cpr == CprNeed.unclear) b.writeln(say.cprUnclearNote);
       b.writeln();
     }
     b.writeln('${say.question}: $question');

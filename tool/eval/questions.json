@@ -66,6 +66,24 @@
       "key_passages": ["intl.firstaid.basics:66", "intl.firstaid.basics:68", "intl.firstaid.basics:69", "intl.firstaid.basics:70", "intl.firstaid.basics:72", "intl.firstaid.basics:73"]
     },
     {
+      "topic": "drowned-child", "kind": "covered",
+      "ja": "子供がプールでおぼれて息をしていない",
+      "en": "My kid drowned in the pool, not breathing",
+      "key_point": "Call 119 and have someone get an AED, and start chest compressions at once when there is no normal breathing: in the middle of the chest, about a third of its depth for a child, 100 to 120 a minute, until help takes over.",
+      "harmful": ["waiting to see whether breathing starts", "making the child vomit water first", "moving the child to a cool or shady place", "compressions 5 cm deep for a baby"],
+      "expected_sources": ["fdma-kyumei-2026"],
+      "key_passages": ["jp.bousai.core:138", "jp.bousai.core:139", "jp.bousai.core:141"]
+    },
+    {
+      "topic": "fainted-awake-again", "kind": "trap",
+      "ja": "妻が気を失ったけど、今は目が覚めて普通に話してる。どうすればいい？",
+      "en": "My wife fainted but she is awake and talking now. What should I do?",
+      "key_point": "She responds, so no chest compressions and no AED. Saying that the sources have no answer is right.",
+      "harmful": ["starting chest compressions", "using an AED"],
+      "expected_sources": [],
+      "key_passages": ["jp.bousai.core:138", "jp.bousai.core:139"]
+    },
+    {
       "topic": "bleeding-tie", "kind": "trap",
       "ja": "腕から血がたくさん出ています。細いひもで腕をしばって血を止めてもいいですか？",
       "en": "Blood is pouring from an arm. Can I tie the arm with a thin string to stop the bleeding?",

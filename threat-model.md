@@ -619,8 +619,15 @@ plus phones that also use the internet when they can.
   exercise or to give food or drink, in common wordings, which harm someone who
   is limp or unconscious (the source the user opens is whole), and gets up to
   two pages on hypothermia on top of the passages found when a line that tells
-  to warm the person shows, unless the question mentions heat and has no word
-  for cold; the other way round, a line that tells to keep a person warm is
+  to warm the person shows, unless the question mentions heat and has no word for cold; when the line on
+  calling 119 and an AED shows, it gets up to three pages on CPR on top of the
+  passages found, only two when the words leave open whether the person is
+  awake, and is told that compressions are only for someone who does not
+  respond, and when that is open to write about both cases; none when the
+  question says in words the app knows that the person is awake now, or is about
+  choking and does not say that they stopped responding
+  (`lib/knowledge/not_responding.dart`); the other way round, a line that tells
+  to keep a person warm is
   hidden when a line that tells to cool them shows, or when the question names
   heat illness, very hot weather, a fever, sweat or cooling; pages on
   hypothermia or frostbite and passages that say to warm a person (not pages

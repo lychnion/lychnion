@@ -105,6 +105,20 @@ here should be relied on alone in an emergency. Source only; build it as
   the answer still does. No pages are added when the question
   mentions heat and has no word for cold, since that line also shows for some
   people with heat stroke.
+- **The AI reads how to do CPR when someone does not respond.** For "my kid
+  drowned in the pool, not breathing" the line on calling 119 and an AED
+  showed, but the AI below it said "No answer in the sources". When that line
+  shows, the AI now also gets the pages on calling 119, checking the breathing
+  and chest compressions, for children the page for children. They come on
+  top of the pages found; with another safety line one page fewer, so that
+  digging out, fresh air or warmth keep their place. Not when the
+  question says that the person is awake now, nor for choking as long as they
+  respond. When the words leave that open ("he collapsed"), the AI gets only
+  the pages on checking the response and the breathing, and is asked to write
+  about both cases: what to do if they do not respond now, and no compressions
+  if they are awake. The app knows only certain words for all this, so some
+  people who are awake again still get these pages. The guides have no page on
+  choking yet.
 - **Tsunami and avalanche come before "wrap up".** When the line on
   hypothermia shows and the question names a tsunami, the line on leaving the
   coast shows too, above it. For someone buried by an avalanche the line on

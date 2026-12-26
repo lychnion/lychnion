@@ -1441,7 +1441,8 @@ void main() {
         expect(wrapUp(a), isTrue);
         expect(a.hits.where((h) => urgentPage(h.passage)), isNotEmpty);
         expect(onCold(a), isNotEmpty);
-        expect(a.hits.length, lessThanOrEqualTo(6));
+        // Four found, two on hypothermia, two on someone who does not respond.
+        expect(a.hits.length, lessThanOrEqualTo(8));
       });
 
       test('keeps the pages on other dangers', () async {
