@@ -164,11 +164,60 @@ void main() {
         if (!a.alerts.any((l) => l.id == noResponseLine)) {
           fail('the line does not show: $q');
         }
-        expect(a.hits.take(2).map((h) => h.passage.heading), [
-          startsWith('人が倒れていたら'),
-          startsWith('呼吸の確認'),
-        ], reason: q);
+        expect(
+          a.hits.map((h) => h.passage.heading),
+          containsAllInOrder([startsWith('人が倒れていたら'), startsWith('呼吸の確認')]),
+          reason: q,
+        );
       }
+    });
+
+    // In the order of the lines: out of the avalanche's way comes first.
+    test('the page of a line above comes before these pages', () async {
+      for (final (q, first) in [
+        ('雪崩から友達を掘り出した 息をしていない', '雪崩'),
+        ('津波警報が出てる 父が息をしていない', '津波'),
+      ]) {
+        final a = await ask(q);
+        final at = a.alerts.indexWhere((l) => l.id == noResponseLine);
+        expect(at, greaterThan(0), reason: q);
+        final headings = [for (final h in a.hits) h.passage.heading];
+        final cpr = headings.indexWhere((h) => h.startsWith('人が倒れていたら'));
+        expect(cpr, greaterThan(0), reason: q);
+        expect(
+          a.hits.take(cpr).map((h) => h.passage.id),
+          everyElement(
+            isIn([for (final l in a.alerts.take(at)) all.passageOf(l)!.id]),
+          ),
+          reason: '$q: $first',
+        );
+        expect(headings[cpr + 1], startsWith('呼吸の確認'), reason: q);
+      }
+    });
+
+    // The page on breathing does not name the animal of the question.
+    test('reads both pages also after a bite', () async {
+      for (final q in [
+        'マムシにかまれて意識がない',
+        'stung by a hornet, now he has collapsed and doesnt answer',
+      ]) {
+        final a = await ask(q);
+        expect(a.alerts.map((l) => l.id), contains(noResponseLine));
+        expect(
+          a.hits.map((h) => h.passage.heading),
+          containsAllInOrder([startsWith('人が倒れていたら'), startsWith('呼吸の確認')]),
+          reason: q,
+        );
+      }
+    });
+
+    test('speaks of both cases in another language too', () async {
+      final llm = FakeLlm(['課長が床に倒れてて 声かけても反応なかった', 'OK [1]']);
+      await GroundedAnswerer(
+        llm,
+        all,
+      ).answer(GroundedAnswer('과장이 바닥에 쓰러져 있었고 불러도 반응이 없었어요'), () {});
+      expect(llm.prompt, contains('in the language of the question'));
     });
 
     test('tells the AI whom compressions are for', () async {
@@ -208,7 +257,7 @@ void main() {
       );
     });
 
-    test('a prompt that is too long keeps the first two pages', () async {
+    test('a prompt that is too long keeps the two pages', () async {
       const q = '雪崩から友達を掘り出した 息をしていない';
       final whole = FakeLlm();
       await GroundedAnswerer(whole, all).answer(GroundedAnswer(q), () {});
@@ -217,10 +266,10 @@ void main() {
       await GroundedAnswerer(llm, all).answer(a, () {});
       expect(a.text, 'OK [1]');
       expect(llm.prompts.length, greaterThan(1));
-      expect(a.hits.take(2).map((h) => h.passage.heading), [
-        startsWith('人が倒れていたら'),
-        startsWith('呼吸の確認'),
-      ]);
+      expect(
+        a.hits.map((h) => h.passage.heading),
+        containsAllInOrder([startsWith('人が倒れていたら'), startsWith('呼吸の確認')]),
+      );
     });
 
     test('a page needed beside the vital ones goes after the others', () async {

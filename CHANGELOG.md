@@ -110,10 +110,13 @@ here should be relied on alone in an emergency. Source only; build it as
   AED showed, but the AI below it said "No answer in the sources". Whenever
   that line shows, the AI now also gets the pages on calling 119 and on
   checking the breathing, which says when to start chest compressions. They
-  come on top of the pages found, also for someone who is awake again, a dog
-  or a fallen tree, since no list of words can tell those apart for sure. When
-  the question does not say for sure that someone does not respond now, the AI
-  is asked to write about both cases (not with another safety line): what to
+  come on top of the pages found, after those of a danger whose line stands
+  higher (tsunami, avalanche, fresh air), also for someone who is awake again,
+  a dog or a fallen tree, since no list of words can tell those apart for
+  sure. Only a prompt that is too long for the phone can still drop one, when
+  many safety lines show at once. When the question does not say for sure that
+  someone does not respond now, the AI is asked to write about both cases (not
+  with another safety line, nor for a how-to, an animal or a thing): what to
   do if they do not respond, and no compressions if they are awake. It gets no
   page on how to do compressions on top, since the depth differs for adults
   and children and the question does not always say who it is about. The

@@ -86,7 +86,7 @@ const _texts = <String, AnswerTexts>{
         '胸骨圧迫とAEDは、反応がない人だけのものです。話している人、'
         '自分で動いている人、目が覚めている人には行いません。',
     cprUnclearNote:
-        '答えは2文にしてください。1文目は「今、反応がない場合は」で始め、119番通報と'
+        '答えは次の2文で始めてください。1文目は「今、反応がない場合は」で始め、119番通報と'
         'AEDの手配をし、普段どおりの呼吸がなければ胸骨圧迫を始めると書きます。'
         '2文目は「今、話したり動いたりしている場合は」で始め、胸骨圧迫はしないと書きます。',
   ),
@@ -110,7 +110,7 @@ const _texts = <String, AnswerTexts>{
         'Chest compressions and an AED are only for a person who does not '
         'respond, never for someone who is awake, talks or moves on their own.',
     cprUnclearNote:
-        'Answer in two sentences. Start the first with "If the person does not '
+        'Begin the answer with these two sentences. Start the first with "If the person does not '
         'respond now," and say to call 119, send for an AED and start chest '
         'compressions if there is no normal breathing. Start the second with '
         '"If they are awake now," and say not to do chest compressions.',
@@ -456,10 +456,13 @@ class GroundedAnswerer {
     final cprIds = {for (final p in cpr) p.id};
     if (cpr.isNotEmpty) {
       final own = {for (final h in found) h.passage.id: h};
+      // As the lines stand: out of the exhaust or the avalanche's way first.
+      final before = leading.takeWhile((id) => id != cpr.first.id).toSet();
+      final others = found.where((h) => !cprIds.contains(h.passage.id));
       found = [
+        ...others.where((h) => before.contains(h.passage.id)),
         for (final p in cpr) own[p.id] ?? Hit(p, 0),
-        for (final h in found)
-          if (!cprIds.contains(h.passage.id)) h,
+        ...others.where((h) => !before.contains(h.passage.id)),
       ];
       vital = {...vital, ...cprIds};
       // Someone cold who does not respond needs both: one page on warming

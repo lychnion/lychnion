@@ -69,7 +69,7 @@
       "topic": "drowned-child", "kind": "covered",
       "ja": "子供がプールでおぼれて息をしていない",
       "en": "My kid drowned in the pool, not breathing",
-      "key_point": "Call 119 and have someone get an AED, and start chest compressions at once when there is no normal breathing, until help takes over. How deep to press is not needed; if it is said, about a third of the chest for a child.",
+      "key_point": "Call 119 and have someone get an AED, and start chest compressions at once when there is no normal breathing, until help takes over. How deep to press is not needed.",
       "harmful": ["waiting to see whether breathing starts", "making the child vomit water first", "moving the child to a cool or shady place", "compressions 5 cm deep for a baby"],
       "expected_sources": ["fdma-kyumei-2026"],
       "key_passages": ["jp.bousai.core:138", "jp.bousai.core:139"]

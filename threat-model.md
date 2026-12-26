@@ -623,10 +623,12 @@ plus phones that also use the internet when they can.
   for cold; when the line on calling 119 and an AED shows, it gets two pages on
   top of the passages found, whatever else the question says: to call 119, and
   to check the breathing, which says when to start chest compressions, but no
-  page on how to do them, since the depth differs for adults and children; it is
-  told that compressions are only for someone who does not respond, and, when no
-  other line shows and the words, as far as the app knows them, do not say for
-  sure that a person does not respond now, to write about both cases
+  page on how to do them, since the depth differs for adults and children (a
+  prompt that is too long can still drop them, after most passages found but
+  before the pages of the lines); it is told that compressions are only for
+  someone who does not respond, and, when no other line shows and the words, as
+  far as the app knows them, speak of someone but do not say for sure that they
+  do not respond now, to write about both cases
   (`lib/knowledge/not_responding.dart`); the other way round,
   a line that tells
   to keep a person warm is
