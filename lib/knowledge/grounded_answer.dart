@@ -450,7 +450,8 @@ class GroundedAnswerer {
       lang,
       say,
       onUpdate,
-      leading: [...leading, ...vital],
+      leading: leading,
+      vital: vital,
       added: added,
       fits: fits,
       read: read,
@@ -473,11 +474,13 @@ class GroundedAnswerer {
     List<Hit> more, {
     required bool Function(Passage) first,
   }) {
+    // A page that both found keeps the score it has for the question.
+    final own = {for (final h in found) h.passage.id: h};
     final ids = <int>{};
     return [
       for (final h in [
         ...found.where((h) => first(h.passage)),
-        ...more.take(2),
+        ...more.take(2).map((h) => own[h.passage.id] ?? h),
         ...found,
       ])
         if (ids.add(h.passage.id)) h,
@@ -488,7 +491,8 @@ class GroundedAnswerer {
   /// too long; null when none can go. That is the one with the lowest
   /// score, but the closest in meaning ([RankedHit.cosine], see [arrange])
   /// and the pages of the safety lines ([leading]) only after the others.
-  /// Those [added] by a search of their own go first: their scores say
+  /// Those on another danger ([vital]) stay longer than the closest, but not
+  /// than those of the lines. Those [added] by a search of their own go first: their scores say
   /// nothing about the question, and it may be about more than the cold.
   /// The only passage that [fits] the question's animal always stays: the
   /// others alone are no answer.
@@ -496,6 +500,7 @@ class GroundedAnswerer {
   static List<Hit>? fewer(
     List<Hit> hits, {
     List<int> leading = const [],
+    Set<int> vital = const {},
     Set<int> added = const {},
     bool Function(Passage)? fits,
   }) {
@@ -504,11 +509,16 @@ class GroundedAnswerer {
       for (final h in hits)
         if (fits?.call(h.passage) ?? true) h,
     ];
-    final closest = hits.whereType<RankedHit>().fold<RankedHit?>(
-      null,
-      (a, b) => a == null || b.cosine > a.cosine ? b : a,
-    );
+    final closest = hits
+        .whereType<RankedHit>()
+        .where((h) => !added.contains(h.passage.id))
+        .fold<RankedHit?>(
+          null,
+          (a, b) => a == null || b.cosine > a.cosine ? b : a,
+        );
     int keep(Hit h) => leading.contains(h.passage.id)
+        ? 3
+        : vital.contains(h.passage.id)
         ? 2
         : added.contains(h.passage.id)
         ? -1
@@ -563,6 +573,7 @@ class GroundedAnswerer {
     AnswerTexts say,
     void Function() onUpdate, {
     List<int> leading = const [],
+    Set<int> vital = const {},
     Set<int> added = const {},
     bool Function(Passage)? fits,
     String Function(Passage, String)? read,
@@ -596,6 +607,7 @@ class GroundedAnswerer {
         var less = fewer(
           answer.hits,
           leading: leading,
+          vital: vital,
           added: added,
           fits: fits,
         );

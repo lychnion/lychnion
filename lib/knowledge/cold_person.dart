@@ -490,8 +490,8 @@ final _bleedingPage = RegExp(
 );
 
 /// A page on carbon monoxide, on someone who does not breathe or respond, or
-/// on bleeding, by its title or heading. Pages on hypothermia never take its
-/// place.
+/// on bleeding, by its title or heading. They come before the pages on hypothermia
+/// and go last when the prompt is too long.
 bool urgentPage(Passage p) => _names(p).any(
   (n) =>
       _gasPage.hasMatch(n) || _cprPage.hasMatch(n) || _bleedingPage.hasMatch(n),

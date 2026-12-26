@@ -100,7 +100,7 @@ class LocalLlm {
   /// The context in tokens (prompt plus answer) a model file is opened
   /// with. LiteRT-LM, the engine of Android phones, gets 2048: with 4096 it
   /// takes about 0.8 GB more memory (docs/device-results.md). Four passages
-  /// of our guides fit; [PromptTooLong] says when a prompt does not.
+  /// of our guides fit, and nearly always six; [PromptTooLong] says when a prompt does not.
   static int contextFor(String path) => isLiteRtFile(path) ? 2048 : 4096;
 
   /// Whether a prompt (with its instruction) of [size] tokens leaves room

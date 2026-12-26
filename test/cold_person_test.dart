@@ -1480,6 +1480,14 @@ void main() {
         expect(ids(others), [11, 12, 1, 2, 3, 4]);
         expect(ids(others, leading: [3]), [3, 11, 12, 1, 2, 4]);
         expect(ids([]), [11, 12]);
+        // Found by both: the score is the one for the question.
+        final both = GroundedAnswerer.withColdPages(
+          [Hit(cold.first.passage, 0.5)],
+          cold,
+          first: urgentPage,
+        );
+        expect(both.first.passage.id, 11);
+        expect(both.first.score, 0.5);
         expect(ids([others.first, cold.first]), [11, 12, 1]);
         expect(ids([cold.last, others.first]), [11, 12, 14, 1]);
         final gas = [for (var i = 1; i < 5; i++) hit(i, '一酸化炭素中毒')];
