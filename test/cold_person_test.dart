@@ -812,6 +812,11 @@ void main() {
       ('山で道に迷って寒くて震えが止まらない', [warm, ...lostLines]),
       ('登山中に道に迷い、友達が低体温症で反応がない', [noResponseLine, warm, ...lostLines]),
       ('山で道に迷って暑くて熱中症みたい', [...coolingLines, ...lostLines]),
+      // Since 2026.12.8: whatever the reason, and with fewer words.
+      ('my kid drowned in the pool, not breathing', [noResponseLine]),
+      ('山で道に迷った。友達が反応がない', [noResponseLine, ...lostLines]),
+      ('津波が来た', ['tsunami-go-high']),
+      ('my neighbor is under snow', avalancheLines),
     ]) {
       final a = GroundedAnswer(q);
       await GroundedAnswerer(FakeLlm(['OK [1]']), all).answer(a, () {});
@@ -881,8 +886,11 @@ void main() {
       // Named only in the translation.
       ('The big wave is coming, he is cold', '津波が来ます。彼は寒いです', [tsunami, warm]),
       ('津波のあと、反応がない、体が冷たい', null, [tsunami, help.id, warm]),
-      // The new rule is only for the line that tells to warm.
-      ('津波警報が出た。どうすればいい？', null, <String>[]),
+      // Since 2026.12.8 the guide shows them for more words.
+      ('津波警報が出た。どうすればいい？', null, [tsunami]),
+      ('津波が来た', null, [tsunami]),
+      ('The sea is pulling back', '海が引いています', [tsunami]),
+      ('my uncle is under snow', '叔父が雪の下にいます', [buried]),
       ('海辺にいる。濡れて寒い、震えている', null, [warm]),
       ('雪崩で埋まった友達が反応がない、体が冷たい', null, [buried, help.id, warm]),
       (
