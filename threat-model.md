@@ -620,7 +620,18 @@ plus phones that also use the internet when they can.
   is limp or unconscious (the source the user opens is whole), and gets up to
   two pages on hypothermia on top of the passages found when a line that tells
   to warm the person shows, unless the question mentions heat and has no word
-  for cold; the other way round, a line that tells to keep a person warm is
+  for cold; when the line on calling 119 and an AED shows, it gets two pages on
+  top of the passages found, whatever else the question says: to call 119, and
+  to check the breathing, which says when to start chest compressions, but no
+  page on how to do them, since the depth differs for adults and children (a
+  prompt that is too long can still drop them, after most passages found but
+  before the pages of the lines); it is told that compressions are only for
+  someone who does not respond, and, when no other line shows and the words, as
+  far as the app knows them, do not say for sure that someone does not respond
+  now and do not speak only of an animal or a thing, to write about both cases
+  (`lib/knowledge/not_responding.dart`); the other way round,
+  a line that tells
+  to keep a person warm is
   hidden when a line that tells to cool them shows, or when the question names
   heat illness, very hot weather, a fever, sweat or cooling; pages on
   hypothermia or frostbite and passages that say to warm a person (not pages

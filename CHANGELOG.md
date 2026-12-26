@@ -105,6 +105,22 @@ here should be relied on alone in an emergency. Source only; build it as
   the answer still does. No pages are added when the question
   mentions heat and has no word for cold, since that line also shows for some
   people with heat stroke.
+- **The AI reads the first steps of CPR when someone may not respond.** For
+  "my kid drowned in the pool, not breathing" the line on calling 119 and an
+  AED showed, but the AI below it said "No answer in the sources". Whenever
+  that line shows, the AI now also gets the pages on calling 119 and on
+  checking the breathing, which says when to start chest compressions. They
+  come on top of the pages found, after those of a danger whose line stands
+  higher (tsunami, avalanche, fresh air), also for someone who is awake again,
+  a dog or a fallen tree, since no list of words can tell those apart for
+  sure. Only a prompt that is too long for the phone can still drop one,
+  mostly when many safety lines show at once. When the question does not say
+  for sure that someone does not respond now, the AI is asked to write about
+  both cases (not with another safety line, nor for a how-to, an animal or a
+  thing): what to do if they do not respond, and no compressions if they are
+  awake. It gets no page on how to do compressions on top, since the depth
+  differs for adults and children and the question does not always say who it
+  is about. The guides have no page on choking yet.
 - **Tsunami and avalanche come before "wrap up".** When the line on
   hypothermia shows and the question names a tsunami, the line on leaving the
   coast shows too, above it. For someone buried by an avalanche the line on

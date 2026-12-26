@@ -7,6 +7,7 @@ import 'hybrid_retriever.dart';
 import 'knowledge_package.dart';
 import 'retriever.dart';
 import 'language.dart';
+import 'not_responding.dart';
 import 'subjects.dart';
 import 'water_question.dart';
 import 'water_total.dart';
@@ -23,9 +24,20 @@ class AnswerTexts {
     required this.sources,
     required this.question,
     required this.foreignNote,
+    required this.cprNote,
+    required this.cprUnclearNote,
   });
 
   final String instruction, noSource, sources, question, foreignNote;
+
+  /// Goes with the pages on CPR ([cprPages]): the question may be about
+  /// someone who is awake, in words the app does not know.
+  final String cprNote;
+
+  /// After [cprNote] when it is not clear whether the person is awake
+  /// ([speakOfBothCases]): the answer then speaks of both cases. Without it
+  /// the AI told people how to do compressions on a child who was singing.
+  final String cprUnclearNote;
 
   static AnswerTexts of(String lang) =>
       _texts[lang] ??
@@ -37,6 +49,12 @@ class AnswerTexts {
         sources: _texts['en']!.sources,
         question: _texts['en']!.question,
         foreignNote: _texts['en']!.foreignNote,
+        cprNote: _texts['en']!.cprNote,
+        // Without the English words to start with.
+        cprUnclearNote:
+            'Answer for both cases, in the language of the question: what to '
+            'do if the person does not respond now, and no chest compressions '
+            'if they are awake now.',
       );
 
   /// Every "no answer" text, to recognise it in any language.
@@ -64,6 +82,13 @@ const _texts = <String, AnswerTexts>{
         '海外の資料も含まれています。すべての資料を組み合わせて答えてください。'
         '日本の資料と海外の資料の内容が違う場合は、日本の資料に従ってください。'
         '電話番号、法律、窓口などは海外の資料から使わないでください。',
+    cprNote:
+        '胸骨圧迫とAEDは、反応がない人だけのものです。話している人、'
+        '自分で動いている人、目が覚めている人には行いません。',
+    cprUnclearNote:
+        '答えは次の2文で始めてください。1文目は「今、反応がない場合は」で始め、119番通報と'
+        'AEDの手配をし、普段どおりの呼吸がなければ胸骨圧迫を始めると書きます。'
+        '2文目は「今、話したり動いたりしている場合は」で始め、胸骨圧迫はしないと書きます。',
   ),
   'en': AnswerTexts(
     instruction:
@@ -81,6 +106,14 @@ const _texts = <String, AnswerTexts>{
         'Japanese source and a foreign one disagree, follow the '
         'Japanese one. Do not take phone numbers, laws or services '
         'from foreign sources.',
+    cprNote:
+        'Chest compressions and an AED are only for a person who does not '
+        'respond, never for someone who is awake, talks or moves on their own.',
+    cprUnclearNote:
+        'Begin the answer with these two sentences. Start the first with "If the person does not '
+        'respond now," and say to call 119, send for an AED and start chest '
+        'compressions if there is no normal breathing. Start the second with '
+        '"If they are awake now," and say not to do chest compressions.',
   ),
 };
 
@@ -386,6 +419,7 @@ class GroundedAnswerer {
     // For a prompt that is too long: what goes last and what goes first.
     var vital = <int>{};
     var added = <int>{};
+    var needed = <int>{};
     if (addColdPages(asked, alerts)) {
       final query = '$search $warmingSearch';
       bool onCold(Passage p) => keep(p) && coldPage(p);
@@ -416,12 +450,36 @@ class GroundedAnswerer {
           if (!own.contains(h.passage.id)) h.passage.id,
       };
     }
+    // How to help someone who does not respond. Their own words (drowned,
+    // collapsed, blue lips) find other pages, or none.
+    final cpr = cprPages(package, alerts);
+    final cprIds = {for (final p in cpr) p.id};
+    if (cpr.isNotEmpty) {
+      final own = {for (final h in found) h.passage.id: h};
+      // As the lines stand: out of the exhaust or the avalanche's way first.
+      final before = leading.takeWhile((id) => id != cpr.first.id).toSet();
+      final others = found.where((h) => !cprIds.contains(h.passage.id));
+      found = [
+        ...others.where((h) => before.contains(h.passage.id)),
+        for (final p in cpr) own[p.id] ?? Hit(p, 0),
+        ...others.where((h) => !before.contains(h.passage.id)),
+      ];
+      vital = {...vital, ...cprIds};
+      // Someone cold who does not respond needs both: one page on warming
+      // stays longer than those on neither.
+      needed = {
+        if (addColdPages(asked, alerts))
+          for (final h in found.where((h) => coldPage(h.passage)).take(1))
+            h.passage.id,
+      };
+    }
     // A line's page alone is no answer about the animal: a snake bite in a
-    // thunderstorm must not be answered from the lightning page.
+    // thunderstorm must not be answered from the lightning page. For someone
+    // who does not respond after a bite, the pages on CPR are an answer.
     answer.hits = [
-      if (found.any((h) => fits(h.passage)))
+      if (cpr.isNotEmpty || found.any((h) => fits(h.passage)))
         for (final h in found)
-          if (keep(h.passage)) h,
+          if (keep(h.passage) || cprIds.contains(h.passage.id)) h,
     ];
     final calculated = _calculated(answer);
     onUpdate();
@@ -455,6 +513,9 @@ class GroundedAnswerer {
       added: added,
       fits: fits,
       read: read,
+      needed: needed,
+      cpr: cpr.isNotEmpty,
+      bothCases: cpr.isNotEmpty && speakOfBothCases(asked, alerts),
     );
   }
 
@@ -492,7 +553,8 @@ class GroundedAnswerer {
   /// score, but the closest in meaning ([RankedHit.cosine], see [arrange])
   /// and the pages of the safety lines ([leading]) only after the others.
   /// Those on another danger ([vital]) stay longer than the closest, but not
-  /// than those of the lines. Those [added] by a search of their own go first: their scores say
+  /// than those of the lines, and longer than those [needed] beside them.
+  /// Those [added] by a search of their own go first: their scores say
   /// nothing about the question, and it may be about more than the cold.
   /// The only passage that [fits] the question's animal always stays: the
   /// others alone are no answer.
@@ -502,6 +564,7 @@ class GroundedAnswerer {
     List<int> leading = const [],
     Set<int> vital = const {},
     Set<int> added = const {},
+    Set<int> needed = const {},
     bool Function(Passage)? fits,
   }) {
     if (hits.length < 2) return null;
@@ -517,8 +580,10 @@ class GroundedAnswerer {
           (a, b) => a == null || b.cosine > a.cosine ? b : a,
         );
     int keep(Hit h) => leading.contains(h.passage.id)
-        ? 3
+        ? 4
         : vital.contains(h.passage.id)
+        ? 3
+        : needed.contains(h.passage.id)
         ? 2
         : added.contains(h.passage.id)
         ? -1
@@ -575,8 +640,11 @@ class GroundedAnswerer {
     List<int> leading = const [],
     Set<int> vital = const {},
     Set<int> added = const {},
+    Set<int> needed = const {},
     bool Function(Passage)? fits,
     String Function(Passage, String)? read,
+    bool cpr = false,
+    bool bothCases = false,
   }) async {
     // The passages that may be used: all, less those too long on their own.
     var usable = answer.hits;
@@ -590,6 +658,8 @@ class GroundedAnswerer {
             lang,
             userRegion: userRegion,
             read: read,
+            cpr: cpr,
+            bothCases: bothCases,
           ),
           onDone: (s) {
             answer.stats = s;
@@ -609,6 +679,7 @@ class GroundedAnswerer {
           leading: leading,
           vital: vital,
           added: added,
+          needed: needed,
           fits: fits,
         );
         if (less == null) {
@@ -704,6 +775,8 @@ class GroundedAnswerer {
     String lang, {
     String userRegion = 'JP',
     String Function(Passage, String)? read,
+    bool cpr = false,
+    bool bothCases = false,
   }) {
     final say = AnswerTexts.of(lang);
     final b = StringBuffer('${say.sources}:\n');
@@ -727,6 +800,11 @@ class GroundedAnswerer {
     if (foreign) {
       // Combine both; only where they disagree does the local one win.
       b.writeln(say.foreignNote);
+      b.writeln();
+    }
+    if (cpr) {
+      b.writeln(say.cprNote);
+      if (bothCases) b.writeln(say.cprUnclearNote);
       b.writeln();
     }
     b.writeln('${say.question}: $question');
