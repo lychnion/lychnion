@@ -172,7 +172,7 @@ command) must be merged first.
    command online, then turn the network off for the rest:
 
    ```bash
-   op read op://Private/lychnion-package-signing-key/credential \
+   op read op://Lychnion/lychnion-package-signing-key/credential \
      | dart run tool/records.dart backup --key - \
          --out /Volumes/<stick A>/lychnion-root.lychnion-key
    cp /Volumes/<stick A>/lychnion-root.lychnion-key /Volumes/<stick B>/
@@ -188,7 +188,7 @@ command) must be merged first.
 
    ```bash
    dart run tool/records.dart keygen --1password --title lychnion-everyday-key \
-     | op item create --vault Private -
+     | op item create --vault Lychnion -
    ```
 
    Then grant it `data,models,safety-lines,attestations` with the root
@@ -199,7 +199,7 @@ command) must be merged first.
    on builds from before #140 have updated. Older builds ignore grants and
    would reject records the everyday key signed. From then on, `sign`,
    `catalog` and `attest` read
-   `op://Private/lychnion-everyday-key/credential`.
+   `op://Lychnion/lychnion-everyday-key/credential`.
 5. **Check before deleting.** A data release signed by the everyday key
    passes `verify --release`, and a current build of the app installs it.
    (Until step 6, the root still works from 1Password; after it, every
@@ -207,7 +207,9 @@ command) must be merged first.
 6. **Delete the root from 1Password**: the item
    `lychnion-package-signing-key`, then again from "Recently Deleted".
    Check that `op read` of it fails, also on other devices that sync the
-   vault. Delete any other copy of the root: above all an app-style backup
+   vault. Delete any other copy of the root: a copy of the item in another
+   vault or 1Password account (there, also from "Recently Deleted"), and
+   above all an app-style backup
    made earlier (it carries a ready-made revocation of the root), and any
    `keygen` output or `publisher/publisher.json` saved to a file, Time
    Machine backups and local snapshots included.

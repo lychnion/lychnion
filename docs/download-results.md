@@ -82,7 +82,7 @@ in [lychnion-data/items.json](https://github.com/lychnion/lychnion-data/blob/mai
 package's meta), then sign and assemble with the key from 1Password:
 
 ```bash
-op read op://Private/lychnion-package-signing-key/credential | dart run lychnion-data/tool/records.dart sign --key - --items lychnion-data/items.json --records ../lychnion-data/records jp.bousai.core
+op read op://Lychnion/lychnion-package-signing-key/credential | dart run lychnion-data/tool/records.dart sign --key - --items lychnion-data/items.json --records ../lychnion-data/records jp.bousai.core
 ```
 
 ```bash

@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Builds a release APK or app bundle signed with Lychnion's Android upload
 # key. The key lives only in 1Password (item lychnion-android-upload-key
-# in the Private vault): it is read into a temporary file for the build
-# and removed afterwards, also when the build fails.
+# in the Lychnion vault): it is read into a temporary file for the build
+# and removed afterwards, also when the build fails. If op is signed in to
+# more than one account, set OP_ACCOUNT to the one with that vault.
 #
 #   tool/build_release.sh            # APK  → build/app/outputs/flutter-apk/
 #   tool/build_release.sh appbundle  # AAB  → dist/lychnion-<version>.aab
@@ -28,7 +29,7 @@ if [ "$target" = appbundle ]; then
   rm -f "$bundle" "$built"
 fi
 
-item="op://Private/lychnion-android-upload-key"
+item="op://Lychnion/lychnion-android-upload-key"
 work="$(mktemp -d "${TMPDIR:-/tmp}/lychnion-sign.XXXXXX")"
 cleanup() {
   if [ -f "$work/upload.p12" ]; then rm -P "$work/upload.p12"; fi
