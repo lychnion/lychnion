@@ -17,6 +17,8 @@ checked for the right signature and goes to `dist/lychnion-<version>.aab`.
 Builds are signed with Lychnion's Android upload key. The key lives only
 in 1Password (`lychnion-android-upload-key`). The script reads it into a
 temporary file and removes it after the build, also when the build fails.
+If the 1Password CLI is signed in to more than one account, set
+`OP_ACCOUNT` to the one with the vault `Lychnion`.
 
 Certificate SHA-256 (the scripts read it from
 `tool/upload_cert_sha256.txt`):
