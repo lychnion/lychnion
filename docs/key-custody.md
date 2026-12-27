@@ -207,7 +207,9 @@ command) must be merged first.
 6. **Delete the root from 1Password**: the item
    `lychnion-package-signing-key`, then again from "Recently Deleted".
    Check that `op read` of it fails, also on other devices that sync the
-   vault. Delete any other copy of the root: above all an app-style backup
+   vault. Delete any other copy of the root: a copy of the item in another
+   vault or 1Password account (there, also from "Recently Deleted"), and
+   above all an app-style backup
    made earlier (it carries a ready-made revocation of the root), and any
    `keygen` output or `publisher/publisher.json` saved to a file, Time
    Machine backups and local snapshots included.
