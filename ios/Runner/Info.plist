@@ -44,6 +44,10 @@
 	<string>Finds and connects to the base computer on this Wi-Fi, for answers and updates without internet.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Shows the nearest evacuation sites. Your location stays on this device.</string>
+	<!-- The app asks for "while in use" only. Apple wants this text too, as the
+	     location library contains the call for "always" (ITMS-90683). -->
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Shows the nearest evacuation sites. Your location stays on this device.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
@@ -100,6 +104,13 @@
 	</array>
 	<!-- Links are handled by the app_links package. -->
 	<key>FlutterDeepLinkingEnabled</key>
+	<false/>
+	<!-- Apple's question about encryption. The app has only published standard
+	     methods: https, signatures of records, and the backup of a publisher's
+	     key with a passphrase. Its source is public. NO holds only while the app
+	     is not offered in France: there, Apple asks for a French declaration
+	     first. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 </dict>
 </plist>
