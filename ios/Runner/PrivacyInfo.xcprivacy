@@ -1,11 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!-- The only thing the app sends to the people who run Lychnion is a report
-     about an answer, when the user presses "Send": the answer, the question
-     and a comment if the user adds them (other user content), and the
-     language and the type of device (other data). No account and no ID. The
-     dates of the app's own files are read. The libraries bring their own
-     files. Keep in step with the answers in the app stores. -->
+     about an answer, when the user presses "Send": what is wrong, the answer
+     and its sources, the question and a comment if the user adds them (other
+     user content), and the language, the type of device, the app version and
+     whether a base answered (other data). No account and no ID. The app reads
+     the dates of its own files, and its database looks at the free space.
+     The libraries bring their own files. Keep in step with the answers in
+     the app stores. -->
 <plist version="1.0">
 <dict>
 	<key>NSPrivacyTracking</key>
@@ -20,6 +22,14 @@
 			<key>NSPrivacyAccessedAPITypeReasons</key>
 			<array>
 				<string>C617.1</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryDiskSpace</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>E174.1</string>
 			</array>
 		</dict>
 	</array>

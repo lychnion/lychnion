@@ -21,13 +21,15 @@ void main() {
       m[1]!: m[2]!,
   };
 
-  test('both location texts are present', () {
-    // The second one is needed because of the libraries, see Info.plist.
+  test('the texts for location and photos are present', () {
+    // All but the first are needed because of libraries, see Info.plist.
     expect(
       plist.keys,
       containsAll([
         'NSLocationWhenInUseUsageDescription',
         'NSLocationAlwaysAndWhenInUseUsageDescription',
+        'NSPhotoLibraryUsageDescription',
+        'NSPhotoLibraryAddUsageDescription',
       ]),
     );
   });

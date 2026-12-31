@@ -3,3 +3,5 @@
 "NSLocalNetworkUsageDescription" = "この Wi-Fi のベース（避難所のパソコン）を見つけてつなぎ、インターネットなしで回答と更新を受け取ります。";
 "NSLocationWhenInUseUsageDescription" = "近くの避難場所を表示するために使います。現在地がこの端末の外に送られることはありません。";
 "NSLocationAlwaysAndWhenInUseUsageDescription" = "近くの避難場所を表示するために使います。現在地がこの端末の外に送られることはありません。";
+"NSPhotoLibraryUsageDescription" = "リクニオンが写真を使うことはありません。";
+"NSPhotoLibraryAddUsageDescription" = "リクニオンが写真を使うことはありません。";

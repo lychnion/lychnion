@@ -3,3 +3,5 @@
 "NSLocalNetworkUsageDescription" = "Finds and connects to the base computer on this Wi-Fi, for answers and updates without internet.";
 "NSLocationWhenInUseUsageDescription" = "Shows the nearest evacuation sites. Your location stays on this device.";
 "NSLocationAlwaysAndWhenInUseUsageDescription" = "Shows the nearest evacuation sites. Your location stays on this device.";
+"NSPhotoLibraryUsageDescription" = "Lychnion does not use your photos.";
+"NSPhotoLibraryAddUsageDescription" = "Lychnion does not use your photos.";

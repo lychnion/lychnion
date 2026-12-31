@@ -105,6 +105,12 @@
 	<!-- Links are handled by the app_links package. -->
 	<key>FlutterDeepLinkingEnabled</key>
 	<false/>
+	<!-- Never shown: the app does not use the photo library. Apple wants the
+	     texts, as the download library contains the calls (ITMS-90683). -->
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Lychnion does not use your photos.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Lychnion does not use your photos.</string>
 	<!-- Apple's question about encryption. The app has only published standard
 	     methods: https, signatures of records, and the backup of a publisher's
 	     key with a passphrase. Its source is public. NO holds only while the app
