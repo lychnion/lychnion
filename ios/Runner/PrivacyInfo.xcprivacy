@@ -5,7 +5,8 @@
      and its sources, the question and a comment if the user adds them (other
      user content), and the language, the type of device, the app version and
      whether a base answered (other data). No account and no ID. The app reads
-     the dates of its own files, and its database looks at the free space.
+     the dates of its own files. Disk space is named because the database
+     library contains a call of that kind and brings no file of its own.
      The libraries bring their own files. Keep in step with the answers in
      the app stores. -->
 <plist version="1.0">
