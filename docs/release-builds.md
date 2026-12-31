@@ -91,8 +91,28 @@ Uploading a draft and `--publish-draft` both work while the app itself is
 still a draft in Play Console. Until Google has reviewed the app, Play
 Console shows the temporary name "com.lychnion.app (unreviewed)".
 
-## iOS and macOS
+## iOS
 
-Not written down yet. The iPad test in
-[device-results.md](device-results.md) used a release build signed with a
-free Apple ID (personal team).
+Not in the App Store or TestFlight yet. To check that a release build
+works, without signing:
+
+```bash
+flutter build ipa --release --no-codesign
+```
+
+- A build for TestFlight has to be signed when it is archived, not only
+  when it is exported; otherwise the entitlement for more memory is lost.
+- The texts of the permission questions are in `ios/Runner/Info.plist` and
+  in `en.lproj` and `ja.lproj` next to it (`test/ios_purpose_texts_test.dart`
+  checks that they are complete).
+- What the app sends is listed in `ios/Runner/PrivacyInfo.xcprivacy`. Keep
+  it in step with the privacy policy and the answers in the app stores.
+- `ITSAppUsesNonExemptEncryption` is NO. This holds only while the app is
+  not offered in France (see the comment in `Info.plist`).
+
+The iPad test in [device-results.md](device-results.md) used a release
+build signed with a free Apple ID (personal team).
+
+## macOS
+
+Not written down yet.
